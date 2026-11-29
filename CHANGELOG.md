@@ -2,6 +2,10 @@
 
 This file lists the changes for each snapshot tag. A tag is a stable snapshot to cite and copy. It is not a package release. Up to v0.3.0, a tag does not promise a stable API or record format. From v0.4.0, [STABILITY.md](docs/STABILITY.md) gives the promise for the surfaces that it names.
 
+## Unreleased
+
+- The approval dashboard moves from the mugham UI kit `v0.7.0` to `v1.0.0`. Each fill of the page has the contract version `1.0.0`, because the kit v1.0.0 refuses a catalog fill with the version `0.1.0`. The page and the HTTP approval API do not change otherwise. The dashboard is optional, and the approval API is the contract.
+
 ## v1.0.0 (2026-11-28)
 
 This release starts the [promise for 1.x releases](docs/STABILITY.md#compatibility-promise-for-1x-releases) (#234). The update marker of the Git store is private to the user of the Host (#229). The docs give one page for each operation (#235), and [SECURITY_REVIEW_1.0.md](docs/SECURITY_REVIEW_1.0.md) records the security review of the Go path and the sidecar (#236). The record format does not change.
