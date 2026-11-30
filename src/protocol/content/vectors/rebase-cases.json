@@ -1,0 +1,1163 @@
+{
+ "format_version": 1,
+ "note": "Synthetic vectors for REBASE.md. A person wrote each expected value from the text of REBASE.md. No Host and no candidate implementation made them. The digests of the records are invented. The manifest refs and the input digests are real.",
+ "synthetic_check": "size(changed) == 0 && size(removed) == 0 ? \"clean\" : \"conflict\"",
+ "manifests": {
+  "menu-1": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"menu\",\"partition\":\"base\",\"base\":\"\",\"items\":[{\"item_id\":\"dish-bread\",\"digest\":\"sha256:b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1\",\"size\":120},{\"item_id\":\"dish-soup\",\"digest\":\"sha256:5050505050505050505050505050505050505050505050505050505050505050\",\"size\":200},{\"item_id\":\"dish-stew\",\"digest\":\"sha256:5757575757575757575757575757575757575757575757575757575757575757\",\"size\":310}]}",
+   "ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f"
+  },
+  "menu-soup": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"menu\",\"partition\":\"base\",\"base\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\",\"items\":[{\"item_id\":\"dish-bread\",\"digest\":\"sha256:b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1\",\"size\":120},{\"item_id\":\"dish-soup\",\"digest\":\"sha256:5151515151515151515151515151515151515151515151515151515151515151\",\"size\":210},{\"item_id\":\"dish-stew\",\"digest\":\"sha256:5757575757575757575757575757575757575757575757575757575757575757\",\"size\":310}]}",
+   "ref": "sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5"
+  },
+  "menu-tart": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"menu\",\"partition\":\"base\",\"base\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\",\"items\":[{\"item_id\":\"dish-bread\",\"digest\":\"sha256:b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1\",\"size\":120},{\"item_id\":\"dish-soup\",\"digest\":\"sha256:5050505050505050505050505050505050505050505050505050505050505050\",\"size\":200},{\"item_id\":\"dish-stew\",\"digest\":\"sha256:5757575757575757575757575757575757575757575757575757575757575757\",\"size\":310},{\"item_id\":\"dish-tart\",\"digest\":\"sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a\",\"size\":150}]}",
+   "ref": "sha256:6c17ade4193b071832c13549e06a6b07601d1d2e0ffedaa80dfc9f7e8075eada"
+  },
+  "menu-no-soup": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"menu\",\"partition\":\"base\",\"base\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\",\"items\":[{\"item_id\":\"dish-bread\",\"digest\":\"sha256:b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1\",\"size\":120},{\"item_id\":\"dish-stew\",\"digest\":\"sha256:5757575757575757575757575757575757575757575757575757575757575757\",\"size\":310}]}",
+   "ref": "sha256:682c50789394a612eabe25e114492c23752a206214d5154c9ce3ed2f4a1d475d"
+  },
+  "menu-later": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"menu\",\"partition\":\"base\",\"base\":\"sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5\",\"items\":[{\"item_id\":\"dish-soup\",\"digest\":\"sha256:5151515151515151515151515151515151515151515151515151515151515151\",\"size\":210},{\"item_id\":\"dish-stew\",\"digest\":\"sha256:5757575757575757575757575757575757575757575757575757575757575757\",\"size\":310}]}",
+   "ref": "sha256:484cf64653bd412d650258f6ecf3d2a853e08e2269cc7231f17b12db3ec5c2f0"
+  },
+  "notes": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\",\"ref\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\"},\"items\":[{\"item_id\":\"note-allergens\",\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"size\":90,\"media_type\":\"text/markdown\"},{\"item_id\":\"note-bread\",\"digest\":\"sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2\",\"size\":64,\"depends_on\":[\"dish-bread\"]},{\"item_id\":\"note-soup\",\"digest\":\"sha256:5252525252525252525252525252525252525252525252525252525252525252\",\"size\":80,\"depends_on\":[\"dish-soup\",\"dish-stew\"]}]}",
+   "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+  },
+  "plain": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"items\":[{\"item_id\":\"note-allergens\",\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"size\":90,\"media_type\":\"text/markdown\"}]}",
+   "ref": "sha256:3dc461d82f44507054ccfee7c4f3eace8246789a1722ad9cb5047e97e633ead1"
+  },
+  "notes-on-soup": {
+   "text": "{\"base\":\"sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb\",\"collection\":\"house-notes\",\"format\":\"entelos.content/1\",\"items\":[{\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"item_id\":\"note-allergens\",\"media_type\":\"text/markdown\",\"size\":90},{\"depends_on\":[\"dish-bread\"],\"digest\":\"sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2\",\"item_id\":\"note-bread\",\"size\":64},{\"depends_on\":[\"dish-soup\",\"dish-stew\"],\"digest\":\"sha256:5252525252525252525252525252525252525252525252525252525252525252\",\"item_id\":\"note-soup\",\"size\":80}],\"partition\":\"kitchen-a\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\",\"ref\":\"sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5\"}}",
+   "ref": "sha256:62d5ce90fda6959bfc1e64c5caff22191416d74ffea12dbddc0febc0c40e04af"
+  },
+  "notes-on-tart": {
+   "text": "{\"base\":\"sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb\",\"collection\":\"house-notes\",\"format\":\"entelos.content/1\",\"items\":[{\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"item_id\":\"note-allergens\",\"media_type\":\"text/markdown\",\"size\":90},{\"depends_on\":[\"dish-bread\"],\"digest\":\"sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2\",\"item_id\":\"note-bread\",\"size\":64},{\"depends_on\":[\"dish-soup\",\"dish-stew\"],\"digest\":\"sha256:5252525252525252525252525252525252525252525252525252525252525252\",\"item_id\":\"note-soup\",\"size\":80}],\"partition\":\"kitchen-a\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\",\"ref\":\"sha256:6c17ade4193b071832c13549e06a6b07601d1d2e0ffedaa80dfc9f7e8075eada\"}}",
+   "ref": "sha256:71b07b0570ddd1ac4a6e6ead6d957e19c9e915715e13c82e74ca09382950132b"
+  },
+  "notes-on-no-soup": {
+   "text": "{\"base\":\"sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb\",\"collection\":\"house-notes\",\"format\":\"entelos.content/1\",\"items\":[{\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"item_id\":\"note-allergens\",\"media_type\":\"text/markdown\",\"size\":90},{\"depends_on\":[\"dish-bread\"],\"digest\":\"sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2\",\"item_id\":\"note-bread\",\"size\":64},{\"depends_on\":[\"dish-soup\",\"dish-stew\"],\"digest\":\"sha256:5252525252525252525252525252525252525252525252525252525252525252\",\"item_id\":\"note-soup\",\"size\":80}],\"partition\":\"kitchen-a\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\",\"ref\":\"sha256:682c50789394a612eabe25e114492c23752a206214d5154c9ce3ed2f4a1d475d\"}}",
+   "ref": "sha256:8c7bd106a7694166e43b1f934239cc5d64934d0e53e8f8b712ff7fbff2273b7e"
+  }
+ },
+ "defaults": {
+  "date": "2026-03-01",
+  "layer": "notes",
+  "from_snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "decisions": [
+   "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  ],
+  "approval": "approved",
+  "configured": true,
+  "check": {
+   "function": "notes.conflict",
+   "activation_ref": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+   "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+   "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+   "engine_build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+   "suspended": false,
+   "inputs": [
+    "changed",
+    "removed"
+   ]
+  }
+ },
+ "layer_cases": [
+  {
+   "name": "layer-valid",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\",\"ref\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\"},\"items\":[{\"item_id\":\"note-allergens\",\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"size\":90,\"media_type\":\"text/markdown\"},{\"item_id\":\"note-bread\",\"digest\":\"sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2\",\"size\":64,\"depends_on\":[\"dish-bread\"]},{\"item_id\":\"note-soup\",\"digest\":\"sha256:5252525252525252525252525252525252525252525252525252525252525252\",\"size\":80,\"depends_on\":[\"dish-soup\",\"dish-stew\"]}]}",
+   "expect": {
+    "valid": true,
+    "kind": "content",
+    "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb",
+    "head": {
+     "kind": "content",
+     "collection": "house-notes",
+     "partition": "kitchen-a"
+    }
+   }
+  },
+  {
+   "name": "upstream-other-partition",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-b\",\"base\":\"\",\"upstream\":{\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"ref\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\"},\"items\":[{\"item_id\":\"note-allergens\",\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"size\":90,\"media_type\":\"text/markdown\"}]}",
+   "expect": {
+    "valid": true,
+    "kind": "content",
+    "ref": "sha256:185688d991e1098a159b8e238fe5594dac0f4903ce94e47816fe05b45361689f",
+    "head": {
+     "kind": "content",
+     "collection": "house-notes",
+     "partition": "kitchen-b"
+    }
+   }
+  },
+  {
+   "name": "upstream-own-head",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"upstream\":{\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"ref\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\"},\"items\":[{\"item_id\":\"note-allergens\",\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"size\":90,\"media_type\":\"text/markdown\"}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "upstream"
+   }
+  },
+  {
+   "name": "depends-without-upstream",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"items\":[{\"item_id\":\"note-allergens\",\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"size\":90,\"media_type\":\"text/markdown\"},{\"item_id\":\"note-bread\",\"digest\":\"sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2\",\"size\":64,\"depends_on\":[\"dish-bread\"]}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "depends_on"
+   }
+  },
+  {
+   "name": "depends-not-ascending",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\",\"ref\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\"},\"items\":[{\"item_id\":\"note-soup\",\"digest\":\"sha256:5252525252525252525252525252525252525252525252525252525252525252\",\"size\":80,\"depends_on\":[\"dish-stew\",\"dish-soup\"]}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "depends_order"
+   }
+  },
+  {
+   "name": "depends-two-times",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\",\"ref\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\"},\"items\":[{\"item_id\":\"note-soup\",\"digest\":\"sha256:5252525252525252525252525252525252525252525252525252525252525252\",\"size\":80,\"depends_on\":[\"dish-soup\",\"dish-soup\"]}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "depends_order"
+   }
+  },
+  {
+   "name": "upstream-unknown-field",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\",\"ref\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\",\"colour\":\"red\"},\"items\":[{\"item_id\":\"note-allergens\",\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"size\":90,\"media_type\":\"text/markdown\"}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "unknown_field",
+    "field": "upstream.colour"
+   }
+  },
+  {
+   "name": "upstream-without-ref",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\"},\"items\":[{\"item_id\":\"note-allergens\",\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"size\":90,\"media_type\":\"text/markdown\"}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "schema"
+   }
+  },
+  {
+   "name": "depends-empty",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\",\"ref\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\"},\"items\":[{\"item_id\":\"note-soup\",\"digest\":\"sha256:5252525252525252525252525252525252525252525252525252525252525252\",\"size\":80,\"depends_on\":[]}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "schema"
+   }
+  }
+ ],
+ "admissions": [
+  {
+   "name": "layer-on-the-head",
+   "manifest": "notes",
+   "upstream_head": "menu-1",
+   "expect": "ok"
+  },
+  {
+   "name": "layer-on-an-old-head",
+   "manifest": "notes",
+   "upstream_head": "menu-soup",
+   "expect": {
+    "error": "stale_upstream"
+   }
+  },
+  {
+   "name": "layer-on-a-head-without-a-proposal",
+   "manifest": "notes",
+   "upstream_head": null,
+   "expect": {
+    "error": "stale_upstream"
+   }
+  },
+  {
+   "name": "no-upstream-no-check",
+   "manifest": "plain",
+   "upstream_head": null,
+   "expect": "ok"
+  }
+ ],
+ "cases": [
+  {
+   "name": "all-clean",
+   "note": "The new head adds one dish. No note names it.",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "calls": {
+    "note-allergens": {
+     "output": "clean"
+    },
+    "note-bread": {
+     "output": "clean"
+    },
+    "note-soup": {
+     "output": "clean"
+    }
+   },
+   "expect": {
+    "manifest": "notes-on-tart",
+    "clean": [
+     "note-allergens",
+     "note-bread",
+     "note-soup"
+    ],
+    "conflicts": [],
+    "record": {
+     "format": "entelos.rebase/1",
+     "date": "2026-03-01",
+     "from": {
+      "snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "candidate": {
+       "kind": "content",
+       "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+      }
+     },
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:71b07b0570ddd1ac4a6e6ead6d957e19c9e915715e13c82e74ca09382950132b"
+     },
+     "upstream": {
+      "collection": "menu",
+      "partition": "base",
+      "from_ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f",
+      "ref": "sha256:6c17ade4193b071832c13549e06a6b07601d1d2e0ffedaa80dfc9f7e8075eada"
+     },
+     "decisions": [
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ],
+     "check": {
+      "function": "notes.conflict",
+      "activation_ref": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+      "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+      "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "engine_build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+     },
+     "items": [
+      {
+       "item_id": "note-allergens",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      },
+      {
+       "item_id": "note-bread",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      },
+      {
+       "item_id": "note-soup",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "one-conflict",
+   "note": "The new head changes the soup. One note names the soup.",
+   "head": "menu-soup",
+   "upstream": "menu-soup",
+   "calls": {
+    "note-allergens": {
+     "output": "clean"
+    },
+    "note-bread": {
+     "output": "clean"
+    },
+    "note-soup": {
+     "output": "conflict"
+    }
+   },
+   "expect": {
+    "manifest": "notes-on-soup",
+    "clean": [
+     "note-allergens",
+     "note-bread"
+    ],
+    "conflicts": [
+     "note-soup"
+    ],
+    "record": {
+     "format": "entelos.rebase/1",
+     "date": "2026-03-01",
+     "from": {
+      "snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "candidate": {
+       "kind": "content",
+       "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+      }
+     },
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:62d5ce90fda6959bfc1e64c5caff22191416d74ffea12dbddc0febc0c40e04af"
+     },
+     "upstream": {
+      "collection": "menu",
+      "partition": "base",
+      "from_ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f",
+      "ref": "sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5"
+     },
+     "decisions": [
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ],
+     "check": {
+      "function": "notes.conflict",
+      "activation_ref": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+      "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+      "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "engine_build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+     },
+     "items": [
+      {
+       "item_id": "note-allergens",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      },
+      {
+       "item_id": "note-bread",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      },
+      {
+       "item_id": "note-soup",
+       "result": "conflict",
+       "reason": "check_output",
+       "inputs_ref": "sha256:49b60c6f90a0ad0665ef6128bcd35f94a71ffd60cd383e9f99bf80d92e3bb7b9",
+       "output": "conflict",
+       "error": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "removed-dependency",
+   "note": "The new head has no soup.",
+   "head": "menu-no-soup",
+   "upstream": "menu-no-soup",
+   "calls": {
+    "note-allergens": {
+     "output": "clean"
+    },
+    "note-bread": {
+     "output": "clean"
+    },
+    "note-soup": {
+     "output": "conflict"
+    }
+   },
+   "expect": {
+    "manifest": "notes-on-no-soup",
+    "clean": [
+     "note-allergens",
+     "note-bread"
+    ],
+    "conflicts": [
+     "note-soup"
+    ],
+    "record": {
+     "format": "entelos.rebase/1",
+     "date": "2026-03-01",
+     "from": {
+      "snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "candidate": {
+       "kind": "content",
+       "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+      }
+     },
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:8c7bd106a7694166e43b1f934239cc5d64934d0e53e8f8b712ff7fbff2273b7e"
+     },
+     "upstream": {
+      "collection": "menu",
+      "partition": "base",
+      "from_ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f",
+      "ref": "sha256:682c50789394a612eabe25e114492c23752a206214d5154c9ce3ed2f4a1d475d"
+     },
+     "decisions": [
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ],
+     "check": {
+      "function": "notes.conflict",
+      "activation_ref": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+      "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+      "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "engine_build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+     },
+     "items": [
+      {
+       "item_id": "note-allergens",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      },
+      {
+       "item_id": "note-bread",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      },
+      {
+       "item_id": "note-soup",
+       "result": "conflict",
+       "reason": "check_output",
+       "inputs_ref": "sha256:cea4df597d20d2da8d02e5c3e32f5f999f915773f0b7734883e732912d1ea045",
+       "output": "conflict",
+       "error": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "check-fails",
+   "note": "The call for one item gives an error. That item goes to review. The other items keep their results.",
+   "head": "menu-soup",
+   "upstream": "menu-soup",
+   "calls": {
+    "note-allergens": {
+     "output": "clean"
+    },
+    "note-bread": {
+     "output": "clean"
+    },
+    "note-soup": {
+     "error": "evaluation_error"
+    }
+   },
+   "expect": {
+    "manifest": "notes-on-soup",
+    "clean": [
+     "note-allergens",
+     "note-bread"
+    ],
+    "conflicts": [
+     "note-soup"
+    ],
+    "record": {
+     "format": "entelos.rebase/1",
+     "date": "2026-03-01",
+     "from": {
+      "snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "candidate": {
+       "kind": "content",
+       "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+      }
+     },
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:62d5ce90fda6959bfc1e64c5caff22191416d74ffea12dbddc0febc0c40e04af"
+     },
+     "upstream": {
+      "collection": "menu",
+      "partition": "base",
+      "from_ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f",
+      "ref": "sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5"
+     },
+     "decisions": [
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ],
+     "check": {
+      "function": "notes.conflict",
+      "activation_ref": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+      "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+      "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "engine_build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+     },
+     "items": [
+      {
+       "item_id": "note-allergens",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      },
+      {
+       "item_id": "note-bread",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      },
+      {
+       "item_id": "note-soup",
+       "result": "conflict",
+       "reason": "check_error",
+       "inputs_ref": "sha256:49b60c6f90a0ad0665ef6128bcd35f94a71ffd60cd383e9f99bf80d92e3bb7b9",
+       "output": null,
+       "error": "evaluation_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "invalid-output",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "calls": {
+    "note-allergens": {
+     "output": "clean"
+    },
+    "note-bread": {
+     "output": "maybe"
+    },
+    "note-soup": {
+     "output": "clean"
+    }
+   },
+   "expect": {
+    "manifest": "notes-on-tart",
+    "clean": [
+     "note-allergens",
+     "note-soup"
+    ],
+    "conflicts": [
+     "note-bread"
+    ],
+    "record": {
+     "format": "entelos.rebase/1",
+     "date": "2026-03-01",
+     "from": {
+      "snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "candidate": {
+       "kind": "content",
+       "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+      }
+     },
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:71b07b0570ddd1ac4a6e6ead6d957e19c9e915715e13c82e74ca09382950132b"
+     },
+     "upstream": {
+      "collection": "menu",
+      "partition": "base",
+      "from_ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f",
+      "ref": "sha256:6c17ade4193b071832c13549e06a6b07601d1d2e0ffedaa80dfc9f7e8075eada"
+     },
+     "decisions": [
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ],
+     "check": {
+      "function": "notes.conflict",
+      "activation_ref": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+      "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+      "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "engine_build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+     },
+     "items": [
+      {
+       "item_id": "note-allergens",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      },
+      {
+       "item_id": "note-bread",
+       "result": "conflict",
+       "reason": "invalid_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "maybe",
+       "error": null
+      },
+      {
+       "item_id": "note-soup",
+       "result": "clean",
+       "reason": "check_output",
+       "inputs_ref": "sha256:352393b1ba21c4e47db9d0db92ed77084e7a7979c6c4af6fa13def1cbf788eda",
+       "output": "clean",
+       "error": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "no-check",
+   "note": "The Host context has no conflict check for the head.",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "configured": false,
+   "check": null,
+   "expect": {
+    "manifest": "notes-on-tart",
+    "clean": [],
+    "conflicts": [
+     "note-allergens",
+     "note-bread",
+     "note-soup"
+    ],
+    "record": {
+     "format": "entelos.rebase/1",
+     "date": "2026-03-01",
+     "from": {
+      "snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "candidate": {
+       "kind": "content",
+       "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+      }
+     },
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:71b07b0570ddd1ac4a6e6ead6d957e19c9e915715e13c82e74ca09382950132b"
+     },
+     "upstream": {
+      "collection": "menu",
+      "partition": "base",
+      "from_ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f",
+      "ref": "sha256:6c17ade4193b071832c13549e06a6b07601d1d2e0ffedaa80dfc9f7e8075eada"
+     },
+     "decisions": [
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ],
+     "check": null,
+     "items": [
+      {
+       "item_id": "note-allergens",
+       "result": "conflict",
+       "reason": "no_check",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      },
+      {
+       "item_id": "note-bread",
+       "result": "conflict",
+       "reason": "no_check",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      },
+      {
+       "item_id": "note-soup",
+       "result": "conflict",
+       "reason": "no_check",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "check-inactive",
+   "note": "No activation of the check function selects the date.",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "check": null,
+   "expect": {
+    "manifest": "notes-on-tart",
+    "clean": [],
+    "conflicts": [
+     "note-allergens",
+     "note-bread",
+     "note-soup"
+    ],
+    "record": {
+     "format": "entelos.rebase/1",
+     "date": "2026-03-01",
+     "from": {
+      "snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "candidate": {
+       "kind": "content",
+       "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+      }
+     },
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:71b07b0570ddd1ac4a6e6ead6d957e19c9e915715e13c82e74ca09382950132b"
+     },
+     "upstream": {
+      "collection": "menu",
+      "partition": "base",
+      "from_ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f",
+      "ref": "sha256:6c17ade4193b071832c13549e06a6b07601d1d2e0ffedaa80dfc9f7e8075eada"
+     },
+     "decisions": [
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ],
+     "check": null,
+     "items": [
+      {
+       "item_id": "note-allergens",
+       "result": "conflict",
+       "reason": "check_inactive",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      },
+      {
+       "item_id": "note-bread",
+       "result": "conflict",
+       "reason": "check_inactive",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      },
+      {
+       "item_id": "note-soup",
+       "result": "conflict",
+       "reason": "check_inactive",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "check-suspended",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "check": {
+    "function": "notes.conflict",
+    "activation_ref": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+    "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+    "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "engine_build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+    "suspended": true,
+    "inputs": [
+     "changed",
+     "removed"
+    ]
+   },
+   "expect": {
+    "manifest": "notes-on-tart",
+    "clean": [],
+    "conflicts": [
+     "note-allergens",
+     "note-bread",
+     "note-soup"
+    ],
+    "record": {
+     "format": "entelos.rebase/1",
+     "date": "2026-03-01",
+     "from": {
+      "snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "candidate": {
+       "kind": "content",
+       "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+      }
+     },
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:71b07b0570ddd1ac4a6e6ead6d957e19c9e915715e13c82e74ca09382950132b"
+     },
+     "upstream": {
+      "collection": "menu",
+      "partition": "base",
+      "from_ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f",
+      "ref": "sha256:6c17ade4193b071832c13549e06a6b07601d1d2e0ffedaa80dfc9f7e8075eada"
+     },
+     "decisions": [
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ],
+     "check": null,
+     "items": [
+      {
+       "item_id": "note-allergens",
+       "result": "conflict",
+       "reason": "check_suspended",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      },
+      {
+       "item_id": "note-bread",
+       "result": "conflict",
+       "reason": "check_suspended",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      },
+      {
+       "item_id": "note-soup",
+       "result": "conflict",
+       "reason": "check_suspended",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "invalid-check",
+   "note": "The check has no bundle_ref.",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "check": {
+    "function": "notes.conflict",
+    "activation_ref": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+    "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+    "engine_build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+    "suspended": false,
+    "inputs": [
+     "changed",
+     "removed"
+    ]
+   },
+   "expect": {
+    "manifest": "notes-on-tart",
+    "clean": [],
+    "conflicts": [
+     "note-allergens",
+     "note-bread",
+     "note-soup"
+    ],
+    "record": {
+     "format": "entelos.rebase/1",
+     "date": "2026-03-01",
+     "from": {
+      "snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "candidate": {
+       "kind": "content",
+       "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+      }
+     },
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:71b07b0570ddd1ac4a6e6ead6d957e19c9e915715e13c82e74ca09382950132b"
+     },
+     "upstream": {
+      "collection": "menu",
+      "partition": "base",
+      "from_ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f",
+      "ref": "sha256:6c17ade4193b071832c13549e06a6b07601d1d2e0ffedaa80dfc9f7e8075eada"
+     },
+     "decisions": [
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ],
+     "check": null,
+     "items": [
+      {
+       "item_id": "note-allergens",
+       "result": "conflict",
+       "reason": "invalid_check",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      },
+      {
+       "item_id": "note-bread",
+       "result": "conflict",
+       "reason": "invalid_check",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      },
+      {
+       "item_id": "note-soup",
+       "result": "conflict",
+       "reason": "invalid_check",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "unknown-input",
+   "note": "The check declares an input that the Host does not build.",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "check": {
+    "function": "notes.conflict",
+    "activation_ref": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+    "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+    "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "engine_build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+    "suspended": false,
+    "inputs": [
+     "changed",
+     "secret"
+    ]
+   },
+   "expect": {
+    "manifest": "notes-on-tart",
+    "clean": [],
+    "conflicts": [
+     "note-allergens",
+     "note-bread",
+     "note-soup"
+    ],
+    "record": {
+     "format": "entelos.rebase/1",
+     "date": "2026-03-01",
+     "from": {
+      "snapshot_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "candidate": {
+       "kind": "content",
+       "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+      }
+     },
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:71b07b0570ddd1ac4a6e6ead6d957e19c9e915715e13c82e74ca09382950132b"
+     },
+     "upstream": {
+      "collection": "menu",
+      "partition": "base",
+      "from_ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f",
+      "ref": "sha256:6c17ade4193b071832c13549e06a6b07601d1d2e0ffedaa80dfc9f7e8075eada"
+     },
+     "decisions": [
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ],
+     "check": null,
+     "items": [
+      {
+       "item_id": "note-allergens",
+       "result": "conflict",
+       "reason": "unknown_field",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      },
+      {
+       "item_id": "note-bread",
+       "result": "conflict",
+       "reason": "unknown_field",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      },
+      {
+       "item_id": "note-soup",
+       "result": "conflict",
+       "reason": "unknown_field",
+       "inputs_ref": null,
+       "output": null,
+       "error": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "head-moved-again",
+   "note": "The request names the head with the changed soup. The upstream head moved again before the write.",
+   "head": "menu-later",
+   "upstream": "menu-soup",
+   "expect": {
+    "error": "stale_upstream"
+   }
+  },
+  {
+   "name": "already-current",
+   "head": "menu-1",
+   "upstream": "menu-1",
+   "expect": {
+    "error": "already_current"
+   }
+  },
+  {
+   "name": "not-layered",
+   "layer": "plain",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "expect": {
+    "error": "not_layered"
+   }
+  },
+  {
+   "name": "verdict-stale",
+   "note": "The head of the layer has another candidate.",
+   "approval": "stale",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "expect": {
+    "error": "stale_verdict"
+   }
+  },
+  {
+   "name": "verdict-rejected",
+   "approval": "rejected",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "expect": {
+    "error": "proposal_rejected"
+   }
+  },
+  {
+   "name": "verdicts-lacking",
+   "note": "The candidate has no accept verdict, or fewer verdicts than the verdict policy needs.",
+   "approval": "lacking",
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "expect": {
+    "error": "verdicts_required"
+   }
+  },
+  {
+   "name": "cel-snapshot",
+   "layer": null,
+   "head": "menu-tart",
+   "upstream": "menu-tart",
+   "expect": {
+    "error": "unsupported_candidate_kind"
+   }
+  }
+ ],
+ "replays": [
+  {
+   "name": "replay-same",
+   "of": "one-conflict",
+   "store_check": {
+    "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+    "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+   },
+   "build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+   "calls": {
+    "note-allergens": {
+     "output": "clean"
+    },
+    "note-bread": {
+     "output": "clean"
+    },
+    "note-soup": {
+     "output": "conflict"
+    }
+   },
+   "expect": {
+    "replay": "same"
+   }
+  },
+  {
+   "name": "replay-differs",
+   "of": "one-conflict",
+   "store_check": {
+    "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+    "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+   },
+   "build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+   "calls": {
+    "note-allergens": {
+     "output": "clean"
+    },
+    "note-bread": {
+     "output": "clean"
+    },
+    "note-soup": {
+     "output": "clean"
+    }
+   },
+   "expect": {
+    "replay": "differs",
+    "items": [
+     "note-soup"
+    ]
+   }
+  },
+  {
+   "name": "replay-error-same",
+   "of": "check-fails",
+   "store_check": {
+    "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+    "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+   },
+   "build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+   "calls": {
+    "note-allergens": {
+     "output": "clean"
+    },
+    "note-bread": {
+     "output": "clean"
+    },
+    "note-soup": {
+     "error": "evaluation_error"
+    }
+   },
+   "expect": {
+    "replay": "same"
+   }
+  },
+  {
+   "name": "replay-without-a-call",
+   "of": "no-check",
+   "store_check": null,
+   "build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+   "expect": {
+    "replay": "same"
+   }
+  },
+  {
+   "name": "replay-check-not-in-store",
+   "of": "one-conflict",
+   "store_check": null,
+   "build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+   "expect": {
+    "replay": "refused",
+    "code": "artifact_unavailable"
+   }
+  },
+  {
+   "name": "replay-other-bundle",
+   "of": "one-conflict",
+   "store_check": {
+    "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+    "bundle_ref": "sha256:c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9"
+   },
+   "build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+   "expect": {
+    "replay": "refused",
+    "code": "artifact_unavailable"
+   }
+  },
+  {
+   "name": "replay-other-build",
+   "of": "one-conflict",
+   "store_check": {
+    "snapshot_ref": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+    "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+   },
+   "build": "sha256:e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2",
+   "expect": {
+    "replay": "refused",
+    "code": "implementation_unavailable"
+   }
+  }
+ ]
+}
