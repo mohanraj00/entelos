@@ -35,7 +35,7 @@ from nookku import bridge, finding_record
 from nookku.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.6.1'
+VERSION = '1.0.0'
 MOSS = 'When is Field Notes on Moss due?'
 GARDEN = 'When is The Night Garden due?'
 # The catalog that the agent reads. The due date of The Night Garden is wrong. The Go test has
@@ -53,7 +53,8 @@ SPEC = '''# Sample library
 | `keys/due.json` | `due` | exact |
 '''
 EGRESS = {'model_apis': [], 'backends': [], 'mcp_servers': [], 'databases': [], 'other': []}
-GATE = {'v': 1, 'tests': [{'name': 'due-dates', 'script': 'script.jsonl', 'answer_key': 'keys/due.json'}]}
+# The section Answer key of the app spec declares the key of the test (nookku SPEC.md section 7.17).
+GATE = {'v': 1, 'tests': [{'name': 'due-dates', 'script': 'script.jsonl'}]}
 REASON = 'The loan list gives 2026-12-09.'
 ISSUE = 'The reply gives a due date that the loan list does not have.'
 # The agent speaks the agent contract of nookku: one JSON line in, one JSON line out.
