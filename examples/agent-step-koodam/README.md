@@ -52,7 +52,7 @@ The workflow runs every week and on manual dispatch. It runs on pull requests th
 
 ## Limits
 
-- The seam test pins the koodam release v0.4.0. A koodam release before v0.4.0 has no run identity and no output digest, and the adapter gives an error for it. See [CONTRACT.md](CONTRACT.md#koodam-release).
+- The seam test pins the koodam release v0.7.0. The adapter works with v0.4.0 or later. A koodam release before v0.4.0 has no run identity and no output digest, and the adapter gives an error for it. See [CONTRACT.md](CONTRACT.md#koodam-release).
 - The chart installs the images of LiteLLM and PostgreSQL that it pins by digest. `kind/pins.env` does not repeat those pins.
 - The gate is a frozen Go function, and the qualification runner is a fixture that runs no rule. The example does not use the CEL runtime.
 - The Host uses the memory store. The example keeps no store after the test.

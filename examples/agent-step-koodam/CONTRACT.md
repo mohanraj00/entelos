@@ -81,7 +81,7 @@ A `completed` result has the run identity, the output, the two digests and the t
 
 ## Koodam release
 
-The seam test uses koodam v0.4.0, the first koodam release with `spec.output`, `status.runID` and `status.output`. [`kind/pins.env`](kind/pins.env) pins the tag and its commit, the chart by the digest of its OCI manifest, and the koodam image by the digest of its image index.
+Koodam v0.4.0 is the first koodam release with `spec.output`, `status.runID` and `status.output`. The adapter works with v0.4.0 or later. The seam test uses koodam v0.7.0. [`kind/pins.env`](kind/pins.env) pins the tag and its commit, the chart by the digest of its OCI manifest, and the koodam image by the digest of its image index.
 
 In the seam test, koodam does all the work of the run:
 
