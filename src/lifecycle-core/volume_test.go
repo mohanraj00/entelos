@@ -86,7 +86,7 @@ func invokeFields(n int) Object {
 
 func dirSize(dir fs.FS) (int64, error) {
 	var total int64
-	err := fs.WalkDir(dir, ".", func(_ string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(dir, ".", func(path string, d fs.DirEntry, err error) error {
 		if err == nil && d.Type().IsRegular() {
 			var info fs.FileInfo
 			info, err = d.Info()
@@ -94,7 +94,8 @@ func dirSize(dir fs.FS) (int64, error) {
 				total += info.Size()
 			}
 		}
-		if errors.Is(err, fs.ErrNotExist) {
+		// Git can remove a temporary file during the walk. A missing root is an error.
+		if path != "." && errors.Is(err, fs.ErrNotExist) {
 			return nil
 		}
 		return err
@@ -326,15 +327,17 @@ func TestGitStoreVolume(t *testing.T) {
 	// Concurrent writers, each with its own store handle and Host. A writer
 	// that gets stale_revision reads the root again and retries.
 	type contention struct {
-		Writers  int     `json:"writers"`
-		Writes   int     `json:"writes"`
-		Attempts int     `json:"attempts"`
-		Stale    int     `json:"stale_revision"`
-		PerS     float64 `json:"writes_per_s"`
+		Writers  int      `json:"writers"`
+		Writes   int      `json:"writes"`
+		Attempts int      `json:"attempts"`
+		Stale    int      `json:"stale_revision"`
+		PerS     float64  `json:"writes_per_s"`
+		Errors   []string `json:"writer_errors,omitempty"`
 	}
 	var contentions []contention
+	writerFailed := false
 	for _, writers := range []int{2, 4} {
-		if halted != "" {
+		if halted != "" || writerFailed {
 			break
 		}
 		const each = 100
@@ -405,13 +408,13 @@ func TestGitStoreVolume(t *testing.T) {
 			wg.Go(func() { writerErrors[w] = write(w) })
 		}
 		wg.Wait()
+		// Keep the result of a failed phase in summary.json; fail after the write.
 		for w, err := range writerErrors {
 			if err != nil {
+				writerFailed = true
+				c.Errors = append(c.Errors, fmt.Sprintf("writer %d: %v", w, err))
 				t.Errorf("writer %d: %v", w, err)
 			}
-		}
-		if t.Failed() {
-			return
 		}
 		c.PerS = float64(c.Writes) / time.Since(start).Seconds()
 		contentions = append(contentions, c)

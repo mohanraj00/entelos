@@ -68,3 +68,9 @@ func TestDirSizeSkipsDisappearingEntries(t *testing.T) {
 		t.Errorf("dirSize = %d, want %d", got, want)
 	}
 }
+
+func TestDirSizeFailsForMissingRoot(t *testing.T) {
+	if _, err := dirSize(os.DirFS(filepath.Join(t.TempDir(), "missing"))); err == nil {
+		t.Fatal("dirSize of a missing root gave no error")
+	}
+}
