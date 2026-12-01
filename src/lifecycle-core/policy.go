@@ -295,12 +295,24 @@ func isPolicyDecision(decision Object) bool {
 // rule 1 of the requirement rules.
 func (h *Host) requirementOf(snapshot Object) string {
 	functions, _ := h.Context["policy_functions"].(Array)
-	requirements, _ := h.Context["requirements"].(Array)
 	head := snapshotHead(snapshot)
 	if changesPolicy(functions, head) {
 		return "human"
 	}
-	return headRequirement(requirements, head)
+	return headRequirement(h.requirements(), head)
+}
+
+// requirements gives the requirements of the Host context. The head of each
+// conflict check function comes first with the requirement human (REBASE.md,
+// Conflict check), so a context entry cannot give it to a policy.
+func (h *Host) requirements() Array {
+	out := Array{}
+	checks, _ := h.Context["conflict_checks"].(Array)
+	for _, x := range checks {
+		out = append(out, Object{"head": Object{"kind": celKind, "function": item(x, "function"), "scope": h.ctx("scope")}, "requirement": "human"})
+	}
+	requirements, _ := h.Context["requirements"].(Array)
+	return append(out, requirements...)
 }
 
 // ignored reports if the requirement rules ignore a decision: a decision of
@@ -326,7 +338,7 @@ func (h *Host) checkRequirement(v *View, index Object, decision, snapshot Object
 		}
 	}
 	functions, _ := h.Context["policy_functions"].(Array)
-	requirements, _ := h.Context["requirements"].(Array)
+	requirements := h.requirements()
 	head := snapshotHead(snapshot)
 	switch verdictRequirement(headRequirement(requirements, head), changesPolicy(functions, head), verdicts) {
 	case "rejected":
@@ -367,7 +379,13 @@ func (h *Host) policyAt(v *View, date string) (policy, event Object, typed bool)
 	if len(functions) == 0 {
 		return nil, nil, false
 	}
-	function := functions[0]
+	return h.ruleAt(v, functions[0], date)
+}
+
+// ruleAt gives the values of the activation of a typed rule function that
+// selects a date, in the shape of a policy. The conflict check of REBASE.md
+// reads the same values.
+func (h *Host) ruleAt(v *View, function any, date string) (policy, event Object, typed bool) {
 	var order []any
 	var active map[any]Object
 	if recoverFault(func() { order, active = h.live(v, function, date) }) != "" {
@@ -477,7 +495,7 @@ func (h *Host) policyDecide(v *View, q Object) Object {
 	now := h.now()
 	date := now[:10]
 	functions, _ := h.Context["policy_functions"].(Array)
-	requirements, _ := h.Context["requirements"].(Array)
+	requirements := h.requirements()
 	policy, event, typed := h.policyAt(v, date)
 	receiptRef := ""
 	c := policyCase{date: date, functions: functions, requirements: requirements, policy: policy, typed: typed,

@@ -386,6 +386,11 @@ func (h *Host) proposal(v *View, q Object) Object {
 	if doc, present := snapshot["evidence"]; present {
 		out["evidence"] = doc
 	}
+	// REBASE.md: the read of a rebased snapshot lists the clean items and
+	// the conflicting items apart.
+	if rebase := h.rebaseView(v, snapshot); rebase != nil {
+		out["rebase"] = rebase
+	}
 	return out
 }
 

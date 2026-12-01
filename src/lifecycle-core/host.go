@@ -56,7 +56,7 @@ var schema = map[string]struct {
 // Reads are the operations that publish no state.
 var Reads = map[string]bool{"describe": true, "resolve": true, "inspect": true, "record": true, "receipt": true,
 	"proposals": true, "proposal": true, "approval": true, "evidence": true, "decision_events": true, "promotion": true,
-	"policy_replay": true}
+	"policy_replay": true, "rebase_replay": true}
 
 //go:embed *.go
 var sources embed.FS
@@ -184,6 +184,9 @@ func NewHostWithRunner(store Store, rt Runtime, runner Runner, context any) (*Ho
 		return nil, err
 	}
 	if err := checkPolicyContext(ctx); err != nil {
+		return nil, err
+	}
+	if err := checkRebaseContext(ctx); err != nil {
 		return nil, err
 	}
 	build, err := Implementation()
@@ -344,6 +347,9 @@ func (h *Host) authorizeRetry(op string, q Object, cursor any) {
 	switch op {
 	case "source", "propose", "suspend", "load", "invoke":
 		h.owned(Object{"function": requestSubject(op, q), "scope": h.ctx("scope")})
+		if upstream := requestUpstream(op, q); upstream != nil {
+			h.owned(Object{"function": upstream, "scope": h.ctx("scope")})
+		}
 		return
 	}
 	v := must(h.Store.Read(cursor))
@@ -359,6 +365,10 @@ func (h *Host) authorizeRetry(op string, q Object, cursor any) {
 		h.scoped(v, item(q, "report_ref"), "qualification")
 	case "activate":
 		h.scoped(v, item(q, "decision_ref"), "decision")
+	case "rebase":
+		// The write also read the upstream subject of the layer.
+		from := h.scoped(v, item(q, "snapshot_ref"), "snapshot")
+		h.owned(Object{"function": upstreamSubject(object(item(from, "upstream"))), "scope": h.ctx("scope")})
 	case "replay", "restate", "observe":
 		h.scoped(v, item(q, "receipt_ref"), "receipt")
 	case "claim", "checkpoint", "takeover":
@@ -759,6 +769,8 @@ func (h *Host) readOperation(op string, q Object) any {
 		return h.promotionRead(v, q)
 	case "policy_replay":
 		return h.policyReplay(v, q)
+	case "rebase_replay":
+		return h.rebaseReplay(v, q)
 	}
 	selected := h.resolve(v, item(q, "function"), item(q, "date"))
 	if op == "resolve" {
@@ -1276,6 +1288,8 @@ func (h *Host) apply(v *View, op string, q Object) any {
 		return h.decide(v, q)
 	case "policy_decide":
 		return h.policyDecide(v, q)
+	case "rebase":
+		return h.rebase(v, q)
 	case "import_finding":
 		return h.importFinding(v, q)
 	case "decide_case":

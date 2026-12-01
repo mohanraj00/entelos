@@ -56,6 +56,8 @@ The content manifest is a JSON text. It is one object. [`schema/manifest.schema.
 | `items[].applicability` | object | Optional. The applicability values of the item. 1 to 16 entries. Each name has the same characters as `collection`. Each value is an array of 1 to 8 levels. Each level is a string of 1 to 256 characters. |
 | `metadata` | object | Optional. 0 to 64 entries. Each name has the same characters as `collection`. Each value is a string of 0 to 1024 characters. |
 | `evidence` | object | Optional. A reference to an evidence document. |
+| `upstream` | object | Optional. The upstream head of a layer: `collection`, `partition` and `ref`. [REBASE.md](REBASE.md#layer-fields) gives the rules. |
+| `items[].depends_on` | array | Optional. 1 to 64 `item_id` values of the upstream manifest, in ascending order. [REBASE.md](REBASE.md#layer-fields) gives the rules. |
 | `evidence.format` | string | `entelos.evidence/1`. |
 | `evidence.digest` | string | `sha256:` and 64 lowercase hex digits. |
 
@@ -131,7 +133,7 @@ A reader applies these rules to a candidate in this order. The first rule that f
 | 15 | Each `applicability` of an item has 1 to 16 entries. | `invalid_content`, rule `applicability_count` |
 | 16 | Each name in an `applicability` has 1 to 128 characters from `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`. | `invalid_content`, rule `applicability_name` |
 
-Steps 4 to 16 apply only to the kind `content`. A `cel-bundle` candidate that passes step 3 is valid for this file.
+Steps 4 to 16 apply only to the kind `content`. A `cel-bundle` candidate that passes step 3 is valid for this file. For the kind `content`, the layer rules 17 to 19 of [REBASE.md](REBASE.md#layer-rules) apply after step 16.
 
 The refusal of rule `unknown_field` gives the path of the first unknown member name, in the order of the text. The path has the form `items[0].colour` or `colour`. Thus the author can see which field the Host refused. The reader looks for unknown names only in an object that the manifest table defines. Thus it does not look in `metadata` or in `applicability`. A value of the wrong type is a rule `schema` refusal.
 
@@ -235,7 +237,7 @@ The Host decodes the manifest with the strict record decoder. It gives rule `jso
 
 The major version is the number after the slash in `format`. A reader reads only the major version that it knows. An unknown major version gives `unsupported_content_format`. After version 1 is stable, a new field or a new enum value needs a new major version, because a reader of version 1 refuses a field that it does not know.
 
-Version 1 is unstable. Before it is stable, an optional field can come into version 1. The field `items[].applicability` came this way. A manifest without it keeps its bytes and its `ref`. An earlier reader refuses a manifest with the field, with rule `unknown_field`. Thus no reader accepts values that it does not record. A new kind is not a new manifest version. A reader that does not know a kind gives `unsupported_candidate_kind`.
+Version 1 is unstable. Before it is stable, an optional field can come into version 1. The field `items[].applicability` came this way. The layer fields `upstream` and `items[].depends_on` of [REBASE.md](REBASE.md) came the same way ([#255](https://github.com/mohanraj00/entelos/issues/255)). A manifest without such a field keeps its bytes and its `ref`. An earlier reader refuses a manifest with the field, with rule `unknown_field`. Thus no reader accepts values that it does not record. A new kind is not a new manifest version. A reader that does not know a kind gives `unsupported_candidate_kind`.
 
 ## Vectors
 
@@ -283,7 +285,7 @@ The Go test `TestEarlierContentSnapshotEvidenceIsRefused` writes content snapsho
 
 ## Limits
 
-- [REBASE.md](REBASE.md) specifies two optional layer fields of the manifest, `upstream` and `items[].depends_on`, and the rebase of a layer candidate ([#255](https://github.com/mohanraj00/entelos/issues/255)). No Host reads them. The Host refuses a manifest with one of these fields, with rule `unknown_field`.
+- [REBASE.md](REBASE.md) specifies the two layer fields of the manifest and the rebase of a layer candidate ([#255](https://github.com/mohanraj00/entelos/issues/255)). The Go Host implements them. The wire protocol does not have the operations `rebase` and `rebase_replay`.
 - Protocol 1.3 has the `candidate` field and the `activate` field `applicability` ([PROTOCOL.md](../PROTOCOL.md#version-13)). Versions 1.0 to 1.2 refuse them. The sidecar installs only the CEL runner, so it cannot qualify a content candidate.
 - `proposals` gives no separate `candidate` or `evidence_reference` field in its list item. A reader gets them from `proposal`.
 - The Host does not fetch the evidence document that the manifest `evidence` names. The request must attach it. The digest shows only that the attached document is the named document. It does not show that the producer statements in the document are true.
