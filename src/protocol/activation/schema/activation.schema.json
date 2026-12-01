@@ -28,7 +28,8 @@
     "activator": {"type": "string", "minLength": 1},
     "targets": {"type": "array", "items": {"$ref": "#/$defs/ref"}},
     "supersedes": {"type": "array", "items": {"$ref": "#/$defs/ref"}},
-    "applicability": {"type": "object", "additionalProperties": {"$ref": "#/$defs/values"}}
+    "applicability": {"type": "object", "additionalProperties": {"$ref": "#/$defs/values"}},
+    "requires": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"$ref": "#/$defs/prerequisite"}}
   },
   "$defs": {
     "ref": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
@@ -40,6 +41,16 @@
       "additionalProperties": false,
       "properties": {
         "kind": {"type": "string", "enum": ["cel-bundle", "content"]},
+        "ref": {"$ref": "#/$defs/ref"}
+      }
+    },
+    "prerequisite": {
+      "type": "object",
+      "required": ["collection", "partition", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "collection": {"$ref": "#/$defs/name"},
+        "partition": {"$ref": "#/$defs/name"},
         "ref": {"$ref": "#/$defs/ref"}
       }
     },

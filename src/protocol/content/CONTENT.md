@@ -58,6 +58,7 @@ The content manifest is a JSON text. It is one object. [`schema/manifest.schema.
 | `evidence` | object | Optional. A reference to an evidence document. |
 | `upstream` | object | Optional. The upstream head of a layer: `collection`, `partition` and `ref`. [REBASE.md](REBASE.md#layer-fields) gives the rules. |
 | `items[].depends_on` | array | Optional. 1 to 64 `item_id` values of the upstream manifest, in ascending order. [REBASE.md](REBASE.md#layer-fields) gives the rules. |
+| `requires` | array | Optional. 1 to 16 prerequisites: each one is a content head, `collection` and `partition`, and the candidate `ref` that must be active on that head. [PREREQUISITE.md](PREREQUISITE.md#field) gives the rules. |
 | `evidence.format` | string | `entelos.evidence/1`. |
 | `evidence.digest` | string | `sha256:` and 64 lowercase hex digits. |
 
@@ -133,7 +134,7 @@ A reader applies these rules to a candidate in this order. The first rule that f
 | 15 | Each `applicability` of an item has 1 to 16 entries. | `invalid_content`, rule `applicability_count` |
 | 16 | Each name in an `applicability` has 1 to 128 characters from `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`. | `invalid_content`, rule `applicability_name` |
 
-Steps 4 to 16 apply only to the kind `content`. A `cel-bundle` candidate that passes step 3 is valid for this file. For the kind `content`, the layer rules 17 to 19 of [REBASE.md](REBASE.md#layer-rules) apply after step 16.
+Steps 4 to 16 apply only to the kind `content`. A `cel-bundle` candidate that passes step 3 is valid for this file. For the kind `content`, the layer rules 17 to 19 of [REBASE.md](REBASE.md#layer-rules) apply after step 16. Then the rules 20 and 21 of [PREREQUISITE.md](PREREQUISITE.md#rules) apply.
 
 The refusal of rule `unknown_field` gives the path of the first unknown member name, in the order of the text. The path has the form `items[0].colour` or `colour`. Thus the author can see which field the Host refused. The reader looks for unknown names only in an object that the manifest table defines. Thus it does not look in `metadata` or in `applicability`. A value of the wrong type is a rule `schema` refusal.
 
@@ -201,6 +202,7 @@ A content snapshot has these fields in addition to `function`, `scope`, `from`, 
 | `bundle_ref` | The candidate `ref`. Thus the qualification bindings of a CEL bundle apply: a passed verdict must name this `ref`. |
 | `evidence_reference` | The `evidence` object of the manifest, if the manifest has one. |
 | `applicability` | An object with the `applicability` of each item that has one, by `item_id`. A snapshot whose items have no values has no field. |
+| `requires` | The `requires` array of the manifest, if the manifest has one ([PREREQUISITE.md](PREREQUISITE.md)). |
 | `evidence` | The evidence document of the `propose` request, if the request has one. The Host keeps it after the [evidence checks](#evidence), and `proposal` gives it. |
 
 A content snapshot has no `files`, no `engine_build` and no `base_snapshot`. A CEL snapshot has no `candidate` field and keeps the bytes of an earlier Host.
@@ -211,6 +213,7 @@ A content snapshot has no `files`, no `engine_build` and no `base_snapshot`. A C
 - A report of a content snapshot has the field `candidate`. Admission refuses a report whose `candidate` differs from the `candidate` of its snapshot, with `stale_qualification`. A passed verdict must name the candidate `ref` in `bundle_ref`, else the status is `failed`.
 - The CEL runner refuses a content candidate with the diagnostic `unsupported_candidate_kind`, so the report is `unresolved`. An application installs its own runner for content.
 - `decide` and `activate` work as for a CEL bundle. The activation interval and the dated selection do not change. The event record has the bytes of a CEL event record, with the subject in `function`.
+- `activate` of a snapshot with `requires` applies the activation check of [PREREQUISITE.md](PREREQUISITE.md#activation-check), after the confirmation of the applicability values. It refuses with `prerequisite_not_active` if a named head does not select the named candidate for each date of the activation.
 - `activate` takes the Host field `applicability`, an object. It confirms the values of the snapshot. It must be equal to the `applicability` of the snapshot: the same items, the same names, and the same levels in the same order. If it is not equal, `activate` refuses with `applicability_mismatch` and writes no record. A snapshot with values thus needs the field. For a snapshot with no values, the field is absent or `{}`. This rule also applies to a CEL snapshot, which has no values.
 - The event record of an activation with values has the field `applicability`, with the confirmed values. Thus a signed activation record names them. An event record with no values has the bytes of an earlier Host.
 - `resolve` of a content subject gives the `applicability` of the event in the selection, if the event has it. A replay at an earlier cursor gives the values that the activation at that root confirmed.
@@ -226,6 +229,7 @@ A content snapshot has no `files`, no `engine_build` and no `base_snapshot`. A C
 | `evidence_mismatch` | The digest of the manifest reference is not the digest of the attached document. |
 | `invalid_evidence` | Also from `propose`, an accept `decide` and `activate` of a content proposal with a document that the EVIDENCE.md rules refuse. |
 | `applicability_mismatch` | The `applicability` of an `activate` request is not equal to the values of the snapshot items. |
+| `prerequisite_not_active` | A prerequisite head of the snapshot does not select the named candidate for each date of the activation ([PREREQUISITE.md](PREREQUISITE.md)). |
 | `unsupported_candidate_kind` | Also from `load`, `invoke`, `describe` and `ingest` of a content snapshot, and from the CEL runner. |
 | `stale_qualification` | Also for a report whose candidate differs from the candidate of its snapshot. |
 
@@ -237,7 +241,7 @@ The Host decodes the manifest with the strict record decoder. It gives rule `jso
 
 The major version is the number after the slash in `format`. A reader reads only the major version that it knows. An unknown major version gives `unsupported_content_format`. After version 1 is stable, a new field or a new enum value needs a new major version, because a reader of version 1 refuses a field that it does not know.
 
-Version 1 is unstable. Before it is stable, an optional field can come into version 1. The field `items[].applicability` came this way. The layer fields `upstream` and `items[].depends_on` of [REBASE.md](REBASE.md) came the same way ([#255](https://github.com/mohanraj00/entelos/issues/255)). A manifest without such a field keeps its bytes and its `ref`. An earlier reader refuses a manifest with the field, with rule `unknown_field`. Thus no reader accepts values that it does not record. A new kind is not a new manifest version. A reader that does not know a kind gives `unsupported_candidate_kind`.
+Version 1 is unstable. Before it is stable, an optional field can come into version 1. The field `items[].applicability` came this way. The layer fields `upstream` and `items[].depends_on` of [REBASE.md](REBASE.md) came the same way ([#255](https://github.com/mohanraj00/entelos/issues/255)). So did the field `requires` of [PREREQUISITE.md](PREREQUISITE.md) ([#256](https://github.com/mohanraj00/entelos/issues/256)). A manifest without such a field keeps its bytes and its `ref`. An earlier reader refuses a manifest with the field, with rule `unknown_field`. Thus no reader accepts values that it does not record. A new kind is not a new manifest version. A reader that does not know a kind gives `unsupported_candidate_kind`.
 
 ## Vectors
 
@@ -285,6 +289,7 @@ The Go test `TestEarlierContentSnapshotEvidenceIsRefused` writes content snapsho
 
 ## Limits
 
+- [PREREQUISITE.md](PREREQUISITE.md) specifies the manifest field `requires` and the activation check of a dependent candidate ([#256](https://github.com/mohanraj00/entelos/issues/256)). The Go Host implements them.
 - [REBASE.md](REBASE.md) specifies the two layer fields of the manifest and the rebase of a layer candidate ([#255](https://github.com/mohanraj00/entelos/issues/255)). The Go Host implements them. Protocol 1.4 has the operations `rebase` and `rebase_replay` ([PROTOCOL.md](../PROTOCOL.md#version-14)).
 - Protocol 1.3 has the `candidate` field and the `activate` field `applicability` ([PROTOCOL.md](../PROTOCOL.md#version-13)). Versions 1.0 to 1.2 refuse them. The sidecar installs only the CEL runner, so it cannot qualify a content candidate.
 - `proposals` gives no separate `candidate` or `evidence_reference` field in its list item. A reader gets them from `proposal`.

@@ -28,7 +28,8 @@ type Schemas struct {
 	approval12 map[string]lifecycle.Object
 	// approval13 holds the protocol 1.3 overrides of the content workflow.
 	approval13 map[string]lifecycle.Object
-	// approval14 holds the protocol 1.4 schemas of the rebase.
+	// approval14 holds the protocol 1.4 schemas: the rebase, and the
+	// requires field of the two reads.
 	approval14 map[string]lifecycle.Object
 	patterns   map[string]*regexp.Regexp
 }
@@ -202,7 +203,11 @@ func (s *Schemas) LoadApproval(dir string) error {
 var protocol13 = map[string]bool{"propose": true, "activate": true, "proposal": true, "resolve": true, "evidence": true, "promotion": true, "approval": true}
 
 // protocol14 lists the operations that protocol 1.4 adds or changes.
-var protocol14 = map[string]bool{"rebase": true, "rebase_replay": true, "proposal": true}
+var protocol14 = map[string]bool{"rebase": true, "rebase_replay": true, "proposal": true, "resolve": true}
+
+// protocol14Fields lists the result fields that only the 1.4 schemas
+// describe, by operation.
+var protocol14Fields = map[string][]string{"proposal": {"rebase", "requires"}, "resolve": {"requires"}}
 
 // Operation gives the schema $defs of an operation for a protocol minor
 // version.

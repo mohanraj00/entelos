@@ -74,7 +74,7 @@ If all of the request checks pass, the Host does these steps in one write:
 1. It makes the rebased manifest text and its candidate `ref`.
 2. It applies the check rules to each item of the manifest, in the order of the items.
 3. It writes a record of the store kind `rebase` with the rebase record of this file.
-4. It writes a snapshot of the new candidate. The snapshot has the interval, the `source_ref`, the `stale_mode`, the `evidence`, the `evidence_reference` and the `applicability` of the earlier snapshot, and the `reason` of the request. It has `rebased_from` with the earlier `snapshot_ref` and `rebase_ref` with the reference of the record. It has `upstream` with the new `ref` and `upstream_snapshot` with the new upstream head snapshot. The new snapshot becomes the head of the layer.
+4. It writes a snapshot of the new candidate. The snapshot has the interval, the `source_ref`, the `stale_mode`, the `evidence`, the `evidence_reference`, the `applicability` and the `requires` ([PREREQUISITE.md](PREREQUISITE.md)) of the earlier snapshot, and the `reason` of the request. It has `rebased_from` with the earlier `snapshot_ref` and `rebase_ref` with the reference of the record. It has `upstream` with the new `ref` and `upstream_snapshot` with the new upstream head snapshot. The new snapshot becomes the head of the layer.
 
 The result is `{"rebase_ref", "snapshot_ref", "candidate", "head", "clean", "conflicts"}`. `clean` and `conflicts` are lists of `item_id` values, in the order of the items.
 

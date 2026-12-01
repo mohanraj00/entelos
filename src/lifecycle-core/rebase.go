@@ -413,7 +413,7 @@ func (h *Host) rebase(v *View, q Object) Object {
 		"bundle_ref": candidate["ref"], "source_ref": from["source_ref"], "reason": item(q, "reason"), "producer": h.ctx("actor"),
 		"stale_mode": lookup(from, "stale_mode", failClosed), "submitted_at": now,
 		"upstream": merge(upstream, Object{"ref": upstreamRef}), "upstream_snapshot": headRef, "rebased_from": fromRef, "rebase_ref": rebaseRef})
-	for _, name := range []string{"evidence_reference", "evidence", "applicability"} {
+	for _, name := range []string{"evidence_reference", "evidence", "applicability", "requires"} {
 		if value, has := from[name]; has {
 			snapshot[name] = value
 		}

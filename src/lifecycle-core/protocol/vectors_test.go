@@ -358,8 +358,8 @@ func TestSessionVectors(t *testing.T) {
 			}
 		})
 	}
-	if total < 112 {
-		t.Fatalf("ran %d session steps; the vector files have at least 112", total)
+	if total < 119 {
+		t.Fatalf("ran %d session steps; the vector files have at least 119", total)
 	}
 }
 

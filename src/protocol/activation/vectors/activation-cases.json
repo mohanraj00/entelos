@@ -525,6 +525,109 @@
    "expect": {
     "none": true
    }
+  },
+  {
+   "name": "content-with-requires",
+   "records": {
+    "event": {
+     "format": "entelos.record/1",
+     "function": "content:loan-rules/region-a",
+     "scope": "lending",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "kind": "enable",
+     "snapshot_ref": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+     "report_ref": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+     "decision_ref": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "targets": [],
+     "actor": "reviewer-1",
+     "requires": [
+      {
+       "collection": "rate-tables",
+       "partition": "region-a",
+       "ref": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+      }
+     ]
+    },
+    "snapshot": {
+     "format": "entelos.record/1",
+     "function": "content:loan-rules/region-a",
+     "scope": "lending",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "candidate": {
+      "kind": "content",
+      "ref": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "collection": "loan-rules",
+     "partition": "region-a",
+     "base": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+     "manifest_ref": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+     "bundle_ref": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "source_ref": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "reason": "update",
+     "producer": "author-1",
+     "stale_mode": "fail_closed",
+     "submitted_at": "2026-01-01T00:00:00Z",
+     "requires": [
+      {
+       "collection": "rate-tables",
+       "partition": "region-a",
+       "ref": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+      }
+     ]
+    },
+    "report": {
+     "format": "entelos.record/1",
+     "snapshot_ref": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+     "plan_ref": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "runner": "runner-1",
+     "status": "passed"
+    },
+    "decision": {
+     "format": "entelos.record/1",
+     "snapshot_ref": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+     "report_ref": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+     "disposition": "accept",
+     "actor": "approver-1"
+    }
+   },
+   "event_ref": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+   "request_key": "activate-2",
+   "expect": {
+    "format": "entelos.record/1",
+    "scope": "lending",
+    "function": "content:loan-rules/region-a",
+    "event_ref": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "request_key": "activate-2",
+    "candidate": {
+     "kind": "content",
+     "ref": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "base": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "collection": "loan-rules",
+    "partition": "region-a",
+    "from": "2026-01-01",
+    "until": "2027-01-01",
+    "source_ref": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "snapshot_ref": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "report_ref": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+    "decision_ref": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "producer": "author-1",
+    "runner": "runner-1",
+    "approver": "approver-1",
+    "activator": "reviewer-1",
+    "targets": [],
+    "supersedes": [],
+    "applicability": {},
+    "requires": [
+     {
+      "collection": "rate-tables",
+      "partition": "region-a",
+      "ref": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+     }
+    ]
+   }
   }
  ],
  "records": [
@@ -790,6 +893,55 @@
     "valid": false,
     "code": "invalid_activation",
     "rule": "interval"
+   }
+  },
+  {
+   "name": "valid-content-with-requires",
+   "record_kind": "activation",
+   "record": "{\"format\":\"entelos.record/1\",\"scope\":\"lending\",\"function\":\"content:loan-rules/region-a\",\"event_ref\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"request_key\":\"activate-1\",\"candidate\":{\"kind\":\"content\",\"ref\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"},\"base\":\"\",\"collection\":\"loan-rules\",\"partition\":\"region-a\",\"from\":\"2026-01-01\",\"until\":\"2027-01-01\",\"source_ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"snapshot_ref\":\"sha256:5555555555555555555555555555555555555555555555555555555555555555\",\"report_ref\":\"sha256:7777777777777777777777777777777777777777777777777777777777777777\",\"decision_ref\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"producer\":\"author-1\",\"runner\":\"runner-1\",\"approver\":\"approver-1\",\"activator\":\"reviewer-1\",\"targets\":[],\"supersedes\":[],\"applicability\":{\"rules-de\":{\"region\":[\"eu\",\"de\"]},\"rules-fr\":{\"region\":[\"eu\",\"fr\"]}},\"requires\":[{\"collection\":\"rate-tables\",\"partition\":\"region-a\",\"ref\":\"sha256:9999999999999999999999999999999999999999999999999999999999999999\"}]}",
+   "expect": {
+    "valid": true
+   }
+  },
+  {
+   "name": "unknown-requires-field",
+   "record_kind": "activation",
+   "record": "{\"format\":\"entelos.record/1\",\"scope\":\"lending\",\"function\":\"content:loan-rules/region-a\",\"event_ref\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"request_key\":\"activate-1\",\"candidate\":{\"kind\":\"content\",\"ref\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"},\"base\":\"\",\"collection\":\"loan-rules\",\"partition\":\"region-a\",\"from\":\"2026-01-01\",\"until\":\"2027-01-01\",\"source_ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"snapshot_ref\":\"sha256:5555555555555555555555555555555555555555555555555555555555555555\",\"report_ref\":\"sha256:7777777777777777777777777777777777777777777777777777777777777777\",\"decision_ref\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"producer\":\"author-1\",\"runner\":\"runner-1\",\"approver\":\"approver-1\",\"activator\":\"reviewer-1\",\"targets\":[],\"supersedes\":[],\"applicability\":{\"rules-de\":{\"region\":[\"eu\",\"de\"]},\"rules-fr\":{\"region\":[\"eu\",\"fr\"]}},\"requires\":[{\"collection\":\"rate-tables\",\"partition\":\"region-a\",\"ref\":\"sha256:9999999999999999999999999999999999999999999999999999999999999999\",\"colour\":\"red\"}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_activation",
+    "rule": "unknown_field",
+    "field": "requires[0].colour"
+   }
+  },
+  {
+   "name": "schema-empty-requires",
+   "record_kind": "activation",
+   "record": "{\"format\":\"entelos.record/1\",\"scope\":\"lending\",\"function\":\"content:loan-rules/region-a\",\"event_ref\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"request_key\":\"activate-1\",\"candidate\":{\"kind\":\"content\",\"ref\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"},\"base\":\"\",\"collection\":\"loan-rules\",\"partition\":\"region-a\",\"from\":\"2026-01-01\",\"until\":\"2027-01-01\",\"source_ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"snapshot_ref\":\"sha256:5555555555555555555555555555555555555555555555555555555555555555\",\"report_ref\":\"sha256:7777777777777777777777777777777777777777777777777777777777777777\",\"decision_ref\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"producer\":\"author-1\",\"runner\":\"runner-1\",\"approver\":\"approver-1\",\"activator\":\"reviewer-1\",\"targets\":[],\"supersedes\":[],\"applicability\":{\"rules-de\":{\"region\":[\"eu\",\"de\"]},\"rules-fr\":{\"region\":[\"eu\",\"fr\"]}},\"requires\":[]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_activation",
+    "rule": "schema"
+   }
+  },
+  {
+   "name": "schema-requires-bad-ref",
+   "record_kind": "activation",
+   "record": "{\"format\":\"entelos.record/1\",\"scope\":\"lending\",\"function\":\"content:loan-rules/region-a\",\"event_ref\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"request_key\":\"activate-1\",\"candidate\":{\"kind\":\"content\",\"ref\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"},\"base\":\"\",\"collection\":\"loan-rules\",\"partition\":\"region-a\",\"from\":\"2026-01-01\",\"until\":\"2027-01-01\",\"source_ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"snapshot_ref\":\"sha256:5555555555555555555555555555555555555555555555555555555555555555\",\"report_ref\":\"sha256:7777777777777777777777777777777777777777777777777777777777777777\",\"decision_ref\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"producer\":\"author-1\",\"runner\":\"runner-1\",\"approver\":\"approver-1\",\"activator\":\"reviewer-1\",\"targets\":[],\"supersedes\":[],\"applicability\":{\"rules-de\":{\"region\":[\"eu\",\"de\"]},\"rules-fr\":{\"region\":[\"eu\",\"fr\"]}},\"requires\":[{\"collection\":\"rate-tables\",\"partition\":\"region-a\",\"ref\":\"recipe-1\"}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_activation",
+    "rule": "schema"
+   }
+  },
+  {
+   "name": "candidate-fields-requires-for-cel",
+   "record_kind": "activation",
+   "record": "{\"format\":\"entelos.record/1\",\"scope\":\"lending\",\"function\":\"record.visible\",\"event_ref\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"request_key\":\"\",\"candidate\":{\"kind\":\"cel-bundle\",\"ref\":\"sha256:9999999999999999999999999999999999999999999999999999999999999999\"},\"base\":\"sha256:8888888888888888888888888888888888888888888888888888888888888888\",\"from\":\"2026-01-01\",\"until\":\"2027-01-01\",\"source_ref\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"snapshot_ref\":\"sha256:5555555555555555555555555555555555555555555555555555555555555555\",\"report_ref\":\"sha256:7777777777777777777777777777777777777777777777777777777777777777\",\"decision_ref\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"producer\":\"author-1\",\"runner\":\"runner-1\",\"approver\":\"approver-1\",\"activator\":\"reviewer-1\",\"targets\":[],\"supersedes\":[],\"applicability\":{},\"requires\":[{\"collection\":\"rate-tables\",\"partition\":\"region-a\",\"ref\":\"sha256:9999999999999999999999999999999999999999999999999999999999999999\"}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_activation",
+    "rule": "candidate_fields"
    }
   }
  ]

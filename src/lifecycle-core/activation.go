@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -27,13 +28,14 @@ var publishedRecords = map[string]struct{ kind, field string }{
 }
 
 // activationFields are the fields of the record table. activationOptional
-// are the fields of a content candidate only.
+// are the fields of a content candidate only. Of these, requires is only in
+// the record of a candidate with prerequisites (PREREQUISITE.md).
 var (
 	activationFields = map[string]bool{"format": true, "scope": true, "function": true, "event_ref": true, "request_key": true,
 		"candidate": true, "base": true, "collection": true, "partition": true, "from": true, "until": true, "source_ref": true,
 		"snapshot_ref": true, "report_ref": true, "decision_ref": true, "producer": true, "runner": true, "approver": true,
-		"activator": true, "targets": true, "supersedes": true, "applicability": true}
-	activationOptional = map[string]bool{"collection": true, "partition": true}
+		"activator": true, "targets": true, "supersedes": true, "applicability": true, "requires": true}
+	activationOptional = map[string]bool{"collection": true, "partition": true, "requires": true}
 	suspensionFields   = map[string]bool{"format": true, "scope": true, "function": true, "event_ref": true, "request_key": true,
 		"from": true, "until": true, "targets": true, "actor": true}
 	candidateFields = map[string]bool{"kind": true, "ref": true}
@@ -101,6 +103,11 @@ func activationRecord(event Object, eventRef string, snapshot, base, report, dec
 		if base != nil {
 			out["base"] = base["bundle_ref"]
 		}
+	}
+	// A record of an event with no prerequisite has the bytes of an
+	// earlier Host.
+	if list := requiresOf(event); list != nil {
+		out["requires"] = copyRequires(list)
 	}
 	return merge(out, Object{"from": event["from"], "until": event["until"], "source_ref": snapshot["source_ref"],
 		"snapshot_ref": event["snapshot_ref"], "report_ref": event["report_ref"], "decision_ref": event["decision_ref"],
@@ -294,7 +301,7 @@ func checkSuspension(recordKind string, raw []byte) (Object, error) {
 	if !equal(doc["format"], RecordFormat) {
 		return nil, recordFault(suspensionKind, "unsupported_record_format", "", "the record format is not "+RecordFormat)
 	}
-	if field := unknownRecordField(raw, suspensionFields, nil); field != "" {
+	if field := unknownRecordField(raw, suspensionFields, nil, nil); field != "" {
 		return bad("unknown_field", field)
 	}
 	if !suspensionShape(doc) {
@@ -349,7 +356,7 @@ func checkActivation(recordKind string, raw []byte) (Object, error) {
 	if !equal(doc["format"], RecordFormat) {
 		return nil, activationFault("unsupported_record_format", "", "the record format is not "+RecordFormat)
 	}
-	if field := unknownRecordField(raw, activationFields, candidateFields); field != "" {
+	if field := unknownRecordField(raw, activationFields, candidateFields, requiresFields); field != "" {
 		return nil, activationFault("invalid_activation", "unknown_field", field)
 	}
 	if !activationShape(doc) {
@@ -358,8 +365,9 @@ func checkActivation(recordKind string, raw []byte) (Object, error) {
 	content := equal(item(doc["candidate"], "kind"), contentKind)
 	_, collection := doc["collection"]
 	_, partition := doc["partition"]
-	if content != collection || content != partition {
-		return nil, activationFault("invalid_activation", "candidate_fields", "collection and partition are only for a content candidate")
+	_, requires := doc["requires"]
+	if content != collection || content != partition || (requires && !content) {
+		return nil, activationFault("invalid_activation", "candidate_fields", "collection, partition and requires are only for a content candidate")
 	}
 	if content && doc["function"] != contentPrefix+doc["collection"].(string)+"/"+doc["partition"].(string) {
 		return nil, activationFault("invalid_activation", "subject", "the function is not the subject of the collection and the partition")
@@ -379,8 +387,9 @@ func calendarDate(s string) bool {
 // unknownRecordField gives the path of the first member name that the record
 // table does not define, in the order of the text, or "". fields are the
 // fields of the record. The walk enters the record and, if candidate is
-// not nil, its candidate. The names in applicability are data.
-func unknownRecordField(raw []byte, fields, candidate map[string]bool) string {
+// not nil, its candidate. If requires is not nil, the walk enters each
+// entry of requires. The names in applicability are data.
+func unknownRecordField(raw []byte, fields, candidate, requires map[string]bool) string {
 	dec := json.NewDecoder(strings.NewReader(string(raw)))
 	dec.UseNumber()
 	root, err := readKeys(dec)
@@ -395,6 +404,18 @@ func unknownRecordField(raw []byte, fields, candidate map[string]bool) string {
 			for _, inner := range node.names {
 				if !candidate[inner] {
 					return "candidate." + inner
+				}
+			}
+		}
+		if node := root.members[name]; requires != nil && name == "requires" && node.array {
+			for i, entry := range node.elements {
+				if !entry.object {
+					continue
+				}
+				for _, inner := range entry.names {
+					if !requires[inner] {
+						return "requires[" + strconv.Itoa(i) + "]." + inner
+					}
 				}
 			}
 		}
@@ -459,6 +480,19 @@ func activationShape(doc Object) bool {
 	if !ok || len(candidate) != 2 || !str(candidate["ref"], refPattern) ||
 		(!equal(candidate["kind"], "cel-bundle") && !equal(candidate["kind"], contentKind)) {
 		return false
+	}
+	if raw, has := doc["requires"]; has {
+		list, ok := raw.(Array)
+		if !ok || len(list) == 0 || len(list) > maxRequires {
+			return false
+		}
+		for _, x := range list {
+			entry, ok := x.(Object)
+			if !ok || len(entry) != len(requiresFields) || !str(entry["collection"], contentName) ||
+				!str(entry["partition"], contentName) || !str(entry["ref"], refPattern) {
+				return false
+			}
+		}
 	}
 	applicability, ok := doc["applicability"].(Object)
 	if !ok {

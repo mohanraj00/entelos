@@ -172,17 +172,21 @@ func (a *Adapter) message(p *Principal, request lifecycle.Object) lifecycle.Obje
 	if op == "proposal" && y < 3 && contentSnapshot(result) {
 		return unsupportedSubject(id)
 	}
-	// REBASE.md: the schemas before 1.4 do not describe the rebase field of
-	// the proposal result, so a version before 1.4 does not give it.
-	if out, ok := result.(lifecycle.Object); ok && op == "proposal" && y < 4 {
-		if _, rebased := out["rebase"]; rebased {
-			copied := lifecycle.Object{}
-			for k, v := range out {
-				if k != "rebase" {
-					copied[k] = v
+	// REBASE.md and PREREQUISITE.md: the schemas before 1.4 do not describe
+	// the rebase field of the proposal result or the requires field of the
+	// proposal and resolve results, so a version before 1.4 does not give
+	// them.
+	if out, ok := result.(lifecycle.Object); ok && y < 4 {
+		for _, field := range protocol14Fields[op] {
+			if _, has := out[field]; has {
+				copied := lifecycle.Object{}
+				for k, v := range out {
+					if k != field {
+						copied[k] = v
+					}
 				}
+				out, result = copied, copied
 			}
-			result = copied
 		}
 	}
 	if op == "proposal" && y < 2 {
