@@ -29,9 +29,9 @@ from groundgate.store import key as store_key
 from groundgate.store.packets import admit_packet, put_reading
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.16.0'
+VERSION = '1.0.0'
 # The producer rule of the digests. The receipt names it in its "groundgate" member.
-DIGEST_SCHEME = 'groundgate/0.12'
+DIGEST_SCHEME = 'groundgate/1.0'
 DOCUMENT = 'Order note\nBoxes: 3\nEstimate: up to 4\n'
 SCHEMA = {'fields': {'boxes': {'type': 'integer'}, 'estimate': {'type': 'integer'}}}
 CANDIDATES = [
