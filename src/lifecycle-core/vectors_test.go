@@ -221,7 +221,8 @@ func runVector(store Store, vector Object) (mismatches []string) {
 	return r.mismatches
 }
 
-func TestStoragePortVectors(t *testing.T) {
+func storageVectors(t *testing.T) []Object {
+	t.Helper()
 	paths, _ := filepath.Glob(filepath.Join("..", "cel-lifecycle", "conformance", "storage", "*.json"))
 	if len(paths) == 0 {
 		t.Fatal("no storage port vectors found")
@@ -254,7 +255,11 @@ func TestStoragePortVectors(t *testing.T) {
 	if strings.Join(names, ",") != strings.Join(vectorInvariants, ",") {
 		t.Fatalf("vectors cover %v; the spec names %v", names, vectorInvariants)
 	}
-	for _, vector := range vectors {
+	return vectors
+}
+
+func TestStoragePortVectors(t *testing.T) {
+	for _, vector := range storageVectors(t) {
 		id := vector["id"].(string)
 		t.Run("git/"+id, func(t *testing.T) {
 			store, err := OpenGitStore(filepath.Join(t.TempDir(), id+".git"))

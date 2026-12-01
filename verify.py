@@ -94,9 +94,12 @@ try:
  env.update(LIFECYCLE_REQUIRE_SCENARIO='1',LIFECYCLE_SCENARIO_RESULTS=str(scenario_path))
  go_core.append(run('go-core-tests',['go','test','-mod=readonly','-count=1','./...'],core))
  go_core.append(run('go-core-vet',['go','vet','-mod=readonly','./...'],core))
+ go_core.append(run('go-core-sqlite-tests',['go','test','-mod=readonly','-count=1','-tags','entelos_sqlite','./...'],core,
+                  {'LIFECYCLE_SCENARIO_RESULTS':str(w/'go-core/tagged-git-scenario-results.json')}))
+ go_core.append(run('go-core-sqlite-vet',['go','vet','-mod=readonly','-tags','entelos_sqlite','./...'],core))
  scenario=json.loads(scenario_path.read_text()) if scenario_path.exists() else {'status':'failed','error':'the Go scenario wrote no results'}
- check('go-lifecycle-core','Does the Go lifecycle core build, pass the scenario with the fixture values, and pass its tests and vet?',
-       scenario.get('status')=='passed' and bool(scenario.get('checks')) and all(x['passed'] for x in scenario['checks']) and len(go_core)==3 and all(x.returncode==0 for x in go_core),
+ check('go-lifecycle-core','Does the Go lifecycle core pass the fixture scenario, tests and vet in the default and SQLite builds?',
+       scenario.get('status')=='passed' and bool(scenario.get('checks')) and all(x['passed'] for x in scenario['checks']) and len(go_core)==5 and all(x.returncode==0 for x in go_core),
        {'stages':{c['name']:c['exit_code'] for c in commands if c['name'].startswith('go-core-')},
         'scenario':{k:scenario.get(k) for k in ['status','error','steps']}|{'checks':[x['name'] for x in scenario.get('checks',[]) if x.get('passed')]}})
  # The browser executor (decision 0002) is the same command built for js/wasm. In a browser the module serves the

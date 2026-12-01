@@ -1,9 +1,11 @@
 # Storage port specification
 
-This file specifies the storage port that the Host uses. [storage-port.md](storage-port.md) gives the obligations for a future database adapter. The JSON vectors in [conformance/storage/](conformance/storage/) test this specification. The Go harness `TestStoragePortVectors` in [vectors_test.go](../lifecycle-core/vectors_test.go) runs them against two adapters:
+This file specifies the storage port that the Host uses. [storage-port.md](storage-port.md) gives the obligations for a future database adapter. The JSON vectors in [conformance/storage/](conformance/storage/) test this specification. The Go harness `TestStoragePortVectors` in [vectors_test.go](../lifecycle-core/vectors_test.go) runs them against these adapters:
 
 - `GitStore` in [gitstore.go](../lifecycle-core/gitstore.go), one local bare Git repository.
 - `MemoryStore` in [memstore.go](../lifecycle-core/memstore.go), process memory only.
+
+With `entelos_sqlite`, the Go harness also runs the same vectors against the experimental [SQLiteStore](../lifecycle-core/sqlite_store.go).
 
 The vectors are language-neutral. A harness in a different language can run the same files.
 

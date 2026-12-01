@@ -4,6 +4,7 @@ This file lists the changes for each snapshot tag. A tag is a stable snapshot to
 
 ## Unreleased
 
+- Add the experimental SQLite storage adapter for Go builds with `entelos_sqlite` (#246).
 - `Listen` checks the owner of the socket lock file with the effective user ID of the process, as the other owner checks do (#251). Before, it used the real user ID, so a process whose two IDs are different got a refusal for its own lock file.
 - The Git store volume test skips files that disappear during a size check (#248).
 - The rebase of a layered content candidate (#255, #261): [REBASE.md](src/protocol/content/REBASE.md), its schemas and vectors with a checker, and the Go Host. The Host reads the two optional manifest fields `upstream` and `items[].depends_on`, and it has the write `rebase` and the read `rebase_replay`. A rebase makes a new candidate on a new upstream head. A typed conflict check from the new Host context field `conflict_checks` sends only the conflicting items back to review, and the `proposal` read of the Go Host lists the clean items and the conflicting items apart. A rebase writes no report, no decision and no activation.
