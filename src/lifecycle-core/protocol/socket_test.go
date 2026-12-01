@@ -1,10 +1,13 @@
 package protocol
 
 import (
+	"fmt"
 	"io"
 	"io/fs"
 	"net"
 	"os"
+	"os/exec"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -498,6 +501,66 @@ func TestListenRefusesLockThatIsNotFile(t *testing.T) {
 	if _, err := Listen(sock); err == nil || !strings.Contains(err.Error(), sock+".lock") {
 		t.Fatalf("Listen used a directory as the lock file, or failed for another reason: %v", err)
 	}
+}
+
+// listenAsEnv makes the test binary a helper process: it changes its
+// effective user ID to the value and calls Listen.
+const listenAsEnv = "ENTELOS_TEST_LISTEN_AS"
+
+// A new file gets the effective user ID of the process. Thus Listen checks
+// the owner of the lock file with the effective user ID, not with the real
+// user ID (#251). The test needs a process whose two IDs are different, and
+// only root can make one.
+func TestListenChecksLockOwnerWithEffectiveUserID(t *testing.T) {
+	if value := os.Getenv(listenAsEnv); value != "" {
+		listenAsHelper(value)
+	}
+	if os.Geteuid() != 0 {
+		t.Skip("only root can have a real user ID and an effective user ID that are different")
+	}
+	const other = 65534
+	inTempDir(t)
+	// The other account makes the lock file and the socket in this
+	// directory.
+	if err := os.Chown(".", other, other); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestListenChecksLockOwnerWithEffectiveUserID$")
+	cmd.Env = append(os.Environ(), listenAsEnv+"="+strconv.Itoa(other))
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("Listen with the real user ID 0 and the effective user ID %d: %v\n%s", other, err, out)
+	}
+	info, err := os.Stat(sock + ".lock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := info.Sys().(*syscall.Stat_t); int(st.Uid) != other {
+		t.Fatalf("the lock file has the owner %d, want the effective user ID %d", st.Uid, other)
+	}
+	// A process with the effective user ID 0 does not own that lock file.
+	if _, err := Listen(sock); err == nil || !strings.Contains(err.Error(), sock+".lock") {
+		t.Fatalf("Listen used the lock file of another user, or failed for another reason: %v", err)
+	}
+}
+
+// listenAsHelper runs in the helper process. It does not return.
+func listenAsHelper(value string) {
+	id, err := strconv.Atoi(value)
+	if err == nil {
+		err = syscall.Seteuid(id)
+	}
+	if err == nil && (os.Geteuid() != id || os.Getuid() == id) {
+		err = fmt.Errorf("real user ID %d, effective user ID %d", os.Getuid(), os.Geteuid())
+	}
+	if err == nil {
+		var l *net.UnixListener
+		if l, err = Listen(sock); err == nil {
+			l.Close()
+			os.Exit(0)
+		}
+	}
+	fmt.Fprintln(os.Stderr, err)
+	os.Exit(1)
 }
 
 // Listen sets mode 0600 on a lock file that has another mode.
