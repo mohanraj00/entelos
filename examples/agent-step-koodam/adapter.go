@@ -58,6 +58,14 @@ type Adapter struct {
 	Now   func() time.Time
 }
 
+// AgentAPI is the API version of each Agent that the adapter sends and
+// reads. Koodam v0.7.0 is the first release that serves it.
+const AgentAPI = "core.koodam.dev/v1beta1"
+
+// ErrOldKoodam is the error of RunStep on a cluster that does not serve
+// AgentAPI, for example a koodam release before v0.7.0 (clause K10).
+var ErrOldKoodam = errors.New("the cluster does not serve the Agent API " + AgentAPI + ": the adapter needs koodam v0.7.0 or later")
+
 // The limits of the env transport of clause K3.
 const (
 	maxInputBytes = 32 << 10
@@ -127,14 +135,14 @@ func (a *Adapter) manifest(req lifecycle.StepRequest, requestRef string) ([]byte
 		spec["deadlineSeconds"] = a.DeadlineSeconds
 	}
 	return json.Marshal(map[string]any{
-		"apiVersion": "core.koodam.dev/v1alpha1", "kind": "Agent",
+		"apiVersion": AgentAPI, "kind": "Agent",
 		"metadata": map[string]any{"namespace": a.Namespace, "generateName": "step-" + requestRef[len("sha256:"):len("sha256:")+12] + "-"},
 		"spec":     spec,
 	})
 }
 
 // agent is the part of an Agent that the adapter reads. The field names are
-// the names of the koodam API v1alpha1.
+// the names of the koodam API v1beta1.
 type agent struct {
 	Metadata struct {
 		Name string `json:"name"`
