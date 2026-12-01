@@ -189,7 +189,7 @@ A `decide` on the rebased candidate is a verdict on the candidate, as [APPROVAL.
 
 `rebase_replay` is a read of the role `reviewer`. The body is `{"rebase_ref", "cursor"}`. It builds the rebased text and the inputs again from the stored manifests, and it calls the stored check again. It writes nothing. The result is `{"cursor", "rebase_ref", "replay"}`, with `items` for `differs` and `code` for `refused`.
 
-First the replay makes the rebased text again. If its candidate `ref` is not the `candidate` of the record, the result is `differs` with an empty `items` list and the field `candidate` with the new reference. Then a record without a `check` has no call, and its result is `same`. For a record with a `check`, the replay applies these checks in this order:
+First the replay makes the rebased text again. If its candidate `ref` is not the `candidate` of the record, the result is `differs` with an empty `items` list and the field `candidate` with the new reference. Then a record without a `check` has no call, and its result is `same`. The replay of such a record does not read the build of the engine. For a record with a `check`, the replay applies these checks in this order:
 
 | Step | Check | Result |
 |---|---|---|
