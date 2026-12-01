@@ -31,6 +31,8 @@ const LockWait = 10 * time.Second
 // same time cannot both see one stale socket, and the second one cannot
 // remove the live socket of the first one. The lock file stays after Listen.
 // Listen refuses a lock file that is not a regular file of the current user.
+// The current user is the effective user ID of the process, because a new
+// file gets that ID.
 // If it cannot get the lock in LockWait, Listen fails.
 func Listen(path string) (*net.UnixListener, error) {
 	if len(path) > MaxSocketPath {
@@ -46,7 +48,7 @@ func Listen(path string) (*net.UnixListener, error) {
 		return nil, err
 	}
 	st, ok := info.Sys().(*syscall.Stat_t)
-	if !info.Mode().IsRegular() || !ok || int(st.Uid) != os.Getuid() {
+	if !info.Mode().IsRegular() || !ok || int(st.Uid) != os.Geteuid() {
 		return nil, fmt.Errorf("%s.lock is not a regular file of the current user", path)
 	}
 	if err := lock.Chmod(0o600); err != nil {

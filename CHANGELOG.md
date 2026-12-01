@@ -4,6 +4,7 @@ This file lists the changes for each snapshot tag. A tag is a stable snapshot to
 
 ## Unreleased
 
+- `Listen` checks the owner of the socket lock file with the effective user ID of the process, as the other owner checks do (#251). Before, it used the real user ID, so a process whose two IDs are different got a refusal for its own lock file.
 - The Git store volume test skips files that disappear during a size check (#248).
 - The rebase of a layered content candidate (#255, #261): [REBASE.md](src/protocol/content/REBASE.md), its schemas and vectors with a checker, and the Go Host. The Host reads the two optional manifest fields `upstream` and `items[].depends_on`, and it has the write `rebase` and the read `rebase_replay`. A rebase makes a new candidate on a new upstream head. A typed conflict check from the new Host context field `conflict_checks` sends only the conflicting items back to review, and the `proposal` read of the Go Host lists the clean items and the conflicting items apart. A rebase writes no report, no decision and no activation.
 - The `rebase_replay` read of the Go Host gives the result of a record without a check with no read of the engine build, so the replay of such a record does not need an engine (#264). For a record with a check, replay check 1 comes before the read of the build, as [REBASE.md](src/protocol/content/REBASE.md) orders the checks.
