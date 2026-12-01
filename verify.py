@@ -216,7 +216,7 @@ try:
  seam.append(run('groundgate-install',[seam_python,'-m','pip','install','--disable-pip-version-check','--no-cache-dir','--require-hashes',
                  '--only-binary',':all:','--no-deps','-r',ROOT/'tests/groundgate-seam/requirements.txt'],extra=pip_env))
  if seam[-1].returncode==0:seam.append(run('groundgate-seam',[seam_python,'-B','-m','unittest','-v','tests/test_groundgate_seam.py']))
- check('groundgate-seam','Does a groundgate 0.16.0 export, mapped to entelos.evidence/1, pass the evidence checker and the Host evidence read with the hand-written policy inputs?',
+ check('groundgate-seam','Does a groundgate 1.0.0 export, mapped to entelos.evidence/1, pass the evidence checker and the Host evidence read with the hand-written policy inputs?',
        len(seam)==3 and all(x.returncode==0 for x in seam),{'exit_codes':[x.returncode for x in seam],'stderr':seam[-1].stderr[-4000:]})
  # The seam test of #112: the nookku release of the hash pin, in its own virtual environment.
  finding_env=w/'nookku-seam/venv';finding_python=finding_env/'bin/python'

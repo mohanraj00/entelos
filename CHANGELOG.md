@@ -8,6 +8,7 @@ This file lists the changes for each snapshot tag. A tag is a stable snapshot to
 - The optional kind seam test of `examples/agent-step-koodam` uses koodam v0.7.0. The adapter does not change.
 - The approval dashboard moves from the mugham UI kit `v0.7.0` to `v1.0.0`. Each fill of the page has the contract version `1.0.0`, because the kit v1.0.0 refuses a catalog fill with the version `0.1.0`. The page and the HTTP approval API do not change otherwise. The dashboard is optional, and the approval API is the contract.
 - The nookku seam test uses nookku 1.0.0. Its fixture declares the answer key in the app spec, as nookku 1.0 requires. The finding import does not change.
+- The groundgate seam test uses groundgate 1.0.0. The evidence import does not change.
 
 ## v1.0.0 (2026-11-28)
 
