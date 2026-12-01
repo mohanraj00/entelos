@@ -59,6 +59,7 @@
     "src/protocol/vectors/session-envelope.json": "feeac5130cec50287bce86731e91abfca50f100eed3442bc520aa99fde9b4ccb",
     "src/protocol/vectors/session-legacy-content.json": "3dd931ec1bd5eb27d6099dda4e0c30a7b73e319bd2abc412f49b1c90da006896",
     "src/protocol/vectors/session-lifecycle.json": "ac6e4cb56caf68f0bc4b2406781d802ffc7af61e1c37091777a88a0256c30c9d",
+    "src/protocol/vectors/session-prerequisite.json": "323fe2e044233ce268c10f0585c4e173328e9a0ecbc2b2ff4955492b6d71a548",
     "src/protocol/vectors/session-rebase.json": "8e1193c3e6af8d7e3b56b2aea00ef3b1e845c07a2b30d6129a5bbf6c65030d9f",
     "src/protocol/vectors/session-stream.json": "044d13fe610428a80ed6a8ca518887cd9053dfd96e2510b96edd07ecc31dc38d",
     "src/protocol/vectors/session-supersession.json": "12d049c27880ca9c59308bc35cb12d4e41b355372d76e1a469eedf50e9f37261",
@@ -102,8 +103,9 @@
     "src/protocol/approval/schema/1.3/proposal.schema.json": "24b70d1887733d61f66323bb3293f995ca1603f7be59535fae43da2cf176cf05",
     "src/protocol/approval/schema/1.3/propose.schema.json": "6a51a15309ae82267bc870badb23c8e900a9c1a307b89681ddb2e9d99438b072",
     "src/protocol/approval/schema/1.3/resolve.schema.json": "9da195b3104031449128604028b393cb1ca94942166ffe8158411d5956e48a5f",
-    "src/protocol/approval/schema/1.4/proposal.schema.json": "3c347dbc9d7c3a54ef7e3efed0bee5df3126a54443d279280efdf412e0fd773f",
+    "src/protocol/approval/schema/1.4/proposal.schema.json": "dcbced491e829acf3c53a4290f6a8cc4cdef2d529f728425f46d10421cd02153",
     "src/protocol/approval/schema/1.4/rebase.schema.json": "44bfe18bfa58fb47e01047c014be10f57f8431acb8aaac56a14746b438d49ccc",
-    "src/protocol/approval/schema/1.4/rebase_replay.schema.json": "327771d18c4948ed32fac27d9031f86061b474f0aa11e2e197a5b8e9df7937ab"
+    "src/protocol/approval/schema/1.4/rebase_replay.schema.json": "327771d18c4948ed32fac27d9031f86061b474f0aa11e2e197a5b8e9df7937ab",
+    "src/protocol/approval/schema/1.4/resolve.schema.json": "adbab0184bcc8d0d74c9b732a46fe36a71e4bf5c464fec31baeea5ec142dc116"
   }
 }

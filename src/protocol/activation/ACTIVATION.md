@@ -58,6 +58,9 @@ An activation record is one JSON object. [`schema/activation.schema.json`](schem
 | `targets` | array | The `targets` of the event: the references of the updates that the event masks. |
 | `supersedes` | array | The `supersedes` of the event, or an empty array. |
 | `applicability` | object | The `applicability` of the event ([#106](https://github.com/mohanraj00/entelos/issues/106)), or an empty object. It has the values of each item, by `item_id`. |
+| `requires` | array | Only for a content candidate with prerequisites ([PREREQUISITE.md](../content/PREREQUISITE.md), [#256](https://github.com/mohanraj00/entelos/issues/256)): the `requires` of the event, 1 to 16 entries. Each entry is `{"collection", "partition", "ref"}`: a content head and the candidate `ref` that the head selected for each date of the interval, at the root of the write. |
+
+A record of an event without `requires` does not have the field. Thus it has the bytes of an earlier Host. A reader of an earlier release refuses a record with the field, with rule `unknown_field`, so it does not accept a candidate whose prerequisites it does not read.
 
 A reference is `sha256:` and 64 lowercase hex digits. A date has the form `YYYY-MM-DD`. The record does not copy the text of the manifest, of the source or of the evidence. The consumer gets them by reference.
 
@@ -67,7 +70,7 @@ This table gives the origin of each field. The Host reads each record in the sam
 
 | Origin | Fields |
 |---|---|
-| The event | `scope`, `function`, `from`, `until`, `snapshot_ref`, `report_ref`, `decision_ref`, `targets`, `supersedes`, `applicability`; `actor` as `activator`; its reference as `event_ref` |
+| The event | `scope`, `function`, `from`, `until`, `snapshot_ref`, `report_ref`, `decision_ref`, `targets`, `supersedes`, `applicability`, `requires`; `actor` as `activator`; its reference as `event_ref` |
 | The snapshot | `candidate` (or `bundle_ref` for a CEL snapshot), `base` (or the `base_snapshot` for a CEL snapshot), `collection`, `partition`, `source_ref`, `producer` |
 | The base snapshot of a CEL snapshot | its `bundle_ref` as `base` |
 | The report | `runner` |
@@ -89,11 +92,11 @@ A consumer applies these rules to the record bytes, after the checks of [SIGNED.
 | 3 | `format` is `entelos.record/1`. | `unsupported_record_format` |
 | 4 | Each member name in the record is a field of the record table. | `invalid_activation`, rule `unknown_field` |
 | 5 | The record agrees with the schema. | `invalid_activation`, rule `schema` |
-| 6 | The record has `collection` and `partition` if, and only if, the `kind` of `candidate` is `content`. | `invalid_activation`, rule `candidate_fields` |
+| 6 | The record has `collection` and `partition` if, and only if, the `kind` of `candidate` is `content`. It has `requires` only if that `kind` is `content`. | `invalid_activation`, rule `candidate_fields` |
 | 7 | For a content candidate, `function` is `content:` and `collection`, `/` and `partition`. | `invalid_activation`, rule `subject` |
 | 8 | Each date is a real calendar date, and `from` is before `until`. | `invalid_activation`, rule `interval` |
 
-The refusal of rule `unknown_field` gives the path of the first unknown member name, in the order of the text, for example `candidate.digest`. The names in `applicability` are data, not fields.
+The refusal of rule `unknown_field` gives the path of the first unknown member name, in the order of the text, for example `candidate.digest` or `requires[0].colour`. The names in `applicability` are data, not fields.
 
 A record that passes all of the rules is valid. The result gives the record. A valid record shows what the signer activated. These checks stay with the consumer:
 
@@ -101,6 +104,7 @@ A record that passes all of the rules is valid. The result gives the record. A v
 - The `base` is the candidate that the consumer has as the current head. Else the consumer refuses the update.
 - The `candidate` names the bytes that the consumer receives. For content, the consumer calculates the SHA-256 of the manifest text and compares it with the `ref`.
 - The interval and the `applicability` values are the filters that the consumer applies. Entelos does not interpret them.
+- Each entry of `requires` names the candidate that the consumer has as the active candidate of that head. Else the consumer refuses the update.
 - The key set is the one that the consumer trusts for this signer.
 
 ## Suspension record

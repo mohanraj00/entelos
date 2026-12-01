@@ -218,13 +218,14 @@ Limits of 1.3:
 
 ## Version 1.4
 
-Version 1.4 carries the rebase of [REBASE.md](content/REBASE.md) on the socket and on the HTTP binding ([#255](https://github.com/mohanraj00/entelos/issues/255)). The schemas in [`approval/schema/1.4/`](approval/schema/1.4/) add two operations and override the schema of `proposal`, only for 1.4 requests. Each other operation keeps its latest earlier schema.
+Version 1.4 carries the rebase of [REBASE.md](content/REBASE.md) on the socket and on the HTTP binding ([#255](https://github.com/mohanraj00/entelos/issues/255)). It also carries the prerequisites of [PREREQUISITE.md](content/PREREQUISITE.md) in two reads ([#256](https://github.com/mohanraj00/entelos/issues/256)). The schemas in [`approval/schema/1.4/`](approval/schema/1.4/) add two operations and override the schemas of `proposal` and `resolve`, only for 1.4 requests. Each other operation keeps its latest earlier schema.
 
 | Operation | Change in 1.4 |
 |---|---|
 | `rebase` | The new write of [REBASE.md](content/REBASE.md#operation), with the role `author`. The body has `snapshot_ref`, `upstream` and `reason`. The result has `rebase_ref`, `snapshot_ref`, `candidate`, `head`, `clean` and `conflicts`. |
 | `rebase_replay` | The new read of [REBASE.md](content/REBASE.md#replay), with the role `reviewer`. The body has `rebase_ref` and the optional `cursor`. The result has `replay`, with `items`, `code` or `candidate` as REBASE.md says. |
-| `proposal` | The result of a rebased snapshot has the field `rebase`, with the clean items and the conflicting items apart. |
+| `proposal` | The result of a rebased snapshot has the field `rebase`, with the clean items and the conflicting items apart. The result of a snapshot with prerequisites has the field `requires`. |
+| `resolve` | The selection of a content candidate with prerequisites has the field `requires`. |
 
 These rules apply:
 
@@ -235,6 +236,8 @@ These rules apply:
 - The 1.4 schemas check the shape of the values on the wire. A `reason` of a conflicting item is a lowercase name, and the `code` of a refused replay is a string. The schemas do not list the reasons and the codes, because the rebase record is an experimental format.
 - The `record` read with the kind `rebase` gives the store record of a `rebase_ref`, with the rebase record in its field `rebase`. Each version has this read. Its schema checks only the `format` of the record.
 - A layer manifest is text in the `candidate` field of `propose`. Thus version 1.3 also carries the `propose` of a layer candidate, and its `proposal` read gives the snapshot with the layer fields.
+- The field `requires` is a list of 1 to 16 entries, in the order of the manifest. Each entry has `collection`, `partition`, `ref` and the boolean `selected` ([PREREQUISITE.md](content/PREREQUISITE.md#reads)). Versions 1.0 to 1.3 do not give the field in a `proposal` result or in a `resolve` result. The adapter removes it. The other fields of the result do not change.
+- A manifest with `requires` is text in the `candidate` field of `propose`. Thus version 1.3 also carries the `propose` of a dependent candidate. `activate` applies the activation check for each version, and each version gets the refusal `prerequisite_not_active` at the stage `admission`.
 - A request with the version 1.5 or higher gets `unsupported_version` with `"protocol":"1.0"`.
 
 These stable files change:
@@ -251,11 +254,16 @@ These stable files change:
 
 `TestRebaseOnTheWire` in `../lifecycle-core/protocol/` installs a stub content runner. It runs one layer candidate from `propose` to a `rebase` and its `rebase_replay` through the Unix socket and through the HTTP binding with a static token and with a signed claim. The Host of the test has no conflict check, so each item is a conflicting item with the reason `no_check`. The test compares the rebased candidate `ref` with the vectors of REBASE.md. It also shows the `rebase` field of the 1.4 `proposal` read, the 1.3 read without the field, the `record` read of the rebase record, and the refusals `verdicts_required`, `stale_upstream`, `stale_verdict` and `forbidden`. `TestRebaseLifecycleOnCEL` in `../lifecycle-core/` runs a conflict check on the CEL engine, in the Go Host.
 
+[`vectors/session-prerequisite.json`](vectors/session-prerequisite.json) has 7 steps. They propose a recipe, refuse a card manifest that names its own head and one whose entries are not in ascending order with `invalid_content`, propose a card with a prerequisite in 1.3, and refuse the `resolve` of the card subject, which has no activation. The manifests and their candidate `ref` values are those of [`content/vectors/prerequisite-cases.json`](content/vectors/prerequisite-cases.json).
+
+`TestPrerequisiteOnTheWire` in `../lifecycle-core/protocol/` installs a stub content runner. It runs a recipe and a card that names it from `propose` to `resolve` through the Unix socket and through the HTTP binding with a static token and with a signed claim. It shows the refusal `prerequisite_not_active` in 1.3 and in 1.4, the `requires` field of the 1.4 `proposal` and `resolve` reads with `selected` false and true, and the 1.3 reads without the field. `TestRequiresFieldNeedsProtocol14` shows that the adapter removes only that field.
+
 Limits of 1.4:
 
 - The sidecar installs only the CEL runner. Thus a layer candidate through the sidecar gets no passed report and no verdict, and its `rebase` gets `verdicts_required`. An embedding host installs its own runner, as the test does.
 - No session vector has a `rebase` with a result, for the same reason. The Go test has it.
 - No vector on the wire has `unsupported_candidate_kind`, a clean item or a replay with a check. The vectors of REBASE.md and the Go Host tests have them.
+- No session vector has an activation of a content candidate, for the same reason. Thus no session vector has `prerequisite_not_active` or a read with `requires`. The Go test has them.
 - The rebase record and the layer fields stay experimental formats. The 1.4 schemas check their shape on the wire, not their rules.
 - The `rebase` field of a `proposal` result repeats the decisions for each clean item. A result over the frame bound gets `response_too_large`, as each result does. Then the `record` read gives the rebase record.
 - A `rebase_replay` of a record with a check calls the engine one time for each item. A manifest can have 1024 items.

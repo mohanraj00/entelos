@@ -1,0 +1,296 @@
+{
+ "description": "Protocol 1.4: the prerequisites of PREREQUISITE.md on the wire (#256). Expected values are hand-written from PROTOCOL.md and PREREQUISITE.md. The manifests and their candidate ref values are those of content/vectors/prerequisite-cases.json. A manifest is text in the candidate, so version 1.3 also carries a manifest with requires. The sidecar has only the CEL runner, so a content candidate gets no passed report and no verdict there. Thus no step has an activation, and no step has a read with the requires field. The Go test TestPrerequisiteOnTheWire has them.",
+ "context": {
+  "actor": "author-a",
+  "roles": [
+   "author",
+   "reviewer",
+   "reader"
+  ],
+  "scope": "tenant-example",
+  "runner_actor": "fixture-runner",
+  "worker": "local-worker",
+  "functions": [
+   "content:print-cards/main",
+   "content:recipes/main"
+  ]
+ },
+ "steps": [
+  {
+   "name": "source-recipes",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "q-1",
+    "operation": "source",
+    "body": {
+     "from": "2026-11-01",
+     "until": "2026-12-01",
+     "function": "content:recipes/main",
+     "text": "The recipes of the app.",
+     "reason": "first",
+     "expected_revision": "",
+     "request_key": "s-1"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "q-1",
+     "status": "ok",
+     "result": {
+      "cursor": {
+       "$capture": "c1"
+      },
+      "result": {
+       "source_ref": {
+        "$capture": "s1"
+       }
+      },
+      "reused": false
+     }
+    }
+   }
+  },
+  {
+   "name": "propose-recipe",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "q-2",
+    "operation": "propose",
+    "body": {
+     "from": "2026-11-01",
+     "until": "2026-12-01",
+     "source_ref": {
+      "$use": "s1"
+     },
+     "reason": "update",
+     "candidate": {
+      "kind": "content",
+      "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"recipes\",\"partition\":\"main\",\"base\":\"\",\"items\":[{\"item_id\":\"soup\",\"digest\":\"sha256:5050505050505050505050505050505050505050505050505050505050505050\",\"size\":200}]}"
+     },
+     "expected_revision": {
+      "$use": "c1"
+     },
+     "request_key": "p-1"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "q-2",
+     "status": "ok",
+     "result": {
+      "cursor": {
+       "$capture": "c2"
+      },
+      "result": {
+       "snapshot_ref": {
+        "$capture": "p1"
+       },
+       "candidate": {
+        "kind": "content",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b"
+       },
+       "head": {
+        "kind": "content",
+        "collection": "recipes",
+        "partition": "main"
+       }
+      },
+      "reused": false
+     }
+    }
+   }
+  },
+  {
+   "name": "source-cards",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "q-3",
+    "operation": "source",
+    "body": {
+     "from": "2026-11-01",
+     "until": "2026-12-01",
+     "function": "content:print-cards/main",
+     "text": "The print cards of the recipes.",
+     "reason": "first",
+     "expected_revision": {
+      "$use": "c2"
+     },
+     "request_key": "s-2"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "q-3",
+     "status": "ok",
+     "result": {
+      "cursor": {
+       "$capture": "c3"
+      },
+      "result": {
+       "source_ref": {
+        "$capture": "s2"
+       }
+      },
+      "reused": false
+     }
+    }
+   }
+  },
+  {
+   "name": "propose-own-head",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "q-4",
+    "operation": "propose",
+    "body": {
+     "from": "2026-11-01",
+     "until": "2026-12-01",
+     "source_ref": {
+      "$use": "s2"
+     },
+     "reason": "update",
+     "candidate": {
+      "kind": "content",
+      "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"print-cards\",\"partition\":\"main\",\"ref\":\"sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}"
+     },
+     "expected_revision": {
+      "$use": "c3"
+     },
+     "request_key": "p-2"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "q-4",
+     "status": "invalid_content",
+     "diagnostic": {
+      "code": "invalid_content",
+      "stage": "lifecycle",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "propose-not-ascending",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "q-5",
+    "operation": "propose",
+    "body": {
+     "from": "2026-11-01",
+     "until": "2026-12-01",
+     "source_ref": {
+      "$use": "s2"
+     },
+     "reason": "update",
+     "candidate": {
+      "kind": "content",
+      "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"photos\",\"partition\":\"main\",\"ref\":\"sha256:d6e269a7f85927b0533265704f2875913d4df4f4a3d6842ea995bf949b825f24\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}"
+     },
+     "expected_revision": {
+      "$use": "c3"
+     },
+     "request_key": "p-3"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "q-5",
+     "status": "invalid_content",
+     "diagnostic": {
+      "code": "invalid_content",
+      "stage": "lifecycle",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "propose-card-1.3",
+   "request": {
+    "protocol": "1.3",
+    "request_id": "q-6",
+    "operation": "propose",
+    "body": {
+     "from": "2026-11-01",
+     "until": "2026-12-01",
+     "source_ref": {
+      "$use": "s2"
+     },
+     "reason": "update",
+     "candidate": {
+      "kind": "content",
+      "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}"
+     },
+     "expected_revision": {
+      "$use": "c3"
+     },
+     "request_key": "p-4"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.3",
+     "request_id": "q-6",
+     "status": "ok",
+     "result": {
+      "cursor": {
+       "$capture": "c4"
+      },
+      "result": {
+       "snapshot_ref": {
+        "$capture": "p2"
+       },
+       "candidate": {
+        "kind": "content",
+        "ref": "sha256:dfd64452a12ac98b1458f48f4b5911b1248321f5182431c530d9181e357c1d10"
+       },
+       "head": {
+        "kind": "content",
+        "collection": "print-cards",
+        "partition": "main"
+       }
+      },
+      "reused": false
+     }
+    }
+   }
+  },
+  {
+   "name": "resolve-card-not-active",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "q-7",
+    "operation": "resolve",
+    "body": {
+     "function": "content:print-cards/main",
+     "date": "2026-11-15"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "q-7",
+     "status": "out_of_scope",
+     "diagnostic": {
+      "code": "out_of_scope",
+      "stage": "resolve",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

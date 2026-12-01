@@ -71,6 +71,8 @@ def mapping(records,event_ref,request_key):
                 'report_ref':event['report_ref'],'decision_ref':event['decision_ref'],'producer':snapshot['producer'],
                 'runner':records['report']['runner'],'approver':records['decision']['actor'],'activator':event['actor'],
                 'targets':event['targets'],'supersedes':event.get('supersedes',[]),'applicability':event.get('applicability',{})})
+    # PREREQUISITE.md: only the record of an event with prerequisites has the field.
+    if 'requires' in event:out['requires']=event['requires']
     return out
 
 
@@ -92,6 +94,10 @@ def unknown(value,schema,path,defs=None):
             if k not in schema['properties']:return where
             found=unknown(v,schema['properties'][k],where,defs)
             if found:return found
+    if isinstance(value,list) and 'items' in schema:
+        for i,v in enumerate(value):
+            found=unknown(v,schema['items'],'%s[%d]'%(path,i),defs)
+            if found:return found
     return None
 
 
@@ -112,7 +118,7 @@ def judge(record_kind,text):
     try:validate(SCHEMA,doc,'activation',SCHEMA['$defs'])
     except SchemaError:return bad('schema')
     content=doc['candidate']['kind']=='content'
-    if content!=('collection' in doc) or content!=('partition' in doc):return bad('candidate_fields')
+    if content!=('collection' in doc) or content!=('partition' in doc) or ('requires' in doc and not content):return bad('candidate_fields')
     if content and doc['function']!='content:%s/%s'%(doc['collection'],doc['partition']):return bad('subject')
     if not (real_date(doc['from']) and real_date(doc['until']) and doc['from']<doc['until']):return bad('interval')
     return {'valid':True}
@@ -173,8 +179,13 @@ def self_test(doc):
     def change_rule(d):case(d,'subject-mismatch')['expect']['rule']='candidate_fields'
     def drop_rule_case(d):d['records']=[c for c in d['records'] if c['expect'].get('rule')!='interval']
     def wrong_field(d):case(d,'unknown-candidate-field')['expect']['field']='digest'
+    def drop_requires(d):del case(d,'content-with-requires')['expect']['requires']
+    def requires_without_event_field(d):del case(d,'content-with-requires')['records']['event']['requires']
+    def requires_for_cel_valid(d):case(d,'candidate-fields-requires-for-cel')['expect']={'valid':True}
+    def wrong_requires_field(d):case(d,'unknown-requires-field')['expect']['field']='requires.colour'
     missed=[]
-    tests=(change_approver,drop_applicability,cel_base_as_snapshot,suspend_has_record,change_rule,drop_rule_case,wrong_field)
+    tests=(change_approver,drop_applicability,cel_base_as_snapshot,suspend_has_record,change_rule,drop_rule_case,wrong_field,
+           drop_requires,requires_without_event_field,requires_for_cel_valid,wrong_requires_field)
     for f in tests:
         d=copy.deepcopy(doc);f(d)
         if not run(d):missed.append(f.__name__)

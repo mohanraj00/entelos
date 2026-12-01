@@ -1,0 +1,936 @@
+{
+ "format_version": 1,
+ "note": "Synthetic vectors for PREREQUISITE.md. A person wrote each expected value from the text of PREREQUISITE.md. No Host and no candidate implementation made them. Each ref was calculated with shasum -a 256 on the manifest text. Each case starts with an empty store. A source and a plan cover 2025-01-01 to 2029-01-01 for each subject. The ref of the entry of card-drinks is an invented digest, and no manifest of this file has it.",
+ "subjects": [
+  "content:print-cards/main",
+  "content:photos/main",
+  "content:recipes/main"
+ ],
+ "manifests": {
+  "recipe-1": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"recipes\",\"partition\":\"main\",\"base\":\"\",\"items\":[{\"item_id\":\"soup\",\"digest\":\"sha256:5050505050505050505050505050505050505050505050505050505050505050\",\"size\":200}]}",
+   "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b"
+  },
+  "recipe-2": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"recipes\",\"partition\":\"main\",\"base\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\",\"items\":[{\"item_id\":\"soup\",\"digest\":\"sha256:5151515151515151515151515151515151515151515151515151515151515151\",\"size\":210}]}",
+   "ref": "sha256:575325da9c371ace6e6938706087325cac55f63ddc3f4a07d3d197fd70433e84"
+  },
+  "photo-1": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"photos\",\"partition\":\"main\",\"base\":\"\",\"items\":[{\"item_id\":\"soup-photo\",\"digest\":\"sha256:f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0\",\"size\":4000}]}",
+   "ref": "sha256:d6e269a7f85927b0533265704f2875913d4df4f4a3d6842ea995bf949b825f24"
+  },
+  "card-1": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "ref": "sha256:dfd64452a12ac98b1458f48f4b5911b1248321f5182431c530d9181e357c1d10"
+  },
+  "card-on-2": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:575325da9c371ace6e6938706087325cac55f63ddc3f4a07d3d197fd70433e84\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "ref": "sha256:8cf3e96388d3e424c0f010ec308e5b6414fd2bc939b2f9fe6e72f7f26dcf7ddf"
+  },
+  "card-two": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"photos\",\"partition\":\"main\",\"ref\":\"sha256:d6e269a7f85927b0533265704f2875913d4df4f4a3d6842ea995bf949b825f24\"},{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "ref": "sha256:0e6e9c1748d38d8e6f514af1e281fa028f9a889b0df652b5475f6bb40b4500f1"
+  },
+  "card-drinks": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"drinks\",\"partition\":\"main\",\"ref\":\"sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "ref": "sha256:485e9655d451a75b7737566cbefd629d53c6a811f8dc10ff95dc13cd9828af13"
+  },
+  "card-self": {
+   "text": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"print-cards\",\"partition\":\"main\",\"ref\":\"sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "ref": "sha256:f4e53926bcd4899722a0e722f0041279e2b60410e0399b76cf735afd9396651f"
+  }
+ },
+ "rule_cases": [
+  {
+   "name": "one-prerequisite",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": true,
+    "kind": "content",
+    "ref": "sha256:dfd64452a12ac98b1458f48f4b5911b1248321f5182431c530d9181e357c1d10",
+    "head": {
+     "kind": "content",
+     "collection": "print-cards",
+     "partition": "main"
+    }
+   }
+  },
+  {
+   "name": "two-prerequisites-in-order",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"photos\",\"partition\":\"main\",\"ref\":\"sha256:d6e269a7f85927b0533265704f2875913d4df4f4a3d6842ea995bf949b825f24\"},{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": true,
+    "kind": "content",
+    "ref": "sha256:0e6e9c1748d38d8e6f514af1e281fa028f9a889b0df652b5475f6bb40b4500f1",
+    "head": {
+     "kind": "content",
+     "collection": "print-cards",
+     "partition": "main"
+    }
+   }
+  },
+  {
+   "name": "one-collection-two-partitions",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"alt\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": true,
+    "kind": "content",
+    "ref": "sha256:dbbde7bb25ec313b6018654c3f842d61a18adf8e3487f3941c24760c7cf584e9",
+    "head": {
+     "kind": "content",
+     "collection": "print-cards",
+     "partition": "main"
+    }
+   }
+  },
+  {
+   "name": "own-collection-other-partition",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"print-cards\",\"partition\":\"other\",\"ref\":\"sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": true,
+    "kind": "content",
+    "ref": "sha256:3a2629ed12fe794547d14f493adbde7f2e43a222b64b3eb29e99707c0402e8dd",
+    "head": {
+     "kind": "content",
+     "collection": "print-cards",
+     "partition": "main"
+    }
+   }
+  },
+  {
+   "name": "layer-names-its-upstream",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"upstream\":{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": true,
+    "kind": "content",
+    "ref": "sha256:5363e1dc7afbb0403ae86b40155d5e6279dd9e4f68d44316fbfc6af019dfe655",
+    "head": {
+     "kind": "content",
+     "collection": "print-cards",
+     "partition": "main"
+    }
+   }
+  },
+  {
+   "name": "names-own-head",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"print-cards\",\"partition\":\"main\",\"ref\":\"sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "requires_self"
+   }
+  },
+  {
+   "name": "own-head-before-order",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"print-cards\",\"partition\":\"main\",\"ref\":\"sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "requires_self"
+   }
+  },
+  {
+   "name": "collections-not-ascending",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"photos\",\"partition\":\"main\",\"ref\":\"sha256:d6e269a7f85927b0533265704f2875913d4df4f4a3d6842ea995bf949b825f24\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "requires_order"
+   }
+  },
+  {
+   "name": "partitions-not-ascending",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"alt\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "requires_order"
+   }
+  },
+  {
+   "name": "one-head-two-times",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:575325da9c371ace6e6938706087325cac55f63ddc3f4a07d3d197fd70433e84\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "requires_order"
+   }
+  },
+  {
+   "name": "empty-list",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "schema"
+   }
+  },
+  {
+   "name": "seventeen-entries",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"p00\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p01\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p02\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p03\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p04\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p05\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p06\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p07\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p08\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p09\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p10\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p11\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p12\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p13\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p14\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p15\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p16\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "schema"
+   }
+  },
+  {
+   "name": "sixteen-entries",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"p00\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p01\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p02\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p03\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p04\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p05\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p06\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p07\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p08\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p09\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p10\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p11\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p12\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p13\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p14\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},{\"collection\":\"recipes\",\"partition\":\"p15\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": true,
+    "kind": "content",
+    "ref": "sha256:5fbe6a553c6e6ea7d3cd8628fd5e24391861eac8f64b0cfc612f3af52859e296",
+    "head": {
+     "kind": "content",
+     "collection": "print-cards",
+     "partition": "main"
+    }
+   }
+  },
+  {
+   "name": "not-a-list",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\"},\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "schema"
+   }
+  },
+  {
+   "name": "entry-without-ref",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "schema"
+   }
+  },
+  {
+   "name": "ref-not-a-digest",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"recipe-1\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "schema"
+   }
+  },
+  {
+   "name": "entry-unknown-field",
+   "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"print-cards\",\"partition\":\"main\",\"base\":\"\",\"requires\":[{\"collection\":\"recipes\",\"partition\":\"main\",\"ref\":\"sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b\",\"colour\":\"red\"}],\"items\":[{\"item_id\":\"soup-card\",\"digest\":\"sha256:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\",\"size\":900}]}",
+   "expect": {
+    "valid": false,
+    "code": "invalid_content",
+    "rule": "unknown_field",
+    "field": "requires[0].colour"
+   }
+  }
+ ],
+ "cases": [
+  {
+   "name": "active",
+   "steps": [
+    {
+     "propose": "recipe-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "recipe-1"
+    },
+    {
+     "approve": "recipe-1"
+    },
+    {
+     "activate": "recipe-1",
+     "expect": "recipe-1"
+    },
+    {
+     "propose": "card-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "card-1"
+    },
+    {
+     "approve": "card-1"
+    },
+    {
+     "proposal": "card-1",
+     "expect": [
+      {
+       "collection": "recipes",
+       "partition": "main",
+       "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+       "selected": true
+      }
+     ]
+    },
+    {
+     "activate": "card-1",
+     "expect": "card-1"
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-06-01",
+     "expect": {
+      "candidate": "card-1",
+      "requires": [
+       {
+        "collection": "recipes",
+        "partition": "main",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+        "selected": true
+       }
+      ]
+     }
+    },
+    {
+     "resolve": "content:recipes/main",
+     "date": "2026-06-01",
+     "expect": {
+      "candidate": "recipe-1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "not-active-then-active",
+   "steps": [
+    {
+     "propose": "recipe-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "recipe-1"
+    },
+    {
+     "propose": "card-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "card-1"
+    },
+    {
+     "approve": "card-1"
+    },
+    {
+     "proposal": "card-1",
+     "expect": [
+      {
+       "collection": "recipes",
+       "partition": "main",
+       "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+       "selected": false
+      }
+     ]
+    },
+    {
+     "activate": "card-1",
+     "expect": {
+      "error": "prerequisite_not_active"
+     }
+    },
+    {
+     "approve": "recipe-1"
+    },
+    {
+     "activate": "card-1",
+     "expect": {
+      "error": "prerequisite_not_active"
+     }
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-06-01",
+     "expect": {
+      "error": "out_of_scope"
+     }
+    },
+    {
+     "activate": "recipe-1",
+     "expect": "recipe-1"
+    },
+    {
+     "proposal": "card-1",
+     "expect": [
+      {
+       "collection": "recipes",
+       "partition": "main",
+       "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+       "selected": true
+      }
+     ]
+    },
+    {
+     "activate": "card-1",
+     "expect": "card-1"
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-06-01",
+     "expect": {
+      "candidate": "card-1",
+      "requires": [
+       {
+        "collection": "recipes",
+        "partition": "main",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+        "selected": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "unknown-head",
+   "steps": [
+    {
+     "propose": "card-drinks",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "card-drinks"
+    },
+    {
+     "approve": "card-drinks"
+    },
+    {
+     "proposal": "card-drinks",
+     "expect": [
+      {
+       "collection": "drinks",
+       "partition": "main",
+       "ref": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+       "selected": false
+      }
+     ]
+    },
+    {
+     "activate": "card-drinks",
+     "expect": {
+      "error": "prerequisite_not_active"
+     }
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-06-01",
+     "expect": {
+      "error": "out_of_scope"
+     }
+    }
+   ]
+  },
+  {
+   "name": "own-head",
+   "steps": [
+    {
+     "propose": "card-self",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": {
+      "error": "invalid_content",
+      "rule": "requires_self"
+     }
+    },
+    {
+     "propose": "card-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "card-1"
+    }
+   ]
+  },
+  {
+   "name": "suspended-later",
+   "steps": [
+    {
+     "propose": "recipe-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "recipe-1"
+    },
+    {
+     "approve": "recipe-1"
+    },
+    {
+     "activate": "recipe-1",
+     "expect": "recipe-1"
+    },
+    {
+     "propose": "card-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "card-1"
+    },
+    {
+     "approve": "card-1"
+    },
+    {
+     "activate": "card-1",
+     "expect": "card-1"
+    },
+    {
+     "mark": "before"
+    },
+    {
+     "suspend": "content:recipes/main",
+     "from": "2026-03-01",
+     "until": "2026-04-01",
+     "targets": [
+      "recipe-1"
+     ]
+    },
+    {
+     "resolve": "content:recipes/main",
+     "date": "2026-03-15",
+     "expect": {
+      "error": "out_of_scope"
+     }
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-03-15",
+     "expect": {
+      "candidate": "card-1",
+      "requires": [
+       {
+        "collection": "recipes",
+        "partition": "main",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+        "selected": false
+       }
+      ]
+     }
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-02-28",
+     "expect": {
+      "candidate": "card-1",
+      "requires": [
+       {
+        "collection": "recipes",
+        "partition": "main",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+        "selected": true
+       }
+      ]
+     }
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-04-01",
+     "expect": {
+      "candidate": "card-1",
+      "requires": [
+       {
+        "collection": "recipes",
+        "partition": "main",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+        "selected": true
+       }
+      ]
+     }
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-03-15",
+     "cursor": "before",
+     "expect": {
+      "candidate": "card-1",
+      "requires": [
+       {
+        "collection": "recipes",
+        "partition": "main",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+        "selected": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "suspended-before",
+   "steps": [
+    {
+     "propose": "recipe-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "recipe-1"
+    },
+    {
+     "approve": "recipe-1"
+    },
+    {
+     "activate": "recipe-1",
+     "expect": "recipe-1"
+    },
+    {
+     "suspend": "content:recipes/main",
+     "from": "2026-03-01",
+     "until": "2026-04-01",
+     "targets": [
+      "recipe-1"
+     ]
+    },
+    {
+     "propose": "card-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "card-1"
+    },
+    {
+     "approve": "card-1"
+    },
+    {
+     "proposal": "card-1",
+     "expect": [
+      {
+       "collection": "recipes",
+       "partition": "main",
+       "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+       "selected": false
+      }
+     ]
+    },
+    {
+     "activate": "card-1",
+     "expect": {
+      "error": "prerequisite_not_active"
+     }
+    }
+   ]
+  },
+  {
+   "name": "other-candidate",
+   "steps": [
+    {
+     "propose": "recipe-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "recipe-1"
+    },
+    {
+     "approve": "recipe-1"
+    },
+    {
+     "activate": "recipe-1",
+     "expect": "recipe-1"
+    },
+    {
+     "propose": "card-on-2",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "card-on-2"
+    },
+    {
+     "approve": "card-on-2"
+    },
+    {
+     "proposal": "card-on-2",
+     "expect": [
+      {
+       "collection": "recipes",
+       "partition": "main",
+       "ref": "sha256:575325da9c371ace6e6938706087325cac55f63ddc3f4a07d3d197fd70433e84",
+       "selected": false
+      }
+     ]
+    },
+    {
+     "activate": "card-on-2",
+     "expect": {
+      "error": "prerequisite_not_active"
+     }
+    }
+   ]
+  },
+  {
+   "name": "longer-interval",
+   "steps": [
+    {
+     "propose": "recipe-1",
+     "from": "2026-01-01",
+     "until": "2026-07-01",
+     "expect": "recipe-1"
+    },
+    {
+     "approve": "recipe-1"
+    },
+    {
+     "activate": "recipe-1",
+     "expect": "recipe-1"
+    },
+    {
+     "propose": "card-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "card-1"
+    },
+    {
+     "approve": "card-1"
+    },
+    {
+     "proposal": "card-1",
+     "expect": [
+      {
+       "collection": "recipes",
+       "partition": "main",
+       "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+       "selected": false
+      }
+     ]
+    },
+    {
+     "activate": "card-1",
+     "expect": {
+      "error": "prerequisite_not_active"
+     }
+    }
+   ]
+  },
+  {
+   "name": "inside-interval",
+   "steps": [
+    {
+     "propose": "recipe-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "recipe-1"
+    },
+    {
+     "approve": "recipe-1"
+    },
+    {
+     "activate": "recipe-1",
+     "expect": "recipe-1"
+    },
+    {
+     "propose": "card-1",
+     "from": "2026-03-01",
+     "until": "2026-07-01",
+     "expect": "card-1"
+    },
+    {
+     "approve": "card-1"
+    },
+    {
+     "activate": "card-1",
+     "expect": "card-1"
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-03-01",
+     "expect": {
+      "candidate": "card-1",
+      "requires": [
+       {
+        "collection": "recipes",
+        "partition": "main",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+        "selected": true
+       }
+      ]
+     }
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-07-01",
+     "expect": {
+      "error": "out_of_scope"
+     }
+    }
+   ]
+  },
+  {
+   "name": "two-prerequisites",
+   "steps": [
+    {
+     "propose": "recipe-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "recipe-1"
+    },
+    {
+     "approve": "recipe-1"
+    },
+    {
+     "activate": "recipe-1",
+     "expect": "recipe-1"
+    },
+    {
+     "propose": "photo-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "photo-1"
+    },
+    {
+     "approve": "photo-1"
+    },
+    {
+     "propose": "card-two",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "card-two"
+    },
+    {
+     "approve": "card-two"
+    },
+    {
+     "proposal": "card-two",
+     "expect": [
+      {
+       "collection": "photos",
+       "partition": "main",
+       "ref": "sha256:d6e269a7f85927b0533265704f2875913d4df4f4a3d6842ea995bf949b825f24",
+       "selected": false
+      },
+      {
+       "collection": "recipes",
+       "partition": "main",
+       "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+       "selected": true
+      }
+     ]
+    },
+    {
+     "activate": "card-two",
+     "expect": {
+      "error": "prerequisite_not_active"
+     }
+    },
+    {
+     "activate": "photo-1",
+     "expect": "photo-1"
+    },
+    {
+     "proposal": "card-two",
+     "expect": [
+      {
+       "collection": "photos",
+       "partition": "main",
+       "ref": "sha256:d6e269a7f85927b0533265704f2875913d4df4f4a3d6842ea995bf949b825f24",
+       "selected": true
+      },
+      {
+       "collection": "recipes",
+       "partition": "main",
+       "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+       "selected": true
+      }
+     ]
+    },
+    {
+     "activate": "card-two",
+     "expect": "card-two"
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-06-01",
+     "expect": {
+      "candidate": "card-two",
+      "requires": [
+       {
+        "collection": "photos",
+        "partition": "main",
+        "ref": "sha256:d6e269a7f85927b0533265704f2875913d4df4f4a3d6842ea995bf949b825f24",
+        "selected": true
+       },
+       {
+        "collection": "recipes",
+        "partition": "main",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+        "selected": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "later-activation",
+   "steps": [
+    {
+     "propose": "recipe-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "recipe-1"
+    },
+    {
+     "approve": "recipe-1"
+    },
+    {
+     "activate": "recipe-1",
+     "expect": "recipe-1"
+    },
+    {
+     "propose": "card-1",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "card-1"
+    },
+    {
+     "approve": "card-1"
+    },
+    {
+     "activate": "card-1",
+     "expect": "card-1"
+    },
+    {
+     "mark": "before"
+    },
+    {
+     "propose": "recipe-2",
+     "from": "2026-01-01",
+     "until": "2027-01-01",
+     "expect": "recipe-2"
+    },
+    {
+     "approve": "recipe-2"
+    },
+    {
+     "activate": "recipe-2",
+     "targets": [
+      "recipe-1"
+     ],
+     "expect": "recipe-2"
+    },
+    {
+     "resolve": "content:recipes/main",
+     "date": "2026-06-01",
+     "expect": {
+      "candidate": "recipe-2"
+     }
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-06-01",
+     "expect": {
+      "candidate": "card-1",
+      "requires": [
+       {
+        "collection": "recipes",
+        "partition": "main",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+        "selected": false
+       }
+      ]
+     }
+    },
+    {
+     "resolve": "content:print-cards/main",
+     "date": "2026-06-01",
+     "cursor": "before",
+     "expect": {
+      "candidate": "card-1",
+      "requires": [
+       {
+        "collection": "recipes",
+        "partition": "main",
+        "ref": "sha256:285b9767e7f906e5b6fcb5ace6e20a7b15a38918b7b5380301e94ef8c0a8e74b",
+        "selected": true
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -47,11 +47,14 @@ var (
 	mediaType     = regexp.MustCompile(`^[a-z0-9][a-z0-9.+-]{0,63}/[a-z0-9][a-z0-9.+-]{0,63}$`)
 
 	manifestFields = map[string]bool{"format": true, "collection": true, "partition": true, "base": true, "items": true,
-		"metadata": true, "evidence": true, "upstream": true}
+		"metadata": true, "evidence": true, "upstream": true, "requires": true}
 	itemFields = map[string]bool{"item_id": true, "digest": true, "size": true, "media_type": true,
 		"applicability": true, "depends_on": true}
 	evidenceFields = map[string]bool{"format": true, "digest": true}
 	upstreamFields = map[string]bool{"collection": true, "partition": true, "ref": true}
+	// An entry of requires has the fields of an upstream head
+	// (PREREQUISITE.md, Field).
+	requiresFields = upstreamFields
 )
 
 // candidateResult is the result of the rules of CONTENT.md for one
@@ -219,6 +222,20 @@ func judgeCandidate(value any) candidateResult {
 			}
 		}
 	}
+	// The prerequisite rules. Rule 20 applies to each entry before rule 21
+	// applies to any entry.
+	requires, _ := doc["requires"].(Array)
+	for _, x := range requires {
+		if entry := x.(Object); entry["collection"] == doc["collection"] && entry["partition"] == doc["partition"] {
+			return refused("invalid_content", "requires_self")
+		}
+	}
+	for i := 1; i < len(requires); i++ {
+		a, b := requires[i-1].(Object), requires[i].(Object)
+		if c, d := a["collection"].(string), b["collection"].(string); c > d || (c == d && a["partition"].(string) >= b["partition"].(string)) {
+			return refused("invalid_content", "requires_order")
+		}
+	}
 	return candidateResult{Valid: true, Kind: contentKind, Ref: textRef(text),
 		Collection: doc["collection"].(string), Partition: doc["partition"].(string), Manifest: doc, Text: text}
 }
@@ -314,6 +331,19 @@ func manifestShape(doc Object) bool {
 			return false
 		}
 	}
+	if raw, has := doc["requires"]; has {
+		list, ok := raw.(Array)
+		if !ok || len(list) == 0 || len(list) > maxRequires {
+			return false
+		}
+		for _, x := range list {
+			entry, ok := x.(Object)
+			if !ok || len(entry) != len(requiresFields) || !known(entry, requiresFields) || !str(entry["collection"], contentName) ||
+				!str(entry["partition"], contentName) || !str(entry["ref"], contentDigest) {
+				return false
+			}
+		}
+	}
 	if raw, has := doc["metadata"]; has {
 		metadata, ok := raw.(Object)
 		if !ok {
@@ -388,8 +418,8 @@ func readKeys(dec *json.Decoder) (*keyNode, error) {
 // unknownField gives the path of the first member name that the manifest
 // table does not define, in the order of the text, or "". The text is a
 // strict JSON object. The walk enters only the objects of the table: the
-// manifest, each item, the evidence reference and the upstream head. The
-// names in metadata are data.
+// manifest, each item, the evidence reference, the upstream head and each
+// entry of requires. The names in metadata are data.
 func unknownField(text string) (string, bool) {
 	dec := json.NewDecoder(strings.NewReader(text))
 	dec.UseNumber()
@@ -429,6 +459,14 @@ func unknownField(text string) (string, bool) {
 		case "upstream":
 			if found := first(value, upstreamFields, "upstream."); found != "" {
 				return found, true
+			}
+		case "requires":
+			if value.array {
+				for i, entry := range value.elements {
+					if found := first(entry, requiresFields, "requires["+strconv.Itoa(i)+"]."); found != "" {
+						return found, true
+					}
+				}
 			}
 		}
 	}
@@ -610,6 +648,11 @@ func (h *Host) proposeContent(v *View, q Object, result candidateResult) Object 
 	// read. A rebase reads the old upstream manifest from it.
 	if layered {
 		snapshot["upstream"], snapshot["upstream_snapshot"] = copyObject(upstream), upstreamRef
+	}
+	// PREREQUISITE.md: the snapshot names the prerequisites of the manifest.
+	// propose checks only their form.
+	if requires, has := result.Manifest["requires"].(Array); has {
+		snapshot["requires"] = copyRequires(requires)
 	}
 	// The evidence document of the request is kept as for a CEL bundle,
 	// after the evidence checks of CONTENT.md.
