@@ -285,7 +285,7 @@ The Go test `TestEarlierContentSnapshotEvidenceIsRefused` writes content snapsho
 
 ## Limits
 
-- [REBASE.md](REBASE.md) specifies the two layer fields of the manifest and the rebase of a layer candidate ([#255](https://github.com/mohanraj00/entelos/issues/255)). The Go Host implements them. The wire protocol does not have the operations `rebase` and `rebase_replay`.
+- [REBASE.md](REBASE.md) specifies the two layer fields of the manifest and the rebase of a layer candidate ([#255](https://github.com/mohanraj00/entelos/issues/255)). The Go Host implements them. Protocol 1.4 has the operations `rebase` and `rebase_replay` ([PROTOCOL.md](../PROTOCOL.md#version-14)).
 - Protocol 1.3 has the `candidate` field and the `activate` field `applicability` ([PROTOCOL.md](../PROTOCOL.md#version-13)). Versions 1.0 to 1.2 refuse them. The sidecar installs only the CEL runner, so it cannot qualify a content candidate.
 - `proposals` gives no separate `candidate` or `evidence_reference` field in its list item. A reader gets them from `proposal`.
 - The Host does not fetch the evidence document that the manifest `evidence` names. The request must attach it. The digest shows only that the attached document is the named document. It does not show that the producer statements in the document are true.

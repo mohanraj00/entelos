@@ -45,7 +45,8 @@ func TestProtocolSchemasAgreeWithTheHostTable(t *testing.T) {
 	approval, _ := filepath.Glob(filepath.Join("..", "protocol", "approval", "schema", "*.schema.json"))
 	latest, _ := filepath.Glob(filepath.Join("..", "protocol", "approval", "schema", "1.2", "*.schema.json"))
 	content, _ := filepath.Glob(filepath.Join("..", "protocol", "approval", "schema", "1.3", "*.schema.json"))
-	approval = append(append(approval, latest...), content...)
+	rebase, _ := filepath.Glob(filepath.Join("..", "protocol", "approval", "schema", "1.4", "*.schema.json"))
+	approval = append(append(append(approval, latest...), content...), rebase...)
 	files := Object{}
 	for _, path := range append(paths, approval...) {
 		raw, err := os.ReadFile(path)

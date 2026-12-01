@@ -28,6 +28,8 @@ type Schemas struct {
 	approval12 map[string]lifecycle.Object
 	// approval13 holds the protocol 1.3 overrides of the content workflow.
 	approval13 map[string]lifecycle.Object
+	// approval14 holds the protocol 1.4 schemas of the rebase.
+	approval14 map[string]lifecycle.Object
 	patterns   map[string]*regexp.Regexp
 }
 
@@ -37,7 +39,7 @@ func ApprovalDir(schemaDir string) string {
 	return filepath.Join(schemaDir, "..", "approval", "schema")
 }
 
-// LoadApproval reads the approval API 1.1 schemas and any 1.2 and 1.3 overrides. The file
+// LoadApproval reads the approval API 1.1 schemas and any 1.2, 1.3 and 1.4 overrides. The file
 // credentials.schema.json is the sidecar credentials file, not an operation.
 func (s *Schemas) LoadApproval(dir string) error {
 	paths, err := filepath.Glob(filepath.Join(dir, "*.schema.json"))
@@ -154,15 +156,62 @@ func (s *Schemas) LoadApproval(dir string) error {
 		return fmt.Errorf("%s: protocol 1.3 needs %d operation schemas", dir, len(protocol13))
 	}
 	s.approval13 = content
+	if len(content) == 0 {
+		return nil
+	}
+	// Version 1.4 adds the two operations of the rebase and overrides the
+	// proposal read. It needs the 1.3 schemas.
+	paths, err = filepath.Glob(filepath.Join(dir, "1.4", "*.schema.json"))
+	if err != nil {
+		return err
+	}
+	rebase := map[string]lifecycle.Object{}
+	for _, path := range paths {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		value, err := lifecycle.Decode(raw)
+		if err != nil {
+			return err
+		}
+		doc, ok := value.(lifecycle.Object)
+		defs, has := doc["$defs"].(lifecycle.Object)
+		if !ok || !has || doc["x-entelos-protocol"] != "1.4" {
+			return fmt.Errorf("%s: invalid protocol 1.4 schema", path)
+		}
+		if err := s.compile(doc, path); err != nil {
+			return err
+		}
+		name := strings.TrimSuffix(filepath.Base(path), ".schema.json")
+		_, body := defs["request_body"].(lifecycle.Object)
+		_, result := defs["result"].(lifecycle.Object)
+		if !body || !result || !protocol14[name] || (doc["x-entelos-access"] == "read") != lifecycle.Reads[name] {
+			return fmt.Errorf("%s: invalid protocol 1.4 operation", path)
+		}
+		rebase[name] = defs
+	}
+	if len(rebase) != 0 && len(rebase) != len(protocol14) {
+		return fmt.Errorf("%s: protocol 1.4 needs %d operation schemas", dir, len(protocol14))
+	}
+	s.approval14 = rebase
 	return nil
 }
 
 // protocol13 lists the operations that protocol 1.3 adds or changes.
 var protocol13 = map[string]bool{"propose": true, "activate": true, "proposal": true, "resolve": true, "evidence": true, "promotion": true, "approval": true}
 
+// protocol14 lists the operations that protocol 1.4 adds or changes.
+var protocol14 = map[string]bool{"rebase": true, "rebase_replay": true, "proposal": true}
+
 // Operation gives the schema $defs of an operation for a protocol minor
 // version.
 func (s *Schemas) Operation(name string, minor int) (lifecycle.Object, bool) {
+	if minor >= 4 {
+		if defs, ok := s.approval14[name]; ok {
+			return defs, true
+		}
+	}
 	if minor >= 3 {
 		if defs, ok := s.approval13[name]; ok {
 			return defs, true

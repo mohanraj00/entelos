@@ -242,7 +242,7 @@ func shape(s *Schemas, response any, operation any) []string {
 		if err := s.Validate(env["success"].(lifecycle.Object), response, "response", env); err != nil {
 			return []string{"response schema: " + err.Error()}
 		}
-		minor := map[any]int{"1.1": 1, "1.2": 2, "1.3": 3}[obj["protocol"]]
+		minor := map[any]int{"1.1": 1, "1.2": 2, "1.3": 3, "1.4": 4}[obj["protocol"]]
 		defs, known := s.Operation(fmt.Sprint(operation), minor)
 		if !known {
 			return []string{"response schema: a success needs a known operation"}
@@ -358,8 +358,8 @@ func TestSessionVectors(t *testing.T) {
 			}
 		})
 	}
-	if total < 68 {
-		t.Fatalf("ran %d session steps; the vector files have at least 68", total)
+	if total < 112 {
+		t.Fatalf("ran %d session steps; the vector files have at least 112", total)
 	}
 }
 

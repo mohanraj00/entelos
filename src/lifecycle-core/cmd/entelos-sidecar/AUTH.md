@@ -25,34 +25,36 @@ After the credential check, the Host checks the role of the principal (stage `au
 
 | Operation | Versions | Access | Host role |
 |---|---|---|---|
-| `ack` | 1.0 to 1.3 | write | `worker` |
-| `activate` | 1.0 to 1.3 | write | `reviewer` |
-| `checkpoint` | 1.0 to 1.3 | write | `maintainer` |
-| `claim` | 1.0 to 1.3 | write | `maintainer` |
-| `decide` | 1.0 to 1.3 | write | `reviewer` |
-| `describe` | 1.0 to 1.3 | read | `caller` |
-| `ingest` | 1.0 to 1.3 | write | `worker` |
-| `inspect` | 1.0 to 1.3 | read | `reviewer` |
-| `invoke` | 1.0 to 1.3 | write | `caller` |
-| `load` | 1.0 to 1.3 | write | `worker` |
-| `observe` | 1.0 to 1.3 | write | `observer` |
-| `plan` | 1.0 to 1.3 | write | `reviewer` |
-| `propose` | 1.0 to 1.3 | write | `author` |
-| `qualify` | 1.0 to 1.3 | write | `runner` |
-| `receipt` | 1.0 to 1.3 | read | `reader` |
-| `record` | 1.0 to 1.3 | read | `reviewer` |
-| `replay` | 1.0 to 1.3 | write | `reader` |
-| `resolve` | 1.0 to 1.3 | read | `reader` |
-| `restate` | 1.0 to 1.3 | write | `reader` |
-| `source` | 1.0 to 1.3 | write | `reviewer` |
-| `suspend` | 1.0 to 1.3 | write | `reviewer` |
-| `takeover` | 1.0 to 1.3 | write | `reviewer` |
-| `proposal` | 1.1 to 1.3 | read | `reviewer` |
-| `proposals` | 1.1 to 1.3 | read | `reviewer` |
-| `decision_events` | 1.2 to 1.3 | read | `event_reader` |
-| `approval` | 1.3 | read | `reader` |
-| `evidence` | 1.3 | read | `reviewer` |
-| `promotion` | 1.3 | read | `reviewer` |
+| `ack` | 1.0 to 1.4 | write | `worker` |
+| `activate` | 1.0 to 1.4 | write | `reviewer` |
+| `checkpoint` | 1.0 to 1.4 | write | `maintainer` |
+| `claim` | 1.0 to 1.4 | write | `maintainer` |
+| `decide` | 1.0 to 1.4 | write | `reviewer` |
+| `describe` | 1.0 to 1.4 | read | `caller` |
+| `ingest` | 1.0 to 1.4 | write | `worker` |
+| `inspect` | 1.0 to 1.4 | read | `reviewer` |
+| `invoke` | 1.0 to 1.4 | write | `caller` |
+| `load` | 1.0 to 1.4 | write | `worker` |
+| `observe` | 1.0 to 1.4 | write | `observer` |
+| `plan` | 1.0 to 1.4 | write | `reviewer` |
+| `propose` | 1.0 to 1.4 | write | `author` |
+| `qualify` | 1.0 to 1.4 | write | `runner` |
+| `receipt` | 1.0 to 1.4 | read | `reader` |
+| `record` | 1.0 to 1.4 | read | `reviewer` |
+| `replay` | 1.0 to 1.4 | write | `reader` |
+| `resolve` | 1.0 to 1.4 | read | `reader` |
+| `restate` | 1.0 to 1.4 | write | `reader` |
+| `source` | 1.0 to 1.4 | write | `reviewer` |
+| `suspend` | 1.0 to 1.4 | write | `reviewer` |
+| `takeover` | 1.0 to 1.4 | write | `reviewer` |
+| `proposal` | 1.1 to 1.4 | read | `reviewer` |
+| `proposals` | 1.1 to 1.4 | read | `reviewer` |
+| `decision_events` | 1.2 to 1.4 | read | `event_reader` |
+| `approval` | 1.3 to 1.4 | read | `reader` |
+| `evidence` | 1.3 to 1.4 | read | `reviewer` |
+| `promotion` | 1.3 to 1.4 | read | `reviewer` |
+| `rebase` | 1.4 | write | `author` |
+| `rebase_replay` | 1.4 | read | `reviewer` |
 
 A `write` operation can publish state. A `read` operation publishes no state. The Host-only operations, for example `policy_decide` and `policy_replay`, have no wire schema. The sidecar refuses them with `invalid_request` at the stage `protocol`, after the credential check.
 

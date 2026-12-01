@@ -3,10 +3,11 @@ package lifecycle
 // The verdict binding of src/protocol/verdict/VERDICT.md.
 
 // hostOnlyOps are the operations of Handle that the wire protocol does not
-// have yet: the two writes of FINDING.md, the policy write and read of
-// POLICY.md and the rebase write and read of REBASE.md. Protocol 1.3 has the approval read of VERDICT.md, the evidence
-// read of EVIDENCE.md and the promotion read of PROMOTION.md, so the schema
-// table has them.
+// have yet: the two writes of FINDING.md and the policy write and read of
+// POLICY.md. Protocol 1.3 has the approval read of VERDICT.md, the evidence
+// read of EVIDENCE.md and the promotion read of PROMOTION.md. Protocol 1.4
+// has the rebase write and read of REBASE.md. Thus the schema table has
+// them.
 var hostOnlyOps = map[string]struct {
 	role   string
 	fields []string
@@ -19,10 +20,6 @@ var hostOnlyOps = map[string]struct {
 	// and the replay of a stored policy verdict.
 	"policy_decide": {"reviewer", []string{"report_ref"}},
 	"policy_replay": {"reviewer", []string{"policy_verdict_ref", "cursor"}},
-	// The write and the read of REBASE.md: the rebase of a layered content
-	// candidate, and the replay of a stored rebase record.
-	"rebase":        {"author", []string{"snapshot_ref", "upstream", "reason"}},
-	"rebase_replay": {"reviewer", []string{"rebase_ref", "cursor"}},
 }
 
 // Verdict states of VERDICT.md.

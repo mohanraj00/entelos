@@ -10,7 +10,6 @@ This page describes the work after the v1.0.0 release. GitHub issues own the liv
 | [#246](https://github.com/mohanraj00/entelos/issues/246) | A second store adapter for a larger history. |
 | [#248](https://github.com/mohanraj00/entelos/issues/248) | Keep the volume benchmark alive when a Git file disappears. |
 | [#251](https://github.com/mohanraj00/entelos/issues/251) | Check the socket lock owner with the effective user ID. |
-| [#255](https://github.com/mohanraj00/entelos/issues/255) | Rebase a layered content candidate on a new upstream head. The spec and the Go Host are done. The wire protocol version for the sidecar is open. |
 
 ## Frozen work
 
