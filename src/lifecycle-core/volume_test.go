@@ -42,13 +42,17 @@ type volumeRun struct {
 
 func (r *volumeRun) host(actor, role string, store Store) *Host {
 	r.t.Helper()
-	context := Object{"actor": actor, "roles": Array{role}, "scope": "demo", "runner_actor": "fixture-runner",
-		"worker": "worker-1", "functions": Array{"record.visible"}}
-	h, err := NewHostWithRunner(store, &fakeEngine{build: engineBuild}, r.runner, context)
+	h, err := r.newHost(actor, role, store)
 	if err != nil {
 		r.t.Fatal(err)
 	}
 	return h
+}
+
+func (r *volumeRun) newHost(actor, role string, store Store) (*Host, error) {
+	context := Object{"actor": actor, "roles": Array{role}, "scope": "demo", "runner_actor": "fixture-runner",
+		"worker": "worker-1", "functions": Array{"record.visible"}}
+	return NewHostWithRunner(store, &fakeEngine{build: engineBuild}, r.runner, context)
 }
 
 // write sends one write request at the current cursor.
@@ -80,23 +84,22 @@ func invokeFields(n int) Object {
 		"inputs": Object{"state": "ready-" + strconv.Itoa(n)}}
 }
 
-func dirSize(t *testing.T, dir string) int64 {
-	t.Helper()
+func dirSize(dir fs.FS) (int64, error) {
 	var total int64
-	err := filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
-		if err != nil || !d.Type().IsRegular() {
-			return err
+	err := fs.WalkDir(dir, ".", func(_ string, d fs.DirEntry, err error) error {
+		if err == nil && d.Type().IsRegular() {
+			var info fs.FileInfo
+			info, err = d.Info()
+			if err == nil {
+				total += info.Size()
+			}
 		}
-		info, err := d.Info()
-		if err == nil {
-			total += info.Size()
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
 		}
 		return err
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return total
+	return total, err
 }
 
 func quantiles(d []time.Duration) (p50, p95, max float64) {
@@ -152,7 +155,15 @@ func TestGitStoreVolume(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(out, "store.git")
-	over := func() bool { return dirSize(t, path) > maxBytes }
+	dir := os.DirFS(path)
+	size := func() int64 {
+		t.Helper()
+		n, err := dirSize(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
 	if _, err := os.Stat(path); err == nil {
 		t.Fatalf("%s exists; use a new output directory", path)
 	}
@@ -219,7 +230,7 @@ func TestGitStoreVolume(t *testing.T) {
 		}
 		segment = segment[:0]
 		for r.written < mark {
-			if r.written%100 == 0 && dirSize(t, path) > maxBytes/2 {
+			if r.written%100 == 0 && size() > maxBytes/2 {
 				stopped = fmt.Sprintf("the store passed %d bytes at %d receipts", maxBytes/2, r.written)
 				break
 			}
@@ -239,7 +250,7 @@ func TestGitStoreVolume(t *testing.T) {
 			r.written++
 			fmt.Fprintf(csv, "%d,%.3f\n", r.written, float64(d.Microseconds())/1000)
 		}
-		c := checkpoint{Receipts: r.written, StoreBytes: dirSize(t, path), SegmentWrites: len(segment)}
+		c := checkpoint{Receipts: r.written, StoreBytes: size(), SegmentWrites: len(segment)}
 		c.WriteP50, c.WriteP95, c.WriteMax = quantiles(segment)
 		view, err := store.Read(nil)
 		if err != nil {
@@ -291,7 +302,7 @@ func TestGitStoreVolume(t *testing.T) {
 		start := time.Now()
 		next := start
 		for time.Since(start) < window {
-			if len(lat)%10 == 0 && over() {
+			if len(lat)%10 == 0 && size() > maxBytes {
 				halted = fmt.Sprintf("the store passed %d bytes in the rate phase at %d per second", maxBytes, offered)
 				break
 			}
@@ -329,61 +340,79 @@ func TestGitStoreVolume(t *testing.T) {
 		const each = 100
 		var mu sync.Mutex
 		c := contention{Writers: writers}
-		var wg sync.WaitGroup
-		start := time.Now()
-		for w := 0; w < writers; w++ {
-			wg.Add(1)
-			go func(w int) {
-				defer wg.Done()
-				handle, err := OpenGitStore(path)
+		shouldStop := func() (bool, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			if halted == "" && c.Attempts%10 == 0 {
+				n, err := dirSize(dir)
 				if err != nil {
-					t.Error(err)
-					return
+					return false, fmt.Errorf("measure store size: %w", err)
 				}
-				h := r.host("caller", "caller", handle)
-				for i := 0; i < each; i++ {
-					for {
-						mu.Lock()
-						if halted == "" && c.Attempts%10 == 0 && over() {
-							halted = fmt.Sprintf("the store passed %d bytes in the contention phase with %d writers", maxBytes, writers)
-						}
-						stop := halted != ""
-						mu.Unlock()
-						if stop {
-							return
-						}
-						view, err := handle.Read(nil)
-						if err != nil {
-							t.Error(err)
-							return
-						}
-						q := Object{"op": "invoke", "expected_revision": view.Cursor, "request_key": fmt.Sprintf("c-%d-%d-%d", writers, w, i)}
-						for k, v := range invokeFields(1000000 + writers*10000 + w*1000 + i) {
-							q[k] = v
-						}
-						_, err = h.Handle(q)
-						mu.Lock()
-						c.Attempts++
-						var fault *Fault
-						stale := errors.As(err, &fault) && fault.Code == "stale_revision"
-						if stale {
-							c.Stale++
-						} else if err == nil {
-							c.Writes++
-						}
-						mu.Unlock()
-						if err == nil {
-							break
-						}
-						if !stale {
-							t.Errorf("writer %d: %v", w, err)
-							return
-						}
+				if n > maxBytes {
+					halted = fmt.Sprintf("the store passed %d bytes in the contention phase with %d writers", maxBytes, writers)
+				}
+			}
+			return halted != "", nil
+		}
+		write := func(w int) error {
+			handle, err := OpenGitStore(path)
+			if err != nil {
+				return err
+			}
+			h, err := r.newHost("caller", "caller", handle)
+			if err != nil {
+				return err
+			}
+			for i := 0; i < each; i++ {
+				for {
+					stop, err := shouldStop()
+					if stop || err != nil {
+						return err
+					}
+					view, err := handle.Read(nil)
+					if err != nil {
+						return err
+					}
+					q := Object{"op": "invoke", "expected_revision": view.Cursor, "request_key": fmt.Sprintf("c-%d-%d-%d", writers, w, i)}
+					for k, v := range invokeFields(1000000 + writers*10000 + w*1000 + i) {
+						q[k] = v
+					}
+					_, err = h.Handle(q)
+					var fault *Fault
+					stale := errors.As(err, &fault) && fault.Code == "stale_revision"
+					mu.Lock()
+					c.Attempts++
+					if stale {
+						c.Stale++
+					} else if err == nil {
+						c.Writes++
+					}
+					mu.Unlock()
+					if err == nil {
+						break
+					}
+					if !stale {
+						return err
 					}
 				}
-			}(w)
+			}
+			return nil
+		}
+		var wg sync.WaitGroup
+		writerErrors := make([]error, writers)
+		start := time.Now()
+		for w := 0; w < writers; w++ {
+			wg.Go(func() { writerErrors[w] = write(w) })
 		}
 		wg.Wait()
+		for w, err := range writerErrors {
+			if err != nil {
+				t.Errorf("writer %d: %v", w, err)
+			}
+		}
+		if t.Failed() {
+			return
+		}
 		c.PerS = float64(c.Writes) / time.Since(start).Seconds()
 		contentions = append(contentions, c)
 		t.Logf("%+v", c)
@@ -392,7 +421,7 @@ func TestGitStoreVolume(t *testing.T) {
 	raw, _ := json.Marshal(map[string]any{
 		"go": runtime.Version(), "goos": runtime.GOOS, "goarch": runtime.GOARCH, "cpus": runtime.NumCPU(),
 		"checkpoints": checkpoints, "rates": rates, "contention": contentions,
-		"final_store_bytes": dirSize(t, path), "stopped": stopped, "halted": halted, "max_bytes": maxBytes,
+		"final_store_bytes": size(), "stopped": stopped, "halted": halted, "max_bytes": maxBytes,
 	})
 	if err := os.WriteFile(filepath.Join(out, "summary.json"), raw, 0o644); err != nil {
 		t.Fatal(err)

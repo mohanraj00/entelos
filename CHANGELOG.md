@@ -4,6 +4,7 @@ This file lists the changes for each snapshot tag. A tag is a stable snapshot to
 
 ## Unreleased
 
+- The Git store volume test skips files that disappear during a size check (#248).
 - The rebase of a layered content candidate (#255, #261): [REBASE.md](src/protocol/content/REBASE.md), its schemas and vectors with a checker, and the Go Host. The Host reads the two optional manifest fields `upstream` and `items[].depends_on`, and it has the Host-only write `rebase` and the Host-only read `rebase_replay`. A rebase makes a new candidate on a new upstream head. A typed conflict check from the new Host context field `conflict_checks` sends only the conflicting items back to review, and the `proposal` read of the Go Host lists the clean items and the conflicting items apart. A rebase writes no report, no decision and no activation. The wire protocol does not have the two operations or the `rebase` field, so the sidecar cannot do a rebase.
 - The optional kind seam test of `examples/agent-step-koodam` uses koodam v0.7.0. The adapter does not change.
 - The approval dashboard moves from the mugham UI kit `v0.7.0` to `v1.0.0`. Each fill of the page has the contract version `1.0.0`, because the kit v1.0.0 refuses a catalog fill with the version `0.1.0`. The page and the HTTP approval API do not change otherwise. The dashboard is optional, and the approval API is the contract.
