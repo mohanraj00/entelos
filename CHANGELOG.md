@@ -4,6 +4,7 @@ This file lists the changes for each snapshot tag. A tag is a stable snapshot to
 
 ## Unreleased
 
+- A spec for the rebase of a layered content candidate (#255): [REBASE.md](src/protocol/content/REBASE.md), two schemas and vectors with a checker. A rebase makes a new candidate on a new upstream head, and a typed conflict check sends only the conflicting items back to review. No Host implements it. `make check` runs the checker.
 - The optional kind seam test of `examples/agent-step-koodam` uses koodam v0.7.0. The adapter does not change.
 - The approval dashboard moves from the mugham UI kit `v0.7.0` to `v1.0.0`. Each fill of the page has the contract version `1.0.0`, because the kit v1.0.0 refuses a catalog fill with the version `0.1.0`. The page and the HTTP approval API do not change otherwise. The dashboard is optional, and the approval API is the contract.
 - The nookku seam test uses nookku 1.0.0. Its fixture declares the answer key in the app spec, as nookku 1.0 requires. The finding import does not change.

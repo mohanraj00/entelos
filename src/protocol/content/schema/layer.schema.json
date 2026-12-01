@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "entelos.content/1/layer",
+  "title": "Layer fields of a content manifest",
+  "description": "REBASE.md adds the optional field upstream to the manifest object and the optional field depends_on to an item. The names name and digest are definitions of manifest.schema.json.",
+  "$defs": {
+    "upstream": {
+      "type": "object",
+      "required": ["collection", "partition", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "collection": {"$ref": "#/$defs/name"},
+        "partition": {"$ref": "#/$defs/name"},
+        "ref": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "depends_on": {
+      "type": "array", "minItems": 1, "maxItems": 64,
+      "items": {"$ref": "#/$defs/name"}
+    }
+  }
+}
