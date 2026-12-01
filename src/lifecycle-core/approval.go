@@ -391,6 +391,13 @@ func (h *Host) proposal(v *View, q Object) Object {
 	if rebase := h.rebaseView(v, snapshot); rebase != nil {
 		out["rebase"] = rebase
 	}
+	// PREREQUISITE.md: the read gives each prerequisite of the snapshot, and
+	// if the activation check passes for it at this root.
+	if list := requiresOf(snapshot); list != nil {
+		out["requires"] = prerequisiteView(list, func(entry Object) bool {
+			return h.prerequisiteCovered(v, entry, item(snapshot, "from"), item(snapshot, "until"))
+		})
+	}
 	return out
 }
 

@@ -8,6 +8,7 @@ check:
 	python3 -B src/protocol/approval/check_spec.py
 	python3 -B src/protocol/content/check_spec.py
 	python3 -B src/protocol/content/check_rebase.py
+	python3 -B src/protocol/content/check_prerequisite.py
 	python3 -B src/protocol/evidence/check_spec.py
 	python3 -B src/protocol/events/check_spec.py
 	python3 -B src/protocol/policy/check_spec.py

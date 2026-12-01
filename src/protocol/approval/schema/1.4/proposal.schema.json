@@ -335,6 +335,38 @@
      },
      "type": "array"
     },
+    "requires": {
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "collection": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "partition": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "ref": {
+        "pattern": "^sha256:[0-9a-f]{64}$",
+        "type": "string"
+       },
+       "selected": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "collection",
+       "partition",
+       "ref",
+       "selected"
+      ],
+      "type": "object"
+     },
+     "maxItems": 16,
+     "minItems": 1,
+     "type": "array"
+    },
     "snapshot": {
      "properties": {
       "format": {
@@ -373,7 +405,7 @@
  },
  "$id": "https://github.com/mohanraj00/entelos/blob/main/src/protocol/approval/schema/1.4/proposal.schema.json",
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "description": "Protocol 1.4 proposal. It is the 1.3 proposal with the rebase field of REBASE.md for a rebased snapshot.",
+ "description": "Protocol 1.4 proposal. It is the 1.3 proposal with the rebase field of REBASE.md for a rebased snapshot and the requires field of PREREQUISITE.md for a snapshot with prerequisites.",
  "title": "proposal",
  "x-entelos-access": "read",
  "x-entelos-protocol": "1.4"
