@@ -214,6 +214,32 @@ These tests use the fixtures, and the `go test` step of `make verify` runs them:
 
 The fixtures have these limits. The engine and the runner are test fixtures, so the fixtures do not show the results of a CEL execution. The wire test sends the requests to the adapter in the process, not through a socket or HTTP. No fixture has a store of v0.4.0 to v0.7.0. No fixture has a content subject, so the fixtures do not show the refusal of #231. The pin does not record the fixture files. A change of a fixture file is a change of an expectation, and the review must examine it.
 
+### What v1.1.0 keeps stable
+
+This section states the effect of v1.1.0 under the 1.x promise. It does not change the promise text above. The CHANGELOG gives the [upgrade steps](../CHANGELOG.md#v110-2026-12-01).
+
+Stable in v1.1.0:
+
+- The Go API of v1.0.0. `api.txt` has no change, so no stable declaration is removed or changed.
+- The wire protocol versions 1.0, 1.1, 1.2 and 1.3. The schema files of these versions have the same bytes as in v1.0.0. A v1.0.0 client works without a change.
+- The wire protocol version 1.4 (#255, #256). It is new in v1.1.0, and the pin checks its schemas in `src/protocol/approval/schema/1.4/` and the vector files `session-rebase.json` and `session-prerequisite.json`. It adds the operations `rebase` and `rebase_replay`, and the result fields `rebase` and `requires`. The envelope accepts the versions 1.0 to 1.4. The first unsupported minor version is now 1.5.
+- The record format `entelos.record/1` and the layout of the Git store. A store of v1.0.0 needs no migration. Each stored record keeps its bytes and its Git object ID.
+
+Changed record formats in v1.1.0. Both are additions that the 1.x promise permits, and both stay experimental:
+
+- The rebase record, with the kind `rebase` and the format `entelos.rebase/1` ([REBASE.md](../src/protocol/content/REBASE.md)). It adds a record kind, and the snapshot fields `upstream`, `upstream_snapshot`, `rebased_from` and `rebase_ref`.
+- The prerequisite field `requires` ([PREREQUISITE.md](../src/protocol/content/PREREQUISITE.md)). The Host writes it to the snapshot, to the event record and to the signed activation record, only for a candidate with prerequisites. A record without prerequisites has the same bytes as in v1.0.0. A verifier of an earlier release refuses an activation record with the field.
+
+The wire schemas of these two formats are stable, because they pin only the shape on the wire. The formats and the codes inside them are experimental, as the [list of experimental surfaces](#experimental-surfaces) says.
+
+Experimental in v1.1.0, and not part of the promise:
+
+- The SQLite store adapter behind the build tag `entelos_sqlite` (#246). The pin reads the stable API from the default build only. The adapter can change in a minor release.
+- The koodam adapter of `examples/agent-step-koodam`. It now uses `core.koodam.dev/v1beta1` and needs koodam v0.7.0 or later (#257). It is an example, and the approval API is the contract.
+- The approval dashboard of `examples/approval-dashboard`, which now uses the mugham kit v1.0.0.
+
+The lifecycle build identity changes in v1.1.0, as it does when the core Go source files change. This is not a break of the promise: each report and receipt of v1.0.0 stays readable. The Host refuses their use until you qualify again, as the [record readability](#record-readability-and-execution-compatibility) section says.
+
 ## Deprecation path
 
 1. Change the first word of the line in `api.txt` from `stable` to `deprecated`.

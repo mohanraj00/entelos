@@ -1,16 +1,16 @@
 # Current work
 
-This page describes the state after the v1.0.0 release.
+This page describes the state after the v1.1.0 release.
 
 ## Current release
 
-The current release is `v1.0.0`, with the Go module tag `src/lifecycle-core/v1.0.0`. The [CHANGELOG](../CHANGELOG.md) gives the changes, the upgrade steps and the limits of each release.
+The current release is `v1.1.0`, with the Go module tag `src/lifecycle-core/v1.1.0`. The [CHANGELOG](../CHANGELOG.md) gives the changes, the upgrade steps and the limits of each release.
 
 [STABILITY.md](STABILITY.md) names the stable surfaces and the experimental surfaces of this release. [SUPPORT.md](SUPPORT.md) gives the tested environment and the operating limits.
 
 ## Current work
 
-The current work is the v1.1 release ([milestone v1.1](https://github.com/mohanraj00/entelos/milestone/10)). The open issues of the milestone own the live status. [BACKLOG.md](BACKLOG.md) lists them.
+The current work is the v1.2 release ([milestone v1.2](https://github.com/mohanraj00/entelos/milestone/11)). The open issues of the milestone own the live status. [BACKLOG.md](BACKLOG.md) lists them.
 
 ## How to work here
 
