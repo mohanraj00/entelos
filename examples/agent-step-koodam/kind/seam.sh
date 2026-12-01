@@ -70,5 +70,12 @@ ENTELOS_KIND_KUBECONFIG="$KUBECONFIG" ENTELOS_KIND_NAMESPACE=entelos-steps ENTEL
 grep -q '^--- PASS: TestKindSeam ' "$work/seam.log" && grep -q '^--- PASS: TestKindFailedRun ' "$work/seam.log" &&
   grep -q '^--- PASS: TestKindBudgetStop ' "$work/seam.log" && grep -q '^ok ' "$work/seam.log" ||
   { echo "The seam test failed. The log is $work/seam.log." >&2; exit 1; }
-kubectl -n entelos-steps get agents.core.koodam.dev -o json >"$work/agents.json"
+kubectl -n entelos-steps get agents.v1beta1.core.koodam.dev -o json >"$work/agents.json"
+# The field manager kubectl-create records the API version of each create
+# of the adapter. Each create must use v1beta1.
+kubectl -n entelos-steps get agents.v1beta1.core.koodam.dev --show-managed-fields \
+  -o jsonpath='{range .items[*]}{range .metadata.managedFields[*]}{.manager} {.apiVersion}{"\n"}{end}{end}' >"$work/agent-writes.txt"
+grep -q '^kubectl-create core.koodam.dev/v1beta1$' "$work/agent-writes.txt" &&
+  ! grep '^kubectl-create ' "$work/agent-writes.txt" | grep -qv ' core.koodam.dev/v1beta1$' ||
+  { echo "An Agent create did not use core.koodam.dev/v1beta1. See $work/agent-writes.txt." >&2; exit 1; }
 echo "The seam test passed with koodam $KOODAM_VERSION ($KOODAM_COMMIT). The log is $work/seam.log."

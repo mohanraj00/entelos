@@ -723,7 +723,13 @@ func (h *Host) serving(v *View, function any, at any) (Object, string) {
 func (h *Host) selection(v *View, function any, at any, event Object) Object {
 	snapshot := h.scoped(v, item(event, "snapshot_ref"), "snapshot")
 	if snapshotKind(snapshot) == contentKind {
-		return contentSelection(v, function, at, event, snapshot)
+		selection := contentSelection(v, function, at, event, snapshot)
+		// PREREQUISITE.md: the selection reports each prerequisite of the
+		// event that its head does not select at this date and this root.
+		if list := requiresOf(event); list != nil {
+			selection["requires"] = prerequisiteView(list, func(entry Object) bool { return h.prerequisiteSelected(v, entry, at) })
+		}
+		return selection
 	}
 	return Object{"function": function, "scope": h.ctx("scope"), "date": at, "registry_cursor": v.Cursor,
 		"event_ref": item(event, "ref"), "snapshot_ref": item(event, "snapshot_ref"), "bundle_ref": item(snapshot, "bundle_ref"),
@@ -1315,12 +1321,19 @@ func (h *Host) apply(v *View, op string, q Object) any {
 		h.checkRequirement(v, index, decision, snapshot)
 		h.checkVerdictPolicy(v, index, text(report["snapshot_ref"]), snapshot)
 		confirmed := confirmApplicability(q, snapshot)
+		// PREREQUISITE.md, Activation check.
+		h.checkPrerequisites(v, snapshot)
 		event := merge(pick(snapshot, interval4...), Object{"kind": "enable", "snapshot_ref": report["snapshot_ref"], "report_ref": decision["report_ref"],
 			"decision_ref": q["decision_ref"], "targets": lookup(q, "targets", Array{}), "actor": actor})
 		// The record names the confirmed applicability values. A record
 		// with no values has the bytes of an earlier Host.
 		if len(confirmed) > 0 {
 			event["applicability"] = confirmed
+		}
+		// The record names the prerequisites of the snapshot. A record with
+		// no prerequisite has the bytes of an earlier Host.
+		if list := requiresOf(snapshot); list != nil {
+			event["requires"] = copyRequires(list)
 		}
 		// The record names the updates that it supersedes. A record with
 		// no supersession has the bytes of an earlier Host.

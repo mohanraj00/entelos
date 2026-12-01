@@ -1,6 +1,7 @@
 package agentstep
 
 import (
+	"encoding/json"
 	"os"
 	"testing"
 	"time"
@@ -43,6 +44,12 @@ func TestKindSeam(t *testing.T) {
 	res := w.seam(a)
 	t.Logf("run identity %s, output %s, %d bytes, trace %s", res.Outcome.RunID, res.Outcome.OutputDigest, res.Outcome.OutputSize, res.Outcome.TraceDigest)
 	t.Logf("trace: %s", res.Trace)
+	var traced struct {
+		APIVersion string `json:"apiVersion"`
+	}
+	if err := json.Unmarshal(res.Trace, &traced); err != nil || traced.APIVersion != AgentAPI {
+		t.Fatalf("the trace has the API version %q, want %s", traced.APIVersion, AgentAPI)
+	}
 }
 
 // The negative test of #113 on a cluster: a failed Agent run gives the

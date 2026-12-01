@@ -164,6 +164,43 @@ func TestProposalRebaseFieldNeedsProtocol14(t *testing.T) {
 	}
 }
 
+// PROTOCOL.md, version 1.4: the schemas before 1.4 do not describe the
+// requires field of PREREQUISITE.md, so only 1.4 gives the field in the
+// proposal and resolve results. The other fields do not change.
+func TestRequiresFieldNeedsProtocol14(t *testing.T) {
+	digest := func(c string) string { return "sha256:" + strings.Repeat(c, 64) }
+	requires := lifecycle.Array{lifecycle.Object{"collection": "recipes", "partition": "main", "ref": digest("c"), "selected": true}}
+	candidate := lifecycle.Object{"kind": "content", "ref": digest("b")}
+	results := map[string]lifecycle.Object{
+		"proposal": {"snapshot": lifecycle.Object{"format": lifecycle.RecordFormat, "producer": "author-a", "candidate": candidate},
+			"rebase": lifecycle.Object{"clean": lifecycle.Array{}, "conflicts": lifecycle.Array{}}, "requires": requires},
+		"resolve": {"function": "content:print-cards/main", "scope": "demo", "date": "2026-01-01", "candidate": candidate, "requires": requires},
+	}
+	bodies := map[string]lifecycle.Object{
+		"proposal": {"snapshot_ref": digest("a")},
+		"resolve":  {"function": "content:print-cards/main", "date": "2026-01-01"},
+	}
+	for operation, result := range results {
+		before := lifecycle.Encode(result)
+		a := NewAdapter(stubHost{result: result}, loadTestSchemas(t))
+		for _, version := range []string{"1.3", "1.4"} {
+			got := a.Message(lifecycle.Object{"protocol": version, "request_id": "r", "operation": operation, "body": bodies[operation]})
+			want := lifecycle.Object{}
+			for k, v := range result {
+				if version == "1.4" || (k != "requires" && k != "rebase") {
+					want[k] = v
+				}
+			}
+			if got["status"] != "ok" || !bytes.Equal(lifecycle.Encode(got["result"]), lifecycle.Encode(want)) {
+				t.Errorf("%s %s: %s, want the result %s", operation, version, lifecycle.Encode(got), lifecycle.Encode(want))
+			}
+			if !bytes.Equal(lifecycle.Encode(result), before) {
+				t.Fatal("the response projection changed the Host result")
+			}
+		}
+	}
+}
+
 // A 1.1 request with a result over the frame bound gets a 1.1
 // response_too_large failure, as the version rule of APPROVAL.md says.
 func TestResponseTooLargeKeepsTheRequestVersion(t *testing.T) {

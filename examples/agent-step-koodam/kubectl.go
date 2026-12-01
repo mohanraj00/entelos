@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"os/exec"
 	"regexp"
 	"strings"
@@ -19,6 +20,14 @@ type Kubectl struct {
 	// Timeout is the limit of one command. Zero is 60 seconds.
 	Timeout time.Duration
 }
+
+// agentResource is the Agent resource with its version, so that kubectl does
+// not select a version from the discovery of the cluster.
+const agentResource = "agents.v1beta1.core.koodam.dev"
+
+// noAgentAPI is the kubectl error text for a cluster that does not serve
+// AgentAPI.
+const noAgentAPI = `no matches for kind "Agent" in version "` + AgentAPI + `"`
 
 var objectName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$`)
 
@@ -64,9 +73,14 @@ func (k Kubectl) run(stdin []byte, limit int, args ...string) ([]byte, error) {
 	return stdout.buf.Bytes(), nil
 }
 
-// Create runs "kubectl create". The API server validates the manifest.
+// Create runs "kubectl create". The API server validates the manifest. If
+// the cluster does not serve AgentAPI, the error is ErrOldKoodam.
 func (k Kubectl) Create(manifest []byte) ([]byte, error) {
-	return k.run(manifest, 1<<20, "create", "-f", "-", "-o", "json")
+	out, err := k.run(manifest, 1<<20, "create", "-f", "-", "-o", "json")
+	if err != nil && strings.Contains(err.Error(), noAgentAPI) {
+		return nil, fmt.Errorf("%w: %v", ErrOldKoodam, err)
+	}
+	return out, err
 }
 
 // Agent runs "kubectl get" for one Agent.
@@ -74,7 +88,7 @@ func (k Kubectl) Agent(namespace, name string) ([]byte, error) {
 	if !objectName.MatchString(namespace) || !objectName.MatchString(name) {
 		return nil, errors.New("the namespace or the Agent name is not valid")
 	}
-	return k.run(nil, 1<<20, "-n", namespace, "get", "agents.core.koodam.dev", name, "-o", "json")
+	return k.run(nil, 1<<20, "-n", namespace, "get", agentResource, name, "-o", "json")
 }
 
 // Output runs "kubectl logs" for the agent container of the run Job.
