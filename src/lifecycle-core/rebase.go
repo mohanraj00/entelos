@@ -462,42 +462,49 @@ func (h *Host) rebaseReplay(v *View, q Object) Object {
 		return merge(out, Object{"replay": "differs", "items": Array{}, "candidate": Object{"kind": contentKind, "ref": got}})
 	}
 	check, _ := record["check"].(Object)
+	if check == nil {
+		// A record without a check has no call, so its replay needs no
+		// engine.
+		return merge(out, replayRebase(record, nil, "", nil))
+	}
 	var files map[string][]byte
 	var held Object
 	inputs := map[string]Object{}
-	if check != nil {
-		recoverFault(func() {
-			snapshot := h.scoped(v, check["snapshot_ref"], "snapshot")
-			files = h.files(v, snapshot)
-			held = Object{"snapshot_ref": check["snapshot_ref"], "bundle_ref": snapshot["bundle_ref"]}
-		})
-		// The check declares its inputs in the manifest of its bundle.
-		var names []string
-		if manifest, err := Decode(files["manifest"]); err == nil {
-			declared, _ := lookupAny(manifest, "caller_variables").(Array)
-			for _, x := range declared {
-				if name, ok := x.(string); ok {
-					names = append(names, name)
-				}
+	recoverFault(func() {
+		snapshot := h.scoped(v, check["snapshot_ref"], "snapshot")
+		files = h.files(v, snapshot)
+		held = Object{"snapshot_ref": check["snapshot_ref"], "bundle_ref": snapshot["bundle_ref"]}
+	})
+	// The check declares its inputs in the manifest of its bundle.
+	var names []string
+	if manifest, err := Decode(files["manifest"]); err == nil {
+		declared, _ := lookupAny(manifest, "caller_variables").(Array)
+		for _, x := range declared {
+			if name, ok := x.(string); ok {
+				names = append(names, name)
 			}
-		}
-		old := manifestOf(v, h.scoped(v, item(stored, "from_upstream_snapshot"), "snapshot"))
-		next := manifestOf(v, h.scoped(v, item(stored, "upstream_snapshot"), "snapshot"))
-		for _, x := range elements(layer["items"]) {
-			values := itemValues(x.(Object), old, next)
-			call := Object{}
-			for _, name := range names {
-				call[name] = values[name]
-			}
-			inputs[text(item(x, "item_id"))] = call
 		}
 	}
-	build := must(h.Runtime.Build())
+	old := manifestOf(v, h.scoped(v, item(stored, "from_upstream_snapshot"), "snapshot"))
+	next := manifestOf(v, h.scoped(v, item(stored, "upstream_snapshot"), "snapshot"))
+	for _, x := range elements(layer["items"]) {
+		values := itemValues(x.(Object), old, next)
+		call := Object{}
+		for _, name := range names {
+			call[name] = values[name]
+		}
+		inputs[text(item(x, "item_id"))] = call
+	}
+	// Replay check 1 comes before the read of the engine build.
+	build := ""
+	if held != nil && equal(held["bundle_ref"], check["bundle_ref"]) {
+		build = must(h.Runtime.Build())
+	}
 	changed := map[string]bool{}
 	result := replayRebase(record, held, build, func(id string) (any, any) {
 		return h.runCheck(v, check, files, nil, inputs[id])
 	})
-	if check != nil && result["replay"] != "refused" {
+	if result["replay"] != "refused" {
 		// An item also differs if the replay builds other inputs than the
 		// stored input digest names.
 		items, _ := result["items"].(Array)
