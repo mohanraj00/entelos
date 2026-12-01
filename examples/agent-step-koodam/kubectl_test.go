@@ -18,6 +18,15 @@ func fakeKubectl(t *testing.T, script string) Kubectl {
 	return Kubectl{Kubeconfig: filepath.Join(dir, "kubeconfig")}
 }
 
+// A read of an Agent names the version v1beta1, so kubectl does not select a
+// version from the discovery of the cluster.
+func TestKubectlReadsTheAgentAPI(t *testing.T) {
+	k := fakeKubectl(t, `[ "$3 $4 $5 $6 $7 $8 $9" = '-n steps get agents.v1beta1.core.koodam.dev step-abc -o json' ] || exit 3; printf '{}'`)
+	if out, err := k.Agent("steps", "step-abc"); err != nil || string(out) != "{}" {
+		t.Fatalf("output %q, error %v", out, err)
+	}
+}
+
 // The writer keeps the first bytes up to its limit and records the rest.
 func TestCappedWriter(t *testing.T) {
 	c := &capped{limit: 10}

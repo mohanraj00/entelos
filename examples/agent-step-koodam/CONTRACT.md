@@ -4,7 +4,7 @@ This adapter runs a workflow agent step as one [koodam](https://github.com/mohan
 
 The adapter is optional. It is a Go module of its own, and the lifecycle core does not import it. It has no Kubernetes library: it runs the `kubectl` executable.
 
-The koodam fields are the fields of the Agent API `core.koodam.dev/v1alpha1`. The fields `spec.output`, `status.runID` and `status.output` are from [koodam#296](https://github.com/mohanraj00/koodam/issues/296) and the koodam document `docs/agent-output.md`, sections "Run identity" and "Output digest". Koodam v0.4.0 is the first release with them. See [Koodam release](#koodam-release).
+The koodam fields are the fields of the Agent API `core.koodam.dev/v1beta1`. The adapter sends each Agent with this version and reads each Agent with this version. The fields `spec.output`, `status.runID` and `status.output` are from [koodam#296](https://github.com/mohanraj00/koodam/issues/296) and the koodam document `docs/agent-output.md`, sections "Run identity" and "Output digest". Koodam v0.7.0 is the first release that serves `v1beta1`. See [Koodam release](#koodam-release).
 
 ## Clauses
 
@@ -77,11 +77,11 @@ A workflow with a durable volume can read the file there. The check against the 
 
 ### K10. Result and errors
 
-A `completed` result has the run identity, the output, the two digests and the trace (S5). Each other result has no output (S6), and `StepDecisionInputs` refuses it (S7). `RunStep` gives an error, and no result, if `kubectl` fails before the adapter can read an ended Agent or if the configuration is not valid.
+A `completed` result has the run identity, the output, the two digests and the trace (S5). Each other result has no output (S6), and `StepDecisionInputs` refuses it (S7). `RunStep` gives an error, and no result, if `kubectl` fails before the adapter can read an ended Agent or if the configuration is not valid. If the cluster does not serve `core.koodam.dev/v1beta1`, the error is `ErrOldKoodam`, and the adapter makes no Agent.
 
 ## Koodam release
 
-Koodam v0.4.0 is the first koodam release with `spec.output`, `status.runID` and `status.output`. The adapter works with v0.4.0 or later. The seam test uses koodam v0.7.0. [`kind/pins.env`](kind/pins.env) pins the tag and its commit, the chart by the digest of its OCI manifest, and the koodam image by the digest of its image index.
+The adapter needs koodam v0.7.0 or later. Koodam v0.7.0 is the first release that serves the Agent API `v1beta1`. It also serves `v1alpha1`, but that version is deprecated, and the koodam document `docs/compatibility.md` gives the release that removes it. The adapter sends no `v1alpha1` request. The fields of the adapter have the same form in the two versions. The seam test uses koodam v0.7.0. [`kind/pins.env`](kind/pins.env) pins the tag and its commit, the chart by the digest of its OCI manifest, and the koodam image by the digest of its image index.
 
 In the seam test, koodam does all the work of the run:
 
@@ -91,7 +91,7 @@ In the seam test, koodam does all the work of the run:
 
 Thus clause K9 compares the standard output of the agent container with a digest that koodam computed from the output file. The seam test has no stand-in for a koodam field.
 
-A koodam release before v0.4.0 refuses `spec.output`. The adapter then gives an error and no result (K10).
+A koodam release before v0.7.0 does not serve `v1beta1`. The adapter then gives the error `ErrOldKoodam` and no result (K10). The adapter does not select the version from the API discovery of the cluster, because one version gives one request form and one trace form.
 
 ## Limits
 

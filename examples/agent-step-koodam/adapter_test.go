@@ -11,7 +11,7 @@ import (
 )
 
 // fakeCluster gives the Agent states of a test in order, then the last one
-// again. The states use the field names of the koodam API v1alpha1.
+// again. The states use the field names of the koodam API v1beta1.
 type fakeCluster struct {
 	creates  [][]byte
 	states   []string
@@ -45,7 +45,7 @@ func (c *fakeCluster) Agent(namespace, name string) ([]byte, error) {
 	if c.clock != nil {
 		c.clock.Sleep(c.readTime)
 	}
-	return []byte(`{"apiVersion":"core.koodam.dev/v1alpha1","kind":"Agent","metadata":{"name":"step-abc-x7k2p","namespace":"steps","uid":"` + uid + `","resourceVersion":"9"},"spec":{"budget":"2"},"status":` + state + `}`), nil
+	return []byte(`{"apiVersion":"core.koodam.dev/v1beta1","kind":"Agent","metadata":{"name":"step-abc-x7k2p","namespace":"steps","uid":"` + uid + `","resourceVersion":"9"},"spec":{"budget":"2"},"status":` + state + `}`), nil
 }
 
 func (c *fakeCluster) Output(namespace, job string) ([]byte, error) {
@@ -106,7 +106,7 @@ func TestCompletedRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := manifest.Spec
-	if manifest.APIVersion != "core.koodam.dev/v1alpha1" || manifest.Kind != "Agent" || manifest.Metadata.Namespace != "steps" ||
+	if manifest.APIVersion != "core.koodam.dev/v1beta1" || manifest.Kind != "Agent" || manifest.Metadata.Namespace != "steps" ||
 		!strings.HasPrefix(manifest.Metadata.GenerateName, "step-") || s.Image != "registry.example.com/summary:v1" || s.Model != "mock-1" ||
 		s.Budget != "2" || s.DeadlineSeconds != 120 || s.Output.Path != "/out/summary.txt" || len(s.Command) != 1 {
 		t.Fatalf("manifest %s", c.creates[0])
@@ -190,24 +190,23 @@ func TestInputsMustHaveTheRequestDigests(t *testing.T) {
 	}
 }
 
-// oldCluster has the Agent API of a koodam release before v0.4.0: the CRD
-// refuses spec.output.
-type oldCluster struct{ fakeCluster }
-
-func (c *oldCluster) Create(manifest []byte) ([]byte, error) {
-	if strings.Contains(string(manifest), `"output"`) {
-		return nil, errors.New(`strict decoding error: unknown field "spec.output"`)
-	}
-	return c.fakeCluster.Create(manifest)
-}
-
-// A koodam release with no output digest gives an error and no result. The
-// adapter does not run the step without spec.output.
+// A koodam release before v0.7.0 does not serve the Agent API v1beta1. The
+// adapter sends no v1alpha1 Agent to it. It gives ErrOldKoodam and no result.
 func TestOldKoodamGivesNoResult(t *testing.T) {
-	c := &oldCluster{}
-	res, err := adapter(c).RunStep(request)
-	if err == nil || len(c.creates) != 0 || res.Outcome.Status != "" {
-		t.Fatalf("error %v, %d Agents, result %v", err, len(c.creates), res.Outcome)
+	old := fakeKubectl(t, `[ "$3 $4 $5 $6 $7" = 'create -f - -o json' ] || exit 3
+grep -q '"apiVersion":"core.koodam.dev/v1beta1"' || exit 4
+echo 'error: resource mapping not found for name: "" namespace: "steps" from "STDIN": no matches for kind "Agent" in version "core.koodam.dev/v1beta1"' >&2
+echo 'ensure CRDs are installed first' >&2
+exit 1`)
+	a := adapter(old)
+	res, err := a.RunStep(request)
+	if !errors.Is(err, ErrOldKoodam) || res.Outcome.Status != "" {
+		t.Fatalf("error %v, result %v", err, res.Outcome)
+	}
+	// Another error of the create is not ErrOldKoodam.
+	other := fakeKubectl(t, `cat >/dev/null; echo 'error: the server is not available' >&2; exit 1`)
+	if _, err := adapter(other).RunStep(request); err == nil || errors.Is(err, ErrOldKoodam) {
+		t.Fatalf("error %v", err)
 	}
 }
 
