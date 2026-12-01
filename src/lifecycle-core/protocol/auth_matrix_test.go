@@ -44,14 +44,14 @@ func (s spyHost) HandleAs(actor string, roles []string, q any) (any, error) {
 // loaded schemas define.
 func wireOperations(s *Schemas) map[string]int {
 	names := map[string]bool{}
-	for _, set := range []map[string]lifecycle.Object{s.Operations, s.Approval, s.approval12, s.approval13} {
+	for _, set := range []map[string]lifecycle.Object{s.Operations, s.Approval, s.approval12, s.approval13, s.approval14} {
 		for name := range set {
 			names[name] = true
 		}
 	}
 	first := map[string]int{}
 	for name := range names {
-		for minor := 0; minor <= 3; minor++ {
+		for minor := 0; minor <= 4; minor++ {
 			if _, ok := s.Operation(name, minor); ok {
 				first[name] = minor
 				break
@@ -61,7 +61,7 @@ func wireOperations(s *Schemas) map[string]int {
 	return first
 }
 
-var authRow = regexp.MustCompile("^\\| `([a-z_]+)` \\| 1\\.([0-3])(?: to 1\\.3)? \\| (read|write) \\| `[a-z_]+` \\|$")
+var authRow = regexp.MustCompile("^\\| `([a-z_]+)` \\| 1\\.([0-4])(?: to 1\\.4)? \\| (read|write) \\| `[a-z_]+` \\|$")
 
 func authTable(t *testing.T, path string) map[string]int {
 	t.Helper()
@@ -189,8 +189,8 @@ func TestSidecarAuthMatrix(t *testing.T) {
 	if documented := authTable(t, table); fmt.Sprint(documented) != fmt.Sprint(operations) {
 		t.Fatalf("AUTH.md lists %v; the schemas define %v", documented, operations)
 	}
-	if max := NewAdapter(nil, s).maxMinor(); max != 3 {
-		t.Fatalf("the table ends at 1.3; the adapter supports 1.%d", max)
+	if max := NewAdapter(nil, s).maxMinor(); max != 4 {
+		t.Fatalf("the table ends at 1.4; the adapter supports 1.%d", max)
 	}
 	inTempDir(t)
 	var modes []authMode
@@ -268,7 +268,7 @@ func TestSidecarAuthMatrix(t *testing.T) {
 			before := storeDigest(t, mode.store)
 			sent := 0
 			for _, op := range names {
-				for minor := operations[op]; minor <= 3; minor++ {
+				for minor := operations[op]; minor <= 4; minor++ {
 					for _, kind := range []string{"none", "wrong", "ended"} {
 						version := "1." + strconv.Itoa(minor)
 						payload, err := Canonical(lifecycle.Object{"protocol": version, "request_id": "auth-1", "operation": op,
@@ -296,8 +296,8 @@ func TestSidecarAuthMatrix(t *testing.T) {
 			if after := storeDigest(t, mode.store); after != before {
 				t.Fatal("a refused request changed the store")
 			}
-			if sent != 3*99 {
-				t.Fatalf("sent %d requests; 99 operation versions need %d", sent, 3*99)
+			if sent != 3*129 {
+				t.Fatalf("sent %d requests; 129 operation versions need %d", sent, 3*129)
 			}
 			// A valid credential gets to the Host, so the setup is correct.
 			payload, _ := Canonical(lifecycle.Object{"protocol": "1.1", "request_id": "auth-2", "operation": "inspect",

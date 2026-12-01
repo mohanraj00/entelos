@@ -1,0 +1,523 @@
+{
+ "description": "Protocol 1.4: the rebase of REBASE.md on the wire (#255). Expected values are hand-written from PROTOCOL.md and REBASE.md. The manifests and their candidate ref values are those of content/vectors/rebase-cases.json. Versions before 1.4 refuse the two operations at the stage protocol. The sidecar has only the CEL runner, so a content candidate gets no passed report and no verdict there. Thus the steps of version 1.4 show the schema refusals and the request checks that need no verdict: not_layered and verdicts_required. The Go test TestRebaseOnTheWire has a rebase with a result.",
+ "context": {
+  "actor": "author-a",
+  "roles": [
+   "author",
+   "reviewer",
+   "reader"
+  ],
+  "scope": "tenant-example",
+  "runner_actor": "fixture-runner",
+  "worker": "local-worker",
+  "functions": [
+   "content:menu/base",
+   "content:house-notes/kitchen-a"
+  ]
+ },
+ "steps": [
+  {
+   "name": "rebase-1.3-unknown-operation",
+   "request": {
+    "protocol": "1.3",
+    "request_id": "g-1",
+    "operation": "rebase",
+    "body": {
+     "snapshot_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+     "upstream": "sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5",
+     "reason": "the menu changed",
+     "expected_revision": "",
+     "request_key": "b-1"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.3",
+     "request_id": "g-1",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rebase-1.0-unknown-operation",
+   "request": {
+    "protocol": "1.0",
+    "request_id": "g-2",
+    "operation": "rebase",
+    "body": {
+     "snapshot_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+     "upstream": "sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5",
+     "reason": "the menu changed",
+     "expected_revision": "",
+     "request_key": "b-2"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.0",
+     "request_id": "g-2",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rebase-replay-1.3-unknown-operation",
+   "request": {
+    "protocol": "1.3",
+    "request_id": "g-3",
+    "operation": "rebase_replay",
+    "body": {
+     "rebase_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.3",
+     "request_id": "g-3",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "source-menu",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-4",
+    "operation": "source",
+    "body": {
+     "from": "2026-11-01",
+     "until": "2026-12-01",
+     "function": "content:menu/base",
+     "text": "The dishes of the base menu.",
+     "reason": "first",
+     "expected_revision": "",
+     "request_key": "s-1"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-4",
+     "status": "ok",
+     "result": {
+      "cursor": {
+       "$capture": "c1"
+      },
+      "result": {
+       "source_ref": {
+        "$capture": "s1"
+       }
+      },
+      "reused": false
+     }
+    }
+   }
+  },
+  {
+   "name": "propose-menu",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-5",
+    "operation": "propose",
+    "body": {
+     "from": "2026-11-01",
+     "until": "2026-12-01",
+     "source_ref": {
+      "$use": "s1"
+     },
+     "reason": "first menu",
+     "candidate": {
+      "kind": "content",
+      "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"menu\",\"partition\":\"base\",\"base\":\"\",\"items\":[{\"item_id\":\"dish-bread\",\"digest\":\"sha256:b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1\",\"size\":120},{\"item_id\":\"dish-soup\",\"digest\":\"sha256:5050505050505050505050505050505050505050505050505050505050505050\",\"size\":200},{\"item_id\":\"dish-stew\",\"digest\":\"sha256:5757575757575757575757575757575757575757575757575757575757575757\",\"size\":310}]}"
+     },
+     "expected_revision": {
+      "$use": "c1"
+     },
+     "request_key": "p-1"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-5",
+     "status": "ok",
+     "result": {
+      "cursor": {
+       "$capture": "c2"
+      },
+      "result": {
+       "snapshot_ref": {
+        "$capture": "p1"
+       },
+       "candidate": {
+        "kind": "content",
+        "ref": "sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f"
+       },
+       "head": {
+        "kind": "content",
+        "collection": "menu",
+        "partition": "base"
+       }
+      },
+      "reused": false
+     }
+    }
+   }
+  },
+  {
+   "name": "source-notes",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-6",
+    "operation": "source",
+    "body": {
+     "from": "2026-11-01",
+     "until": "2026-12-01",
+     "function": "content:house-notes/kitchen-a",
+     "text": "The house notes of kitchen a.",
+     "reason": "first",
+     "expected_revision": {
+      "$use": "c2"
+     },
+     "request_key": "s-2"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-6",
+     "status": "ok",
+     "result": {
+      "cursor": {
+       "$capture": "c3"
+      },
+      "result": {
+       "source_ref": {
+        "$capture": "s2"
+       }
+      },
+      "reused": false
+     }
+    }
+   }
+  },
+  {
+   "name": "propose-layer-1.3",
+   "request": {
+    "protocol": "1.3",
+    "request_id": "g-7",
+    "operation": "propose",
+    "body": {
+     "from": "2026-11-01",
+     "until": "2026-12-01",
+     "source_ref": {
+      "$use": "s2"
+     },
+     "reason": "first notes",
+     "candidate": {
+      "kind": "content",
+      "manifest": "{\"format\":\"entelos.content/1\",\"collection\":\"house-notes\",\"partition\":\"kitchen-a\",\"base\":\"\",\"upstream\":{\"collection\":\"menu\",\"partition\":\"base\",\"ref\":\"sha256:e797474d1f78e02bbe0ee6605183758309b23d1fc39dc9f5732281449bb8c61f\"},\"items\":[{\"item_id\":\"note-allergens\",\"digest\":\"sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"size\":90,\"media_type\":\"text/markdown\"},{\"item_id\":\"note-bread\",\"digest\":\"sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2\",\"size\":64,\"depends_on\":[\"dish-bread\"]},{\"item_id\":\"note-soup\",\"digest\":\"sha256:5252525252525252525252525252525252525252525252525252525252525252\",\"size\":80,\"depends_on\":[\"dish-soup\",\"dish-stew\"]}]}"
+     },
+     "expected_revision": {
+      "$use": "c3"
+     },
+     "request_key": "p-2"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.3",
+     "request_id": "g-7",
+     "status": "ok",
+     "result": {
+      "cursor": {
+       "$capture": "c4"
+      },
+      "result": {
+       "snapshot_ref": {
+        "$capture": "p2"
+       },
+       "candidate": {
+        "kind": "content",
+        "ref": "sha256:31e5e8ace4e2e8712ac619968a9c0c6066eb32a2128f208233b0276644e501fb"
+       },
+       "head": {
+        "kind": "content",
+        "collection": "house-notes",
+        "partition": "kitchen-a"
+       }
+      },
+      "reused": false
+     }
+    }
+   }
+  },
+  {
+   "name": "rebase-without-reason",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-8",
+    "operation": "rebase",
+    "body": {
+     "snapshot_ref": {
+      "$use": "p2"
+     },
+     "upstream": "sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5",
+     "expected_revision": {
+      "$use": "c4"
+     },
+     "request_key": "b-4"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-8",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rebase-upstream-not-a-reference",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-9",
+    "operation": "rebase",
+    "body": {
+     "snapshot_ref": {
+      "$use": "p2"
+     },
+     "upstream": "menu-soup",
+     "reason": "the menu changed",
+     "expected_revision": {
+      "$use": "c4"
+     },
+     "request_key": "b-5"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-9",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rebase-unknown-field",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-10",
+    "operation": "rebase",
+    "body": {
+     "snapshot_ref": {
+      "$use": "p2"
+     },
+     "upstream": "sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5",
+     "reason": "the menu changed",
+     "expected_revision": {
+      "$use": "c4"
+     },
+     "request_key": "b-6",
+     "items": [
+      "note-soup"
+     ]
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-10",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rebase-unknown-snapshot",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-11",
+    "operation": "rebase",
+    "body": {
+     "snapshot_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+     "upstream": "sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5",
+     "reason": "the menu changed",
+     "expected_revision": {
+      "$use": "c4"
+     },
+     "request_key": "b-7"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-11",
+     "status": "artifact_unavailable",
+     "diagnostic": {
+      "code": "artifact_unavailable",
+      "stage": "store",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rebase-not-layered",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-12",
+    "operation": "rebase",
+    "body": {
+     "snapshot_ref": {
+      "$use": "p1"
+     },
+     "upstream": "sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5",
+     "reason": "the menu changed",
+     "expected_revision": {
+      "$use": "c4"
+     },
+     "request_key": "b-8"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-12",
+     "status": "not_layered",
+     "diagnostic": {
+      "code": "not_layered",
+      "stage": "lifecycle",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rebase-verdicts-required",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-13",
+    "operation": "rebase",
+    "body": {
+     "snapshot_ref": {
+      "$use": "p2"
+     },
+     "upstream": "sha256:7c471a7f899d84b106cb807eb8b6e29007a4442a8d68d6f321699f81dde1a0c5",
+     "reason": "the menu changed",
+     "expected_revision": {
+      "$use": "c4"
+     },
+     "request_key": "b-9"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-13",
+     "status": "verdicts_required",
+     "diagnostic": {
+      "code": "verdicts_required",
+      "stage": "admission",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rebase-replay-without-reference",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-14",
+    "operation": "rebase_replay",
+    "body": {}
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-14",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rebase-replay-unknown-record",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "g-15",
+    "operation": "rebase_replay",
+    "body": {
+     "rebase_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "g-15",
+     "status": "artifact_unavailable",
+     "diagnostic": {
+      "code": "artifact_unavailable",
+      "stage": "store",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

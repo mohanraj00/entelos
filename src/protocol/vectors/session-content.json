@@ -199,9 +199,9 @@
    }
   },
   {
-   "name": "version-1.4-unsupported",
+   "name": "version-1.5-unsupported",
    "request": {
-    "protocol": "1.4",
+    "protocol": "1.5",
     "request_id": "c-7",
     "operation": "inspect",
     "body": {}

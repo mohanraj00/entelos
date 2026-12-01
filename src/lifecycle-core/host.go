@@ -51,6 +51,9 @@ var schema = map[string]struct {
 	"approval":        {"reader", []string{"function", "candidate", "cursor"}},
 	"evidence":        {"reviewer", []string{"snapshot_ref", "cursor"}},
 	"promotion":       {"reviewer", []string{"report_ref", "cursor"}},
+	// The write and the read of REBASE.md. Protocol 1.4 has them.
+	"rebase":        {"author", []string{"snapshot_ref", "upstream", "reason"}},
+	"rebase_replay": {"reviewer", []string{"rebase_ref", "cursor"}},
 }
 
 // Reads are the operations that publish no state.

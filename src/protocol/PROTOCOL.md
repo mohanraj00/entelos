@@ -2,7 +2,7 @@
 
 This file defines the versioned wire protocol between an application module and the lifecycle. Issue [#83](https://github.com/mohanraj00/entelos/issues/83) owns it. The [technology decision](../../docs/decisions/0001-technology.md) selected JSON with a JSON Schema, length-prefixed frames on a Unix socket, and RFC 8785 for canonical bytes.
 
-[STABILITY.md](../../docs/STABILITY.md) states the compatibility of the protocol. The schemas and vectors of 1.0, 1.1, 1.2 and 1.3 are stable surfaces.
+[STABILITY.md](../../docs/STABILITY.md) states the compatibility of the protocol. The schemas and vectors of 1.0, 1.1, 1.2, 1.3 and 1.4 are stable surfaces.
 
 Versions 1.1 and 1.2 are defined in [approval/APPROVAL.md](approval/APPROVAL.md) for issues [#130](https://github.com/mohanraj00/entelos/issues/130) and [#161](https://github.com/mohanraj00/entelos/issues/161). This file defines the base 1.0 contract. Protocol 1.2 also adds the optional `activate.supersedes` array of event references, with the same shape as `targets` ([#180](https://github.com/mohanraj00/entelos/issues/180)). Its [schema](approval/schema/1.2/activate.schema.json) overrides the 1.0 `activate` schema only for 1.2 requests. Versions 1.0 and 1.1 keep the old schema and refuse the field with `invalid_request` at the protocol stage. [SUPERSESSION.md](supersession/SUPERSESSION.md) defines the unchanged Host rules. The Go Host and sidecar implement all three versions.
 
@@ -17,13 +17,16 @@ The socket and HTTP adapters call the same Host read as JSONL.
 
 Protocol 1.3 carries the content workflow of [CONTENT.md](content/CONTENT.md) ([#213](https://github.com/mohanraj00/entelos/issues/213)). [Version 1.3](#version-13) defines it. The Go Host and sidecar implement it.
 
+Protocol 1.4 carries the rebase of [REBASE.md](content/REBASE.md) ([#255](https://github.com/mohanraj00/entelos/issues/255)). [Version 1.4](#version-14) defines it. The Go Host and sidecar implement it.
+
 ## Files
 
 | Path | Content |
 |---|---|
 | `schema/envelope.schema.json` | The request envelope, the success and failure responses, and the diagnostic object. |
 | `schema/<operation>.schema.json` | One file for each lifecycle operation. `$defs/request_body` is the request body. `$defs/result` is the `result` of a success response. |
-| `approval/schema/1.3/*.schema.json` | The 1.3 schemas. Each one overrides the earlier schema of the same operation, only for 1.3 requests. |
+| `approval/schema/1.3/*.schema.json` | The 1.3 schemas. Each one overrides the earlier schema of the same operation, for requests of 1.3 and higher. |
+| `approval/schema/1.4/*.schema.json` | The 1.4 schemas: the two operations of the rebase, and the override of `proposal` for requests of 1.4. |
 | `vectors/session-*.json` | Golden request and response vectors. |
 | `vectors/jcs.json` | RFC 8785 canonical form vectors. |
 | `vectors/envelope-schema.json` | Valid and invalid values for the envelope definitions. |
@@ -190,7 +193,7 @@ These rules apply:
 - A CEL bundle body without `function`, `base_snapshot` or `bundle` agrees with the 1.3 schema, and the Host refuses it with `invalid_request` at the stage `lifecycle`. In 1.2, the schema refuses the same body at the stage `protocol`.
 - Versions 1.0, 1.1 and 1.2 refuse `propose.candidate`, `activate.applicability` and the three reads with `invalid_request` at the stage `protocol`. The Host does not get the request.
 - The three reads have the roles and the scope checks of the Host. They give the same result as the Host-only reads of the earlier Host.
-- A request with the version 1.4 or higher gets `unsupported_version` with `"protocol":"1.0"`.
+- A request with a version that is higher than the highest supported version gets `unsupported_version` with `"protocol":"1.0"`. With the 1.3 schemas, the first such version was 1.4. [Version 1.4](#version-14) moves it to 1.5.
 - Versions 1.0, 1.1 and 1.2 refuse a `resolve` and a `proposal` of a content subject with `unsupported_subject` at the stage `protocol` ([#231](https://github.com/mohanraj00/entelos/issues/231)). The schemas of these versions do not describe a content result. A `resolve` with a `function` that starts with `content:` gets the refusal before the Host gets the request. A `proposal` goes to the Host, because only the snapshot tells the kind. The read publishes no state, and the adapter refuses a result with a content snapshot. A Host refusal of the read, for example `artifact_unavailable`, comes first. The result of a CEL subject does not change in each version. Protocol 1.0 has no `proposal` read.
 
 These stable files change:
@@ -212,6 +215,50 @@ Limits of 1.3:
 
 - The sidecar installs only the CEL runner. Thus a content proposal through the sidecar gets no passed report. An embedding host installs its own runner, as the test does.
 - The content manifest, the evidence document and the applicability values stay experimental formats. The 1.3 schemas check their shape on the wire, not their rules.
+
+## Version 1.4
+
+Version 1.4 carries the rebase of [REBASE.md](content/REBASE.md) on the socket and on the HTTP binding ([#255](https://github.com/mohanraj00/entelos/issues/255)). The schemas in [`approval/schema/1.4/`](approval/schema/1.4/) add two operations and override the schema of `proposal`, only for 1.4 requests. Each other operation keeps its latest earlier schema.
+
+| Operation | Change in 1.4 |
+|---|---|
+| `rebase` | The new write of [REBASE.md](content/REBASE.md#operation), with the role `author`. The body has `snapshot_ref`, `upstream` and `reason`. The result has `rebase_ref`, `snapshot_ref`, `candidate`, `head`, `clean` and `conflicts`. |
+| `rebase_replay` | The new read of [REBASE.md](content/REBASE.md#replay), with the role `reviewer`. The body has `rebase_ref` and the optional `cursor`. The result has `replay`, with `items`, `code` or `candidate` as REBASE.md says. |
+| `proposal` | The result of a rebased snapshot has the field `rebase`, with the clean items and the conflicting items apart. |
+
+These rules apply:
+
+- Versions 1.0 to 1.3 refuse `rebase` and `rebase_replay` with `invalid_request` at the stage `protocol`. The Host does not get the request.
+- Versions 1.0 to 1.3 do not give the `rebase` field of a `proposal` result. The schemas of these versions do not describe it. The adapter removes the field from the result. The other fields of the result do not change. Versions 1.0 to 1.2 refuse the `proposal` of a content snapshot, as [version 1.3](#version-13) says.
+- The schema of `rebase` refuses a body without `reason`, and an `upstream` that is not `sha256:` and 64 lowercase hex digits, at the stage `protocol`. The Host applies the request checks of [REBASE.md](content/REBASE.md#request-checks).
+- The two operations have the roles and the scope checks of the Host. They give the same result as the Host operations.
+- The 1.4 schemas check the shape of the values on the wire. A `reason` of a conflicting item is a lowercase name, and the `code` of a refused replay is a string. The schemas do not list the reasons and the codes, because the rebase record is an experimental format.
+- The `record` read with the kind `rebase` gives the store record of a `rebase_ref`, with the rebase record in its field `rebase`. Each version has this read. Its schema checks only the `format` of the record.
+- A layer manifest is text in the `candidate` field of `propose`. Thus version 1.3 also carries the `propose` of a layer candidate, and its `proposal` read gives the snapshot with the layer fields.
+- A request with the version 1.5 or higher gets `unsupported_version` with `"protocol":"1.0"`.
+
+These stable files change:
+
+| File | Change | Reason |
+|---|---|---|
+| `schema/envelope.schema.json` | `success.protocol` and `failure.protocol` use `enum` `["1.0","1.1","1.2","1.3","1.4"]`. | A 1.4 response is valid. |
+| `vectors/envelope-schema.json` | The cases `success-version-1.4` and `failure-version-1.4` become valid. The new cases `success-version-1.5` and `failure-version-1.5` are invalid. | 1.4 is now supported, and 1.5 is the first unsupported minor version. |
+| `vectors/session-envelope.json` | Step `higher-minor` sends `"1.5"`. It still expects `unsupported_version` with `"1.0"`. | The same reason. |
+| `vectors/session-content.json` | Step `version-1.4-unsupported` becomes `version-1.5-unsupported` and sends `"1.5"`. It still expects `unsupported_version` with `"1.0"`. | The same reason. |
+| `approval/vectors/approval-version.json` | Step `minor-4` becomes `minor-5` and sends `"1.5"`. It still expects `unsupported_version` with `"1.0"`. | The same reason. |
+
+[`vectors/session-rebase.json`](vectors/session-rebase.json) has 15 steps. They refuse the two operations in 1.0 and 1.3, propose a menu and a layer of house notes on it, and refuse three `rebase` bodies and one `rebase_replay` body at the stage `protocol`. They also give four Host refusals: `artifact_unavailable` for an unknown snapshot and for an unknown rebase record, `not_layered` for the menu, and `verdicts_required` for the layer. The manifests and their candidate `ref` values are those of [`content/vectors/rebase-cases.json`](content/vectors/rebase-cases.json).
+
+`TestRebaseOnTheWire` in `../lifecycle-core/protocol/` installs a stub content runner. It runs one layer candidate from `propose` to a `rebase` and its `rebase_replay` through the Unix socket and through the HTTP binding with a static token and with a signed claim. The Host of the test has no conflict check, so each item is a conflicting item with the reason `no_check`. The test compares the rebased candidate `ref` with the vectors of REBASE.md. It also shows the `rebase` field of the 1.4 `proposal` read, the 1.3 read without the field, the `record` read of the rebase record, and the refusals `verdicts_required`, `stale_upstream`, `stale_verdict` and `forbidden`. `TestRebaseLifecycleOnCEL` in `../lifecycle-core/` runs a conflict check on the CEL engine, in the Go Host.
+
+Limits of 1.4:
+
+- The sidecar installs only the CEL runner. Thus a layer candidate through the sidecar gets no passed report and no verdict, and its `rebase` gets `verdicts_required`. An embedding host installs its own runner, as the test does.
+- No session vector has a `rebase` with a result, for the same reason. The Go test has it.
+- No vector on the wire has `unsupported_candidate_kind`, a clean item or a replay with a check. The vectors of REBASE.md and the Go Host tests have them.
+- The rebase record and the layer fields stay experimental formats. The 1.4 schemas check their shape on the wire, not their rules.
+- The `rebase` field of a `proposal` result repeats the decisions for each clean item. A result over the frame bound gets `response_too_large`, as each result does. Then the `record` read gives the rebase record.
+- A `rebase_replay` of a record with a check calls the engine one time for each item. A manifest can have 1024 items.
 
 ## Limits
 
