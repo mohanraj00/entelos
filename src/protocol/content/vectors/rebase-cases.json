@@ -1147,6 +1147,20 @@
    }
   },
   {
+   "name": "replay-other-snapshot",
+   "note": "The store gives a snapshot of a different reference with the same bundle. The record names the check snapshot by its reference.",
+   "of": "one-conflict",
+   "store_check": {
+    "snapshot_ref": "sha256:c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8",
+    "bundle_ref": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+   },
+   "build": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+   "expect": {
+    "replay": "refused",
+    "code": "artifact_unavailable"
+   }
+  },
+  {
    "name": "replay-other-build",
    "of": "one-conflict",
    "store_check": {

@@ -17,15 +17,8 @@ _CONTENT=importlib.util.spec_from_file_location('content_check_spec',HERE/'check
 CONTENT=importlib.util.module_from_spec(_CONTENT);_CONTENT.loader.exec_module(CONTENT)
 validate,SchemaError=CONTENT.validate,CONTENT.SchemaError
 
-LAYER=json.loads((HERE/'schema'/'layer.schema.json').read_text())
 REBASE=json.loads((HERE/'schema'/'rebase.schema.json').read_text())
 SPEC=(HERE/'REBASE.md').read_text()
-# The manifest schema with the two layer fields. The content checker reads it for the rules 1 to 16.
-MANIFEST=copy.deepcopy(CONTENT.MANIFEST)
-MANIFEST['$defs'].update(LAYER['$defs'])
-MANIFEST['properties']['upstream']={'$ref':'#/$defs/upstream'}
-MANIFEST['$defs']['item']['properties']['depends_on']={'$ref':'#/$defs/depends_on'}
-CONTENT.MANIFEST=MANIFEST
 
 INPUTS=('item_id','media_type','depends_on','changed','removed','upstream_changes')
 APPROVAL={'stale':'stale_verdict','rejected':'proposal_rejected','lacking':'verdicts_required'}
@@ -131,7 +124,7 @@ def replay(record,store_check,build,calls):
     """The replay checks of REBASE.md for a stored record."""
     check=record['check']
     if check is None:return {'replay':'same'}
-    if store_check is None or store_check['bundle_ref']!=check['bundle_ref']:return {'replay':'refused','code':'artifact_unavailable'}
+    if store_check is None or any(store_check[k]!=check[k] for k in ('snapshot_ref','bundle_ref')):return {'replay':'refused','code':'artifact_unavailable'}
     if build!=check['engine_build']:return {'replay':'refused','code':'implementation_unavailable'}
     differs=[]
     for item in record['items']:
@@ -212,10 +205,11 @@ def self_test(doc):
     def drop_code(d):d['cases']=[c for c in d['cases'] if c['name']!='not-layered']
     def other_build_same(d):case(d,'replay-other-build')['expect']={'replay':'same'}
     def differs_as_same(d):case(d,'replay-differs')['expect']={'replay':'same'}
+    def other_snapshot_same(d):case(d,'replay-other-snapshot')['expect']={'replay':'same'}
     def drop_decisions(d):case(d,'all-clean')['expect']['record']['decisions']=[]
     missed=[]
     for f in (change_ref,change_text,keep_old_upstream,conflict_as_clean,clean_after_error,change_inputs,call_before_check,suspended_calls,
-              moved_head_accepted,stale_layer_admitted,unordered_accepted,drop_reason,drop_code,other_build_same,differs_as_same,drop_decisions):
+              moved_head_accepted,stale_layer_admitted,unordered_accepted,drop_reason,drop_code,other_build_same,differs_as_same,other_snapshot_same,drop_decisions):
         d=copy.deepcopy(doc);f(d)
         if not run(d):missed.append(f.__name__)
     return ['self-test: no error for '+x for x in missed]
@@ -225,7 +219,7 @@ def main():
     doc=json.loads((HERE/'vectors'/'rebase-cases.json').read_text())
     errors=run(doc)+self_test(doc)
     print(json.dumps({'passed':not errors,'layer_cases':len(doc['layer_cases']),'admissions':len(doc['admissions']),'cases':len(doc['cases']),'replays':len(doc['replays']),
-                      'errors':errors,'scope':'Rebase vectors: layer rules, the upstream check of propose, request checks, check rules, the rebased text, input digests and replay checks. No Host ran.'},indent=1))
+                      'errors':errors,'scope':'Rebase vectors: layer rules, the upstream check of propose, request checks, check rules, the rebased text, input digests and replay checks. The Go tests of src/lifecycle-core run the same vectors on the Host.'},indent=1))
     return 1 if errors else 0
 
 if __name__=='__main__':raise SystemExit(main())

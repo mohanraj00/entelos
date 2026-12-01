@@ -35,6 +35,8 @@ const (
 	maxApplicability = 16
 	maxLevels        = 8
 	maxLevelText     = 256
+	// An item names 1 to 64 upstream items (REBASE.md, Layer fields).
+	maxDepends = 64
 )
 
 var (
@@ -45,10 +47,11 @@ var (
 	mediaType     = regexp.MustCompile(`^[a-z0-9][a-z0-9.+-]{0,63}/[a-z0-9][a-z0-9.+-]{0,63}$`)
 
 	manifestFields = map[string]bool{"format": true, "collection": true, "partition": true, "base": true, "items": true,
-		"metadata": true, "evidence": true}
+		"metadata": true, "evidence": true, "upstream": true}
 	itemFields = map[string]bool{"item_id": true, "digest": true, "size": true, "media_type": true,
-		"applicability": true}
+		"applicability": true, "depends_on": true}
 	evidenceFields = map[string]bool{"format": true, "digest": true}
+	upstreamFields = map[string]bool{"collection": true, "partition": true, "ref": true}
 )
 
 // candidateResult is the result of the rules of CONTENT.md for one
@@ -109,8 +112,9 @@ func refused(code, rule string) candidateResult {
 	return candidateResult{Code: code, Rule: rule}
 }
 
-// judgeCandidate applies the rules of CONTENT.md in their order. The first
-// rule that fails gives the result.
+// judgeCandidate applies the rules of CONTENT.md in their order, then the
+// layer rules 17 to 19 of REBASE.md. The first rule that fails gives the
+// result.
 func judgeCandidate(value any) candidateResult {
 	candidate, ok := value.(Object)
 	kind, isString := lookupAny(candidate, "kind").(string)
@@ -196,9 +200,34 @@ func judgeCandidate(value any) candidateResult {
 			}
 		}
 	}
-	sum := sha256.Sum256([]byte(text))
-	return candidateResult{Valid: true, Kind: contentKind, Ref: "sha256:" + hex.EncodeToString(sum[:]),
+	// The layer rules. Rule 18 applies to each item before rule 19 applies
+	// to any item.
+	upstream, layered := doc["upstream"].(Object)
+	if layered && upstream["collection"] == doc["collection"] && upstream["partition"] == doc["partition"] {
+		return refused("invalid_content", "upstream")
+	}
+	for _, x := range items {
+		if _, has := x.(Object)["depends_on"]; has && !layered {
+			return refused("invalid_content", "depends_on")
+		}
+	}
+	for _, x := range items {
+		list, _ := x.(Object)["depends_on"].(Array)
+		for i := 1; i < len(list); i++ {
+			if list[i-1].(string) >= list[i].(string) {
+				return refused("invalid_content", "depends_order")
+			}
+		}
+	}
+	return candidateResult{Valid: true, Kind: contentKind, Ref: textRef(text),
 		Collection: doc["collection"].(string), Partition: doc["partition"].(string), Manifest: doc, Text: text}
+}
+
+// textRef is the candidate reference of a manifest text: sha256: and the
+// SHA-256 digest of its UTF-8 bytes.
+func textRef(text string) string {
+	sum := sha256.Sum256([]byte(text))
+	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
 // candidateShape applies the candidate schema of the kind.
@@ -264,6 +293,24 @@ func manifestShape(doc Object) bool {
 			return false
 		}
 		if raw, has := entry["applicability"]; has && !applicabilityShape(raw) {
+			return false
+		}
+		if raw, has := entry["depends_on"]; has {
+			list, ok := raw.(Array)
+			if !ok || len(list) == 0 || len(list) > maxDepends {
+				return false
+			}
+			for _, name := range list {
+				if !str(name, contentName) {
+					return false
+				}
+			}
+		}
+	}
+	if raw, has := doc["upstream"]; has {
+		upstream, ok := raw.(Object)
+		if !ok || len(upstream) != len(upstreamFields) || !known(upstream, upstreamFields) || !str(upstream["collection"], contentName) ||
+			!str(upstream["partition"], contentName) || !str(upstream["ref"], contentDigest) {
 			return false
 		}
 	}
@@ -341,8 +388,8 @@ func readKeys(dec *json.Decoder) (*keyNode, error) {
 // unknownField gives the path of the first member name that the manifest
 // table does not define, in the order of the text, or "". The text is a
 // strict JSON object. The walk enters only the objects of the table: the
-// manifest, each item and the evidence reference. The names in metadata
-// are data.
+// manifest, each item, the evidence reference and the upstream head. The
+// names in metadata are data.
 func unknownField(text string) (string, bool) {
 	dec := json.NewDecoder(strings.NewReader(text))
 	dec.UseNumber()
@@ -379,6 +426,10 @@ func unknownField(text string) (string, bool) {
 			if found := first(value, evidenceFields, "evidence."); found != "" {
 				return found, true
 			}
+		case "upstream":
+			if found := first(value, upstreamFields, "upstream."); found != "" {
+				return found, true
+			}
 		}
 	}
 	return "", true
@@ -399,6 +450,19 @@ func requestSubject(op string, q Object) any {
 		}
 	}
 	return item(q, "function")
+}
+
+// requestUpstream gives the upstream subject of a propose request with a
+// layer candidate, or nil. The access check of a retry reads it.
+func requestUpstream(op string, q Object) any {
+	if raw, has := q["candidate"]; op == "propose" && has {
+		if result := judgeCandidate(raw); result.Valid && result.Kind == contentKind {
+			if upstream, layered := result.Manifest["upstream"].(Object); layered {
+				return upstreamSubject(upstream)
+			}
+		}
+	}
+	return nil
 }
 
 // snapshotKind gives the candidate kind of a snapshot. A snapshot without a
@@ -516,6 +580,16 @@ func (h *Host) proposeContent(v *View, q Object, result candidateResult) Object 
 	if !equal(result.Manifest["base"], base) {
 		fail("stale_base", "the manifest base is not the candidate reference of the current head", "")
 	}
+	// REBASE.md: a layer candidate names the current head of its upstream
+	// subject.
+	upstream, layered := result.Manifest["upstream"].(Object)
+	upstreamRef := ""
+	if layered {
+		var head Object
+		if upstreamRef, head = h.upstreamHead(v, upstream); head == nil || !equal(item(item(head, "candidate"), "ref"), upstream["ref"]) {
+			fail("stale_upstream", "the manifest upstream.ref is not the candidate reference of the current upstream head", "")
+		}
+	}
 	source := h.scoped(v, item(q, "source_ref"), "source")
 	if !same(source, target) || !covers(source, target) {
 		fail("source_not_applicable", "source does not cover the candidate", "")
@@ -531,6 +605,11 @@ func (h *Host) proposeContent(v *View, q Object, result candidateResult) Object 
 	// A snapshot with no item values keeps the bytes of an earlier Host.
 	if values := itemApplicability(result.Manifest); len(values) > 0 {
 		snapshot["applicability"] = values
+	}
+	// The snapshot of a layer names the upstream snapshot that the Host
+	// read. A rebase reads the old upstream manifest from it.
+	if layered {
+		snapshot["upstream"], snapshot["upstream_snapshot"] = copyObject(upstream), upstreamRef
 	}
 	// The evidence document of the request is kept as for a CEL bundle,
 	// after the evidence checks of CONTENT.md.

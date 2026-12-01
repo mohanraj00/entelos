@@ -107,6 +107,31 @@ func TestLegacyProposalEvidenceProjection(t *testing.T) {
 	}
 }
 
+// REBASE.md: no protocol version describes the rebase field of the proposal
+// result, so the adapter gives no version the field.
+func TestProposalRebaseFieldIsNotOnTheWire(t *testing.T) {
+	candidate := lifecycle.Object{"kind": "content", "ref": "sha256:" + strings.Repeat("b", 64)}
+	snapshot := lifecycle.Object{"format": lifecycle.RecordFormat, "producer": "author-a", "candidate": candidate}
+	result := lifecycle.Object{"snapshot": snapshot, "rebase": lifecycle.Object{"clean": lifecycle.Array{}, "conflicts": lifecycle.Array{}}}
+	before := lifecycle.Encode(result)
+	a := NewAdapter(stubHost{result: result}, loadTestSchemas(t))
+	got := a.Message(lifecycle.Object{"protocol": "1.3", "request_id": "r", "operation": "proposal",
+		"body": lifecycle.Object{"snapshot_ref": "sha256:" + strings.Repeat("a", 64)}})
+	if want := lifecycle.Encode(lifecycle.Object{"snapshot": snapshot}); got["status"] != "ok" || !bytes.Equal(lifecycle.Encode(got["result"]), want) {
+		t.Errorf("1.3: %s, want the result %s", lifecycle.Encode(got), want)
+	}
+	if !bytes.Equal(lifecycle.Encode(result), before) {
+		t.Fatal("the response projection changed the Host result")
+	}
+	// The operations of REBASE.md are not operations of the wire protocol.
+	for _, operation := range []string{"rebase", "rebase_replay"} {
+		got := a.Message(lifecycle.Object{"protocol": "1.3", "request_id": "r", "operation": operation, "body": lifecycle.Object{}})
+		if got["status"] != "invalid_request" {
+			t.Errorf("%s: %s", operation, lifecycle.Encode(got))
+		}
+	}
+}
+
 // A 1.1 request with a result over the frame bound gets a 1.1
 // response_too_large failure, as the version rule of APPROVAL.md says.
 func TestResponseTooLargeKeepsTheRequestVersion(t *testing.T) {

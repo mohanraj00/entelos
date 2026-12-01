@@ -169,6 +169,19 @@ func (a *Adapter) message(p *Principal, request lifecycle.Object) lifecycle.Obje
 	if op == "proposal" && y < 3 && contentSnapshot(result) {
 		return unsupportedSubject(id)
 	}
+	// REBASE.md: no protocol version describes the rebase field of the
+	// proposal result yet, so no version gives it.
+	if out, ok := result.(lifecycle.Object); ok && op == "proposal" {
+		if _, rebased := out["rebase"]; rebased {
+			copied := lifecycle.Object{}
+			for k, v := range out {
+				if k != "rebase" {
+					copied[k] = v
+				}
+			}
+			result = copied
+		}
+	}
 	if op == "proposal" && y < 2 {
 		if out, ok := result.(lifecycle.Object); ok {
 			copied := lifecycle.Object{}

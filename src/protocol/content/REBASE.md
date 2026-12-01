@@ -2,7 +2,7 @@
 
 This file specifies the rebase of a layered content candidate on a new upstream head. Issue [#255](https://github.com/mohanraj00/entelos/issues/255) tracks it. A rebase makes a new candidate on the new head and sends only the conflicting items back to review.
 
-Status: **specified, not in the Host**. No Host reads the two layer fields, and no Host has the `rebase` operation. The schemas and the vectors in this directory are the contract for the Host work of #255. The vectors have expected values that a person wrote from this text. No candidate output made them. [`check_rebase.py`](check_rebase.py) applies the rules of this file to the vectors, without a Host. [CONTENT.md](CONTENT.md) specifies the content manifest. Until the Host work merges, a Host refuses a manifest with a layer field, with rule `unknown_field`.
+Status: **implemented in the Go Host, unstable**. The Host reads the two layer fields, and it has the write `rebase` and the read `rebase_replay` ([`rebase.go`](../../lifecycle-core/rebase.go)). The wire protocol does not have the two operations yet. The schemas and the vectors in this directory are the contract. The vectors have expected values that a person wrote from this text. No candidate output made them. [`check_rebase.py`](check_rebase.py) applies the rules of this file to the vectors, without a Host. The Go tests of `src/lifecycle-core` run the same vectors on the rule functions and on a Host. [CONTENT.md](CONTENT.md) specifies the content manifest.
 
 ## Terms
 
@@ -38,7 +38,7 @@ Decision 8 keeps the verdict rule of [CONTENT.md](CONTENT.md#candidate-reference
 
 ## Layer fields
 
-The two fields are optional fields of the content manifest of version 1. They come into version 1 by the rule of [CONTENT.md](CONTENT.md#versions) for an unstable version. [`schema/layer.schema.json`](schema/layer.schema.json) gives their shape.
+The two fields are optional fields of the content manifest of version 1. They come into version 1 by the rule of [CONTENT.md](CONTENT.md#versions) for an unstable version. [`schema/manifest.schema.json`](schema/manifest.schema.json) gives their shape.
 
 | Field | Type | Rule |
 |---|---|---|
@@ -61,7 +61,7 @@ A reader applies these rules after rule 16 of [CONTENT.md](CONTENT.md#rules). Th
 
 Rule 19 also refuses an `item_id` that occurs two times in one `depends_on`.
 
-For a layer candidate, `propose` applies one more check after the `stale_base` check. The upstream subject must be a subject that the Host serves, in the scope of the Host. Else `propose` refuses with `out_of_scope`. The `upstream.ref` must be the candidate `ref` of the current head of the upstream subject. Else `propose` refuses with `stale_upstream`. An upstream subject with no proposal also gives `stale_upstream`. The snapshot of a layer candidate has the field `upstream`, with the `upstream` object of the manifest.
+For a layer candidate, `propose` applies one more check after the `stale_base` check. The upstream subject must be a subject that the Host serves, in the scope of the Host. Else `propose` refuses with `out_of_scope`. The `upstream.ref` must be the candidate `ref` of the current head of the upstream subject. Else `propose` refuses with `stale_upstream`. An upstream subject with no proposal also gives `stale_upstream`. The snapshot of a layer candidate has the field `upstream`, with the `upstream` object of the manifest. It also has the field `upstream_snapshot`, with the reference of the upstream head snapshot that the Host read.
 
 The Host does not check that an `item_id` of `depends_on` is in the upstream manifest. The check input `removed` shows such an item.
 
@@ -73,8 +73,8 @@ If all of the request checks pass, the Host does these steps in one write:
 
 1. It makes the rebased manifest text and its candidate `ref`.
 2. It applies the check rules to each item of the manifest, in the order of the items.
-3. It writes a snapshot of the new candidate. The snapshot has the interval, the `source_ref`, the `stale_mode`, the `evidence` and the `evidence_reference` of the earlier snapshot, the `reason` of the request, and the field `rebased_from` with the earlier `snapshot_ref`. The new snapshot becomes the head of the layer.
-4. It writes a record of the store kind `rebase` with the rebase record of this file.
+3. It writes a record of the store kind `rebase` with the rebase record of this file.
+4. It writes a snapshot of the new candidate. The snapshot has the interval, the `source_ref`, the `stale_mode`, the `evidence`, the `evidence_reference` and the `applicability` of the earlier snapshot, and the `reason` of the request. It has `rebased_from` with the earlier `snapshot_ref` and `rebase_ref` with the reference of the record. It has `upstream` with the new `ref` and `upstream_snapshot` with the new upstream head snapshot. The new snapshot becomes the head of the layer.
 
 The result is `{"rebase_ref", "snapshot_ref", "candidate", "head", "clean", "conflicts"}`. `clean` and `conflicts` are lists of `item_id` values, in the order of the items.
 
@@ -82,7 +82,7 @@ After the write, the head of the layer is the new snapshot. Thus each verdict on
 
 ## Request checks
 
-The snapshot and the upstream subject must be in the scope of the Host. Else the result is `out_of_scope`. Then the Host applies these checks in this order. The first check that fails gives the result. Each failure is a refusal, and the Host writes no record.
+The snapshot must be in the scope of the Host. Else the result is `out_of_scope`. The `upstream` of the request must be a candidate `ref`, and the `reason` must not be empty. Else the result is `invalid_request`. Then the Host applies these checks in this order. The first check that fails gives the result. Each failure is a refusal, and the Host writes no record.
 
 | Step | Check | Result |
 |---|---|---|
@@ -94,7 +94,11 @@ The snapshot and the upstream subject must be in the scope of the Host. Else the
 | 6 | The `upstream` of the request is the candidate `ref` of the current head of the upstream subject. | `stale_upstream` |
 | 7 | The `upstream` of the request is not the `upstream.ref` of the manifest. | `already_current` |
 
-Checks 3 to 5 together are the `approved` result of the `approval` read ([VERDICT.md](../verdict/VERDICT.md), [KINDS.md](../verdict/KINDS.md)). Check 6 refuses a request for a head that moved again before the write. The caller reads the new head and sends a new request.
+After check 2, the upstream subject of the layer must be a subject that the Host serves. Else the result is `out_of_scope`.
+
+After check 7, the rebased manifest text must pass the rules of [CONTENT.md](CONTENT.md#rules). Its `base` is longer than the empty `base` of a first proposal, so a text near the size limit can fail rule `too_large`. Then the result is `invalid_content` with the rule, and the Host writes no record.
+
+Checks 3 to 5 together are the `approved` result of the `approval` read ([VERDICT.md](../verdict/VERDICT.md), [KINDS.md](../verdict/KINDS.md)). If the read gives `approved`, the three checks pass. Else the state `rejected` fails check 3, the state `stale` fails check 4, and each other state fails check 5. Check 6 refuses a request for a head that moved again before the write. The caller reads the new head and sends a new request.
 
 ## Rebased manifest
 
@@ -112,6 +116,8 @@ The Host context gives `conflict_checks`, a list of `{"head", "function"}` entri
 The verdict requirement of the head of a check function is `human`, as for a policy function ([POLICY.md](../policy/POLICY.md#verdict-requirement)). A check cannot be approved by a policy.
 
 The Host reads these values of the activation of the check function that selects the date of the write. The definition `check` of [`schema/rebase.schema.json`](schema/rebase.schema.json) gives the fields. They are the fields of a policy ([POLICY.md](../policy/POLICY.md#policy)) without `audit_rate_ppm`: `function`, `activation_ref`, `snapshot_ref`, `bundle_ref`, `engine_build`, `suspended` and `inputs`.
+
+The Host calls the check with the identity checks of an invocation. The build of the engine must be `check.engine_build`. The lifecycle build must be the build of the qualification report of the check. The answer of the engine must name `check.bundle_ref` and the build of the engine. A failure of one of these checks is the error of the call, for example `implementation_unavailable` or `artifact_mismatch`. A call writes no receipt. The rebase record has the identity of the check, the input digest and the result of each call.
 
 ## Check inputs
 
@@ -169,7 +175,9 @@ Rules 1 to 5 come before the call and give the same result for each item of one 
 | `items[].output` | string or null | The value of the call. `null` if no call occurred or the call gave an error. |
 | `items[].error` | string or null | The error code of the engine. `null` if the call gave a value or no call occurred. |
 
-A field that is not in this table is not permitted. The Host stores the canonical input bytes of each call at its `inputs_ref`. The store record also has `function`, `scope`, `from` and `until` of the layer, the new `snapshot_ref`, the principal of the request and the time of the write.
+A field that is not in this table is not permitted. The Host stores the canonical input bytes of each call at its `inputs_ref`.
+
+The store record of the kind `rebase` has the rebase record in its field `rebase`. It also has `function`, `scope`, `from` and `until` of the layer, the two upstream snapshots in `from_upstream_snapshot` and `upstream_snapshot`, the principal of the request in `requester` and the time of the write in `rebased_at`. The snapshot of the rebased candidate names the store record in `rebase_ref`.
 
 ## Review of a rebased candidate
 
@@ -179,18 +187,22 @@ A `decide` on the rebased candidate is a verdict on the candidate, as [APPROVAL.
 
 ## Replay
 
-`rebase_replay` is a read of the role `reviewer`. The body is `{"rebase_ref", "cursor"}`. It builds the rebased text and the inputs again from the stored manifests, and it calls the stored check again. It writes nothing. A record without a `check` has no call, and its result is `same`. For a record with a `check`, the replay applies these checks in this order:
+`rebase_replay` is a read of the role `reviewer`. The body is `{"rebase_ref", "cursor"}`. It builds the rebased text and the inputs again from the stored manifests, and it calls the stored check again. It writes nothing. The result is `{"cursor", "rebase_ref", "replay"}`, with `items` for `differs` and `code` for `refused`.
+
+First the replay makes the rebased text again. If its candidate `ref` is not the `candidate` of the record, the result is `differs` with an empty `items` list and the field `candidate` with the new reference. Then a record without a `check` has no call, and its result is `same`. For a record with a `check`, the replay applies these checks in this order:
 
 | Step | Check | Result |
 |---|---|---|
-| 1 | The store has the check snapshot, and its `bundle_ref` is `check.bundle_ref`. | `artifact_unavailable` |
+| 1 | The store has the snapshot with the reference `check.snapshot_ref`, and its `bundle_ref` is `check.bundle_ref`. | `artifact_unavailable` |
 | 2 | The build of the engine is `check.engine_build`. | `implementation_unavailable` |
 
-Then the replay calls the check for each item. Rules 6 and 7 give the result of each item. The result of the replay is `same` if the `result`, the `reason`, the `output` and the `error` of each item are equal to the stored ones. Else it is `differs`, with the `item_id` of each item that differs. A replay does not change the stored record.
+Then the replay calls the check for each item. Rules 6 and 7 give the result of each item. The result of the replay is `same` if the `result`, the `reason`, the `output` and the `error` of each item are equal to the stored ones. Else it is `differs`, with the `item_id` of each item that differs. An item also differs if the input digest that the replay builds is not the stored `inputs_ref`. A replay does not change the stored record.
 
 ## Protocol version
 
-The wire protocol versions 1.0 to 1.3 do not have `rebase`, `rebase_replay` or the `rebase` field of the `proposal` result. The Host work of #255 adds a minor version of the protocol that has them, by the rule of [STABILITY.md](../../../docs/STABILITY.md#compatibility-promise-for-1x-releases) for a new minor version. Thus the sidecar and the HTTP binding get the operation with that version. A version that does not describe the `rebase` field does not give it.
+The wire protocol versions 1.0 to 1.3 do not have `rebase`, `rebase_replay` or the `rebase` field of the `proposal` result. The two operations are operations of the Go Host and of the JSONL Host, as `policy_decide` is. A version that does not describe the `rebase` field does not give it: the adapter of the wire protocol removes the field from a `proposal` result. A later minor version of the protocol adds the two operations and the field, by the rule of [STABILITY.md](../../../docs/STABILITY.md#compatibility-promise-for-1x-releases) for a new minor version. Then the sidecar and the HTTP binding get them.
+
+A layer manifest is text in the `candidate` field of `propose`. Thus protocol 1.3 carries the `propose` of a layer candidate, and the `proposal` read gives its snapshot with the layer fields.
 
 The major version of the record is the number after the slash in `format`. Version 1 is unstable. After it is stable, a new field, a new reason or a new check input needs a new major version.
 
@@ -201,7 +213,7 @@ The major version of the record is the number after the slash in `format`. Versi
 - Each item of `layer_cases` has a `manifest` text and the `expect` of the rules of CONTENT.md and of the layer rules.
 - Each item of `admissions` has a `manifest` name, the manifest name of the upstream head or `null`, and `expect`: `ok` or `{"error": "stale_upstream"}`.
 - Each item of `cases` is one `rebase` request. It can replace a member of `defaults`: `date`, `layer`, `from_snapshot_ref`, `decisions`, `approval`, `configured` and `check`. `layer` is the manifest name of the earlier candidate, or `null` for a CEL snapshot. `approval` is `approved`, `rejected`, `stale` or `lacking`. `head` is the manifest name of the current upstream head, and `upstream` is the manifest name that the request names. `configured` is `false` if `conflict_checks` has no entry for the head. `check` is `null` if no activation selects the date. A case has `calls`, by `item_id`, only if the rules reach the call. Each call is `{"output": <string>}` or `{"error": <code>}`. `expect` is `{"error": <code>}`, or the manifest name of the rebased text with `clean`, `conflicts` and the rebase `record`.
-- Each item of `replays` has `of`, the name of the case with the stored record, `store_check` (`{"snapshot_ref", "bundle_ref"}` or `null`), `build`, the `calls` of the replay and `expect`.
+- Each item of `replays` has `of`, the name of the case with the stored record, `store_check`, `build`, the `calls` of the replay and `expect`. `store_check` is the snapshot that the store gives for the check of the record, as `{"snapshot_ref", "bundle_ref"}`, or `null`.
 
 The four cases that #255 names are `all-clean`, `one-conflict`, `check-fails` and `head-moved-again`.
 
@@ -216,9 +228,12 @@ The four cases that #255 names are `all-clean`, `one-conflict`, `check-fails` an
 
 Agreement of the checker and the vectors shows that the two agree with each other. It does not show that a Host agrees.
 
+The Go tests in [`rebase_test.go`](../../lifecycle-core/rebase_test.go) run the vectors on the Host code. `TestRebaseLayerVectors` and `TestRebaseVectors` run the rule functions with the invented references of the vectors. `TestHostRebaseAdmissions` and `TestHostRebaseVectors` run each admission, each case and each replay that needs no changed store on a Host. There the references of the snapshots, the decisions and the check are those of the store of the test. `TestRebaseLifecycleOnCEL` runs the case `one-conflict` with the check expression on the CEL engine.
+
 ## Limits
 
-- No Host implements this file. The Host work of #255 adds the layer fields to the manifest schema and to CONTENT.md, and it runs these vectors on the Host.
+- The wire protocol does not have the two operations. Thus the sidecar cannot do a rebase.
+- No Host test has a store without the check snapshot. The rule function has those replay cases.
 - The upstream head is the last proposal of the upstream subject, as the `base` rule of CONTENT.md uses the last proposal. The Host does not check that the upstream candidate has an approval or an activation.
 - The upstream subject must be in the scope of the Host. A layer on a head of a different scope is not possible.
 - The Host does not refuse the `decide` or the `activate` of a layer candidate whose upstream head moved after the `propose`. The application starts the rebase.
