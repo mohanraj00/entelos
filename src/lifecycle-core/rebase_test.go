@@ -720,3 +720,41 @@ func TestRebaseRefusesATextOverTheLimit(t *testing.T) {
 		t.Fatal("a refusal changed the root")
 	}
 }
+
+// brokenEngine is an engine that is not available.
+type brokenEngine struct{}
+
+func (brokenEngine) Build() (string, error) {
+	return "", NewFault("implementation_unavailable", "no engine", "runtime")
+}
+
+func (brokenEngine) Execute(map[string][]byte, string, []byte, any) (any, error) {
+	return nil, NewFault("implementation_unavailable", "no engine", "runtime")
+}
+
+// A record without a check has no call. Its replay gives the result without
+// an engine. A record with a check needs the engine.
+func TestRebaseReplayWithoutACheckNeedsNoEngine(t *testing.T) {
+	doc := rebaseVectors(t)
+	for name, want := range map[string]string{"no-check": "", "one-conflict": "implementation_unavailable"} {
+		var c Object
+		for _, raw := range doc["cases"].(Array) {
+			if raw.(Object)["name"] == name {
+				c = merge(copyObject(doc["defaults"].(Object)), raw.(Object))
+			}
+		}
+		r := newRebaseRun(t, doc, c)
+		out := r.w.must("author", "author", "rebase", Object{"snapshot_ref": r.from, "upstream": manifestRef(doc, c["upstream"]), "reason": "the menu changed"})
+		r.w.engine = brokenEngine{}
+		got, err := r.w.host("reviewer", "reviewer", r.w.runner).Handle(Object{"op": "rebase_replay", "rebase_ref": out["rebase_ref"]})
+		if want != "" {
+			if err == nil || faultCode(t, err) != want {
+				t.Errorf("%s: %v, want %s", name, err, want)
+			}
+			continue
+		}
+		if err != nil || got.(Object)["replay"] != "same" {
+			t.Errorf("%s: replay %s, %v", name, Encode(got), err)
+		}
+	}
+}
