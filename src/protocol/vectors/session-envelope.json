@@ -100,7 +100,7 @@
   {
    "name": "higher-minor",
    "request": {
-    "protocol": "1.4",
+    "protocol": "1.5",
     "request_id": "r-11",
     "operation": "inspect",
     "body": {}

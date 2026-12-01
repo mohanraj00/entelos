@@ -313,10 +313,10 @@
    }
   },
   {
-   "name": "minor-4",
+   "name": "minor-5",
    "principal": "reviewer-a",
    "request": {
-    "protocol": "1.4",
+    "protocol": "1.5",
     "request_id": "e-10",
     "operation": "proposals",
     "body": {}

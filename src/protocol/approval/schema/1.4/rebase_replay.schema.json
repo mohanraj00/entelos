@@ -1,0 +1,80 @@
+{
+ "$defs": {
+  "request_body": {
+   "additionalProperties": false,
+   "properties": {
+    "cursor": {
+     "type": "string"
+    },
+    "rebase_ref": {
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "type": "string"
+    }
+   },
+   "required": [
+    "rebase_ref"
+   ],
+   "type": "object"
+  },
+  "result": {
+   "additionalProperties": false,
+   "properties": {
+    "candidate": {
+     "additionalProperties": false,
+     "properties": {
+      "kind": {
+       "const": "content"
+      },
+      "ref": {
+       "pattern": "^sha256:[0-9a-f]{64}$",
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "ref"
+     ],
+     "type": "object"
+    },
+    "code": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "cursor": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "items": {
+     "items": {
+      "pattern": "^[A-Za-z0-9._-]{1,128}$",
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "rebase_ref": {
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "type": "string"
+    },
+    "replay": {
+     "enum": [
+      "same",
+      "differs",
+      "refused"
+     ]
+    }
+   },
+   "required": [
+    "cursor",
+    "rebase_ref",
+    "replay"
+   ],
+   "type": "object"
+  }
+ },
+ "$id": "https://github.com/mohanraj00/entelos/blob/main/src/protocol/approval/schema/1.4/rebase_replay.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "description": "Protocol 1.4 rebase_replay of REBASE.md. It runs a stored rebase record again and compares the result.",
+ "title": "rebase_replay",
+ "x-entelos-access": "read",
+ "x-entelos-protocol": "1.4"
+}

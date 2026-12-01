@@ -67,6 +67,9 @@ func requestID(request lifecycle.Object) string {
 
 // maxMinor is the highest minor version with loaded schemas.
 func (a *Adapter) maxMinor() int {
+	if len(a.Schemas.approval14) == len(protocol14) {
+		return 4
+	}
 	if len(a.Schemas.approval13) == len(protocol13) {
 		return 3
 	}
@@ -169,9 +172,9 @@ func (a *Adapter) message(p *Principal, request lifecycle.Object) lifecycle.Obje
 	if op == "proposal" && y < 3 && contentSnapshot(result) {
 		return unsupportedSubject(id)
 	}
-	// REBASE.md: no protocol version describes the rebase field of the
-	// proposal result yet, so no version gives it.
-	if out, ok := result.(lifecycle.Object); ok && op == "proposal" {
+	// REBASE.md: the schemas before 1.4 do not describe the rebase field of
+	// the proposal result, so a version before 1.4 does not give it.
+	if out, ok := result.(lifecycle.Object); ok && op == "proposal" && y < 4 {
 		if _, rebased := out["rebase"]; rebased {
 			copied := lifecycle.Object{}
 			for k, v := range out {

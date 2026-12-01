@@ -26,6 +26,17 @@ func (h stubHost) Handle(any) (any, error) {
 	return h.result, h.err
 }
 
+// countHost counts the requests that get to the Host.
+type countHost struct {
+	result any
+	calls  int
+}
+
+func (h *countHost) Handle(any) (any, error) {
+	h.calls++
+	return h.result, nil
+}
+
 var inspect = []byte(`{"body":{},"operation":"inspect","protocol":"1.0","request_id":"stub"}`)
 
 // serveOne sends one frame through Serve and gives each response frame.
@@ -107,27 +118,48 @@ func TestLegacyProposalEvidenceProjection(t *testing.T) {
 	}
 }
 
-// REBASE.md: no protocol version describes the rebase field of the proposal
-// result, so the adapter gives no version the field.
-func TestProposalRebaseFieldIsNotOnTheWire(t *testing.T) {
+// PROTOCOL.md, version 1.4: the schemas before 1.4 do not describe the rebase
+// field of the proposal result, so only 1.4 gives the field. Versions before
+// 1.4 refuse the two operations of REBASE.md before the Host gets them.
+func TestProposalRebaseFieldNeedsProtocol14(t *testing.T) {
 	candidate := lifecycle.Object{"kind": "content", "ref": "sha256:" + strings.Repeat("b", 64)}
 	snapshot := lifecycle.Object{"format": lifecycle.RecordFormat, "producer": "author-a", "candidate": candidate}
 	result := lifecycle.Object{"snapshot": snapshot, "rebase": lifecycle.Object{"clean": lifecycle.Array{}, "conflicts": lifecycle.Array{}}}
 	before := lifecycle.Encode(result)
-	a := NewAdapter(stubHost{result: result}, loadTestSchemas(t))
-	got := a.Message(lifecycle.Object{"protocol": "1.3", "request_id": "r", "operation": "proposal",
-		"body": lifecycle.Object{"snapshot_ref": "sha256:" + strings.Repeat("a", 64)}})
-	if want := lifecycle.Encode(lifecycle.Object{"snapshot": snapshot}); got["status"] != "ok" || !bytes.Equal(lifecycle.Encode(got["result"]), want) {
-		t.Errorf("1.3: %s, want the result %s", lifecycle.Encode(got), want)
+	host := &countHost{result: result}
+	a := NewAdapter(host, loadTestSchemas(t))
+	for _, version := range []string{"1.3", "1.4"} {
+		got := a.Message(lifecycle.Object{"protocol": version, "request_id": "r", "operation": "proposal",
+			"body": lifecycle.Object{"snapshot_ref": "sha256:" + strings.Repeat("a", 64)}})
+		want := before
+		if version == "1.3" {
+			want = lifecycle.Encode(lifecycle.Object{"snapshot": snapshot})
+		}
+		if got["status"] != "ok" || !bytes.Equal(lifecycle.Encode(got["result"]), want) {
+			t.Errorf("%s: %s, want the result %s", version, lifecycle.Encode(got), want)
+		}
+		if !bytes.Equal(lifecycle.Encode(result), before) {
+			t.Fatal("the response projection changed the Host result")
+		}
 	}
-	if !bytes.Equal(lifecycle.Encode(result), before) {
-		t.Fatal("the response projection changed the Host result")
+	// A version before 1.4 does not have the operations of REBASE.md.
+	digest := "sha256:" + strings.Repeat("a", 64)
+	bodies := map[string]lifecycle.Object{
+		"rebase":        {"snapshot_ref": digest, "upstream": digest, "reason": "r", "expected_revision": "", "request_key": "k"},
+		"rebase_replay": {"rebase_ref": digest},
 	}
-	// The operations of REBASE.md are not operations of the wire protocol.
-	for _, operation := range []string{"rebase", "rebase_replay"} {
-		got := a.Message(lifecycle.Object{"protocol": "1.3", "request_id": "r", "operation": operation, "body": lifecycle.Object{}})
-		if got["status"] != "invalid_request" {
-			t.Errorf("%s: %s", operation, lifecycle.Encode(got))
+	for operation, body := range bodies {
+		for _, version := range []string{"1.0", "1.1", "1.2", "1.3"} {
+			calls := host.calls
+			got := a.Message(lifecycle.Object{"protocol": version, "request_id": "r", "operation": operation, "body": body})
+			d, _ := got["diagnostic"].(lifecycle.Object)
+			if got["status"] != "invalid_request" || d["stage"] != "protocol" || host.calls != calls {
+				t.Errorf("%s %s: %s, %d Host calls", operation, version, lifecycle.Encode(got), host.calls-calls)
+			}
+		}
+		calls := host.calls
+		if a.Message(lifecycle.Object{"protocol": "1.4", "request_id": "r", "operation": operation, "body": body}); host.calls != calls+1 {
+			t.Errorf("%s 1.4: the Host got %d requests", operation, host.calls-calls)
 		}
 	}
 }

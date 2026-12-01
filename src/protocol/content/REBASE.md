@@ -2,7 +2,7 @@
 
 This file specifies the rebase of a layered content candidate on a new upstream head. Issue [#255](https://github.com/mohanraj00/entelos/issues/255) tracks it. A rebase makes a new candidate on the new head and sends only the conflicting items back to review.
 
-Status: **implemented in the Go Host, unstable**. The Host reads the two layer fields, and it has the write `rebase` and the read `rebase_replay` ([`rebase.go`](../../lifecycle-core/rebase.go)). The wire protocol does not have the two operations yet. The schemas and the vectors in this directory are the contract. The vectors have expected values that a person wrote from this text. No candidate output made them. [`check_rebase.py`](check_rebase.py) applies the rules of this file to the vectors, without a Host. The Go tests of `src/lifecycle-core` run the same vectors on the rule functions and on a Host. [CONTENT.md](CONTENT.md) specifies the content manifest.
+Status: **implemented in the Go Host, unstable**. The Host reads the two layer fields, and it has the write `rebase` and the read `rebase_replay` ([`rebase.go`](../../lifecycle-core/rebase.go)). Wire protocol 1.4 carries the two operations ([PROTOCOL.md](../PROTOCOL.md#version-14)). The schemas and the vectors in this directory are the contract. The vectors have expected values that a person wrote from this text. No candidate output made them. [`check_rebase.py`](check_rebase.py) applies the rules of this file to the vectors, without a Host. The Go tests of `src/lifecycle-core` run the same vectors on the rule functions and on a Host. [CONTENT.md](CONTENT.md) specifies the content manifest.
 
 ## Terms
 
@@ -200,7 +200,11 @@ Then the replay calls the check for each item. Rules 6 and 7 give the result of 
 
 ## Protocol version
 
-The wire protocol versions 1.0 to 1.3 do not have `rebase`, `rebase_replay` or the `rebase` field of the `proposal` result. The two operations are operations of the Go Host and of the JSONL Host, as `policy_decide` is. A version that does not describe the `rebase` field does not give it: the adapter of the wire protocol removes the field from a `proposal` result. A later minor version of the protocol adds the two operations and the field, by the rule of [STABILITY.md](../../../docs/STABILITY.md#compatibility-promise-for-1x-releases) for a new minor version. Then the sidecar and the HTTP binding get them.
+Wire protocol 1.4 has `rebase`, `rebase_replay` and the `rebase` field of the `proposal` result ([PROTOCOL.md](../PROTOCOL.md#version-14)). It came by the rule of [STABILITY.md](../../../docs/STABILITY.md#compatibility-promise-for-1x-releases) for a new minor version. Thus the sidecar and the HTTP binding have the two operations, and they give the same results as the Go Host and the JSONL Host.
+
+The versions 1.0 to 1.3 do not have the two operations or the field. They refuse the two operations with `invalid_request` at the stage `protocol`. A version that does not describe the `rebase` field does not give it: the adapter of the wire protocol removes the field from a `proposal` result of these versions.
+
+The 1.4 schemas are a stable surface. They give the shape of the request bodies and of the results. The rebase record, its reasons and its codes stay unstable, as the status of this file says.
 
 A layer manifest is text in the `candidate` field of `propose`. Thus protocol 1.3 carries the `propose` of a layer candidate, and the `proposal` read gives its snapshot with the layer fields.
 
@@ -228,11 +232,11 @@ The four cases that #255 names are `all-clean`, `one-conflict`, `check-fails` an
 
 Agreement of the checker and the vectors shows that the two agree with each other. It does not show that a Host agrees.
 
-The Go tests in [`rebase_test.go`](../../lifecycle-core/rebase_test.go) run the vectors on the Host code. `TestRebaseLayerVectors` and `TestRebaseVectors` run the rule functions with the invented references of the vectors. `TestHostRebaseAdmissions` and `TestHostRebaseVectors` run each admission, each case and each replay that needs no changed store on a Host. There the references of the snapshots, the decisions and the check are those of the store of the test. `TestRebaseLifecycleOnCEL` runs the case `one-conflict` with the check expression on the CEL engine.
+The Go tests in [`rebase_test.go`](../../lifecycle-core/rebase_test.go) run the vectors on the Host code. `TestRebaseLayerVectors` and `TestRebaseVectors` run the rule functions with the invented references of the vectors. `TestHostRebaseAdmissions` and `TestHostRebaseVectors` run each admission, each case and each replay that needs no changed store on a Host. There the references of the snapshots, the decisions and the check are those of the store of the test. `TestRebaseLifecycleOnCEL` runs the case `one-conflict` with the check expression on the CEL engine. `TestRebaseOnTheWire` in [`protocol/`](../../lifecycle-core/protocol/rebase_wire_test.go) runs a rebase and its replay through the socket and the HTTP binding of protocol 1.4.
 
 ## Limits
 
-- The wire protocol does not have the two operations. Thus the sidecar cannot do a rebase.
+- The sidecar installs only the CEL runner, which does not qualify content. Thus a layer candidate gets no verdict through the sidecar, and its `rebase` gets `verdicts_required`. An application embeds the Host with its own runner.
 - No Host test has a store without the check snapshot. The rule function has those replay cases.
 - The upstream head is the last proposal of the upstream subject, as the `base` rule of CONTENT.md uses the last proposal. The Host does not check that the upstream candidate has an approval or an activation.
 - The upstream subject must be in the scope of the Host. A layer on a head of a different scope is not possible.
