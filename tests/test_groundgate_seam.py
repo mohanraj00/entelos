@@ -32,6 +32,8 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = '1.0.0'
 # The producer rule of the digests. The receipt names it in its "groundgate" member.
 DIGEST_SCHEME = 'groundgate/1.0'
+# The scheme of the seam test before groundgate 1.0.0 (groundgate 0.14.0 to 0.17.0).
+OLDER_DIGEST_SCHEME = 'groundgate/0.12'
 DOCUMENT = 'Order note\nBoxes: 3\nEstimate: up to 4\n'
 SCHEMA = {'fields': {'boxes': {'type': 'integer'}, 'estimate': {'type': 'integer'}}}
 CANDIDATES = [
@@ -224,7 +226,12 @@ class GroundgateSeam(unittest.TestCase):
                     self.assertEqual([a['entry_digest'] for a in f['review']['answers']], [entry])
 
     def cases(self):
-        """The mapped document, and two changed copies that a rule refuses."""
+        """The mapped document, the same document with the scheme of an older release, and two
+        changed copies that a rule refuses."""
+        # A document of groundgate 0.16.0 names the scheme groundgate/0.12. The checker and the
+        # Host check only the form of the name, so the same document stays valid.
+        older = copy.deepcopy(self.evidence)
+        older['producer']['digest_scheme'] = OLDER_DIGEST_SCHEME
         unreviewed = copy.deepcopy(self.evidence)
         for f in unreviewed['facts']:
             f.pop('review', None)
@@ -234,6 +241,7 @@ class GroundgateSeam(unittest.TestCase):
                 f['review']['status'] = 'corrected'
         return [
             ('mapped', self.evidence, {'valid': True, 'inputs': EXPECTED_INPUTS}),
+            ('older-digest-scheme', older, {'valid': True, 'inputs': EXPECTED_INPUTS}),
             ('review-removed', unreviewed, {'valid': False, 'code': 'invalid_evidence', 'rule': 'unreviewed_fact'}),
             ('corrected-without-receipt', corrected,
              {'valid': False, 'code': 'invalid_evidence', 'rule': 'correction_receipt_required'}),
