@@ -31,7 +31,7 @@ Stores from v0.1.0 are not migrated. The v0.1.0 snapshot declared the records un
 
 ## Operating limits
 
-The implementation is for modest local histories and trusted host adapters. Each receipt commits through the same root. Successful-request recovery searches first-parent history. Neither operation is a high-volume service design. Backups, retention, filesystem durability, sensitive-data access and cleanup of unreachable objects are operator responsibilities.
+The implementation is for modest local histories and trusted host adapters. Each receipt commits through the same root. Backups, retention, filesystem durability, sensitive-data access and cleanup of unreachable objects are operator responsibilities.
 
 ### Git store volume
 
@@ -55,7 +55,45 @@ Above 1000 receipts, writes and reads still give correct results, but the store 
 
 1. Start a new store for a new history, and keep the old store for replay.
 2. Make retries only for recent requests, or accept a longer retry time.
-3. For a larger history, use an adapter for a different store. A second store adapter is follow-up work ([#246](https://github.com/mohanraj00/entelos/issues/246)).
+3. For a larger history, see the [experimental SQLite store](#experimental-sqlite-store).
+
+### Experimental SQLite store
+
+Go callers can build with `-tags entelos_sqlite` and use `OpenSQLiteStore(path)` in a private directory on a local filesystem. Finish using the store and its views before calling `Close`. The CLI uses the Git adapter.
+
+The SQLite store keeps each envelope by content reference, writes changed state paths by revision and indexes successful request keys. It commits all three in one transaction. It uses WAL, `synchronous=FULL`, a 1 second SQLite busy wait and an automatic checkpoint at 1000 WAL pages. Use a SQLite-aware backup and keep the paired database and WAL together. A long read transaction can delay checkpoints. A Go view captures the revision and releases the read transaction when it returns.
+
+For trusted callers that set the expected revision, the volume harness uses a bounded queue. It reads the head when a request leaves the queue and gives the Host an explicit expected revision. Other writers can still move the head. A publisher may finish before a local commit fails, so its external write must tolerate a retry of the same bytes.
+
+The measured operating range for this experimental workload is up to 20,000 receipts with one writer. The limits were 1 GB on disk, 1 second for write p95 and 300 seconds for the first-request retry. The harness uses the same Host workload and fixture runner as the Git volume test. Sizes include the database, WAL and shared-memory file. Each percentile covers the writes since the previous checkpoint. Every retry returned the original result and cursor.
+
+`TestSQLiteStoreVolume` ran on an Apple M4 with 10 cores, 24 GiB of RAM and an APFS Apple SSD AP0512Z. The OS was macOS 27.0.1 (26A434), arm64. The base revision was `6f66e0034df9bd7680e0a881d92953747982133f` with the #246 adapter before its commit. The core implementation was `sha256:4e96245952a11f1aadd19d203cf63f5fca9998f0d86755a6c84e10a510c582a8`. The build used Go 1.27.2, `modernc.org/sqlite v1.63.0` and `entelos_sqlite`. The run used `GOMAXPROCS=2` and `GOGC=500`. Other work ran on the machine. The 1-, 5- and 15-minute load averages were 20.46, 49.61, 41.18 at the start and 7.86, 9.65, 21.98 at the end.
+
+| Receipts | Store size (MB) | Write p50 (ms) | Write p95 (ms) | `inspect` (ms) | `decision_events` (ms) | First retry (ms) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 4.87 | 1.091 | 2.540 | 5.098 | 0.385 | 0.233 |
+| 500 | 8.77 | 2.827 | 8.839 | 61.560 | 2.670 | 0.150 |
+| 1,000 | 13.83 | 6.735 | 15.224 | 71.884 | 5.783 | 0.148 |
+| 2,000 | 24.04 | 18.207 | 105.621 | 380.611 | 32.732 | 0.159 |
+| 4,600 | 49.95 | 78.289 | 393.149 | 373.962 | 35.253 | 0.480 |
+| 5,000 | 53.68 | 56.579 | 89.811 | 390.224 | 26.405 | 0.358 |
+| 10,000 | 103.88 | 83.696 | 234.028 | 1913.861 | 175.393 | 0.590 |
+| 20,000 | 203.71 | 110.378 | 221.772 | 2386.383 | 85.144 | 2.219 |
+
+The receipt phase ended at the 20,000-receipt test target. The adapter still copies the decoded view in memory for each new request. A historical read rebuilds state for its revision.
+
+To repeat, set `ENTELOS_SQLITE_VOLUME` to a fresh directory outside the source tree and run `go test -tags entelos_sqlite -run '^TestSQLiteStoreVolume$' -v -timeout 0 .` from `src/lifecycle-core`. The test saves completed checkpoints and per-write timings.
+
+The offered-rate and concurrency tests used a separate 2,000-receipt run of the same build. The larger run stopped after saving its final receipt checkpoint. The 1-minute load average for the comparison was 29.80 at the start and 126.43 at the end. At offered rates of 5, 10, 20, 50, 100 writes per second, one direct writer completed 5.1, 9.9, 11.6, 9.2, 9.3 writes per second, respectively. Each phase ran on a growing store under changing load. Latency includes retries and queue wait.
+
+| Writers | Mode | Successes | Stale faults | Lock timeouts | Writes per second | Write p50 (ms) | Write p95 (ms) |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | Direct | 100 | 0 | 0 | 16.88 | 38.87 | 152.13 |
+| 1 | Queue | 100 | 0 | 0 | 23.91 | 34.24 | 82.68 |
+| 2 | Direct | 200 | 153 | 0 | 15.54 | 56.75 | 538.35 |
+| 2 | Queue | 200 | 0 | 0 | 7.28 | 184.07 | 815.25 |
+| 4 | Direct | 400 | 818 | 0 | 2.60 | 507.87 | 6417.05 |
+| 4 | Queue | 400 | 0 | 0 | 9.68 | 327.92 | 927.04 |
 
 Fault injection checks process-level publication and lost replies. It does not establish power-loss durability, consensus across clones or production DB portability. Worker state is a preparation acknowledgement, not live deployment health. Tasks have manual claims/checkpoints/fences, without lease expiry or a scheduler. Activation expiry compares the invocation date with the activation interval. The Host reads no clock, and there is no clock synchronization policy beyond the local clock of the executor that sets the date. A full numeric allowance model, structured wire types, custom capabilities, a production DB, remote synchronization and automatic learning are outside the maintained example scope.
 

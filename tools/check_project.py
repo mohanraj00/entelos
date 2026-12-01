@@ -5,7 +5,10 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
 import sys
+import tempfile
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--write-checksums',action='store_true');a=p.parse_args()
@@ -69,8 +72,26 @@ pins={m for f in sorted((ROOT/'.github/workflows').glob('*.yml')) for m in re.fi
 if len(pins)!=1 or not re.fullmatch(r'[0-9a-f]{40}',next(iter(pins),'')):errors.append('the gates action must use one full SHA in all workflows: %s'%sorted(pins))
 # The stability pins of docs/STABILITY.md. A planned change updates them with --write.
 sys.path.insert(0,str(ROOT/'tools/stability'))
-from check_stability import errors as stability_errors
-errors+=['stability: '+x for x in stability_errors()]
+import check_stability
+read_go_api=check_stability.go_api
+
+def default_go_api(pins):
+    # apidump reads source without applying build constraints. Give it only
+    # the source covered by the pins. Keep platform-specific API files.
+    with tempfile.TemporaryDirectory(prefix='entelos-api-') as directory:
+        root=Path(directory)
+        for relative in pins['packages'].values():
+            (root/relative).mkdir(parents=True)
+            for path in (ROOT/relative).glob('*.go'):
+                with path.open('rb') as source:
+                    if source.readline().strip()==b'//go:build entelos_sqlite':
+                        continue
+                shutil.copyfile(path,root/relative/path.name)
+        with patch.object(check_stability,'ROOT',root):
+            return read_go_api(pins)
+
+with patch.object(check_stability,'go_api',default_go_api):
+    errors+=['stability: '+x for x in check_stability.errors()]
 checksum=ROOT/'checksums.json'
 if a.write_checksums:
     if errors:raise SystemExit(json.dumps({'passed':False,'errors':errors}))

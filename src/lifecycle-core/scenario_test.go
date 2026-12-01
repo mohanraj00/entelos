@@ -4,7 +4,7 @@ package lifecycle
 // src/cel-lifecycle/fixtures/lifecycle-scenario.json, from the first
 // proposal to the correction, the pinned replay and the restatement.
 //
-// Each step opens a new Git store and a new Host, as a new JSONL process
+// Each step opens the store and a new Host, as a new JSONL process
 // does. The expected statuses are stated in this file. The expected answers
 // come from the "expected" field of the fixture, never from a run.
 //
@@ -30,6 +30,7 @@ type scenarioDriver struct {
 	contexts           map[string]Object
 	trace, checks      Array
 	counter            int
+	openStore          func() (Store, func(), error)
 }
 
 // scenarioFailure stops the scenario at a failed step or check.
@@ -71,6 +72,18 @@ func (d *scenarioDriver) fail(format string, args ...any) {
 
 // cursor gives the current root, or "" before the first write.
 func (d *scenarioDriver) cursor() string {
+	if d.openStore != nil {
+		store, closeStore, err := d.openStore()
+		if err != nil {
+			d.fail("open store: %v", err)
+		}
+		defer closeStore()
+		view, err := store.Read(nil)
+		if err != nil {
+			d.fail("root: %v", err)
+		}
+		return view.Cursor
+	}
 	if _, err := os.Stat(d.repo); err != nil {
 		return ""
 	}
@@ -113,8 +126,16 @@ func (d *scenarioDriver) call(actor, op, name, expected string, values Object) O
 		d.fail("%s: request does not encode: %v", name, err)
 	}
 	var response Object
-	store, err := OpenGitStore(d.repo)
+	open := d.openStore
+	if open == nil {
+		open = func() (Store, func(), error) {
+			store, err := OpenGitStore(d.repo)
+			return store, func() {}, err
+		}
+	}
+	store, closeStore, err := open()
 	if err == nil {
+		defer closeStore()
 		var rt *CELRuntime
 		if rt, err = NewCELRuntime(d.binary, filepath.Join(d.work, "tmp")); err == nil {
 			var host *Host

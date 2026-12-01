@@ -32,7 +32,7 @@ import (
 type volumeRun struct {
 	t       *testing.T
 	path    string
-	store   *GitStore
+	store   Store
 	runner  Runner
 	cursor  any
 	keys    int
@@ -77,6 +77,17 @@ func (r *volumeRun) must(actor, role, op string, fields Object) Object {
 		r.t.Fatalf("%s: %v", op, err)
 	}
 	return out
+}
+
+// prepare qualifies and loads the receipt workload on a fresh store.
+func (r *volumeRun) prepare() {
+	source := r.must("reviewer", "reviewer", "source", with(window, Object{"text": "visible rule", "reason": "first", "supersedes": Array{}}))["source_ref"]
+	plan := r.must("reviewer", "reviewer", "plan", Object{"source_ref": source, "cases": Array{Object{"name": "one"}}, "origin": "independent", "supersedes": Array{}})["plan_ref"]
+	snapshot := r.must("author", "author", "propose", with(window, Object{"base_snapshot": "", "source_ref": source, "bundle": bundle("pass"), "reason": "first"}))["snapshot_ref"]
+	report := r.must("fixture-runner", "runner", "qualify", Object{"snapshot_ref": snapshot, "plan_ref": plan})["report_ref"]
+	decision := r.must("reviewer", "reviewer", "decide", Object{"report_ref": report, "reason": "volume"})["decision_ref"]
+	r.must("reviewer", "reviewer", "activate", Object{"decision_ref": decision, "targets": Array{}})
+	r.must("worker", "worker", "load", Object{"function": "record.visible", "date": "2026-11-15"})
 }
 
 func invokeFields(n int) Object {
@@ -180,14 +191,7 @@ func TestGitStoreVolume(t *testing.T) {
 	}
 	r.cursor = root.Cursor
 
-	// The lifecycle path of runner_test.go, on the Git store.
-	source := r.must("reviewer", "reviewer", "source", with(window, Object{"text": "visible rule", "reason": "first", "supersedes": Array{}}))["source_ref"]
-	plan := r.must("reviewer", "reviewer", "plan", Object{"source_ref": source, "cases": Array{Object{"name": "one"}}, "origin": "independent", "supersedes": Array{}})["plan_ref"]
-	snapshot := r.must("author", "author", "propose", with(window, Object{"base_snapshot": "", "source_ref": source, "bundle": bundle("pass"), "reason": "first"}))["snapshot_ref"]
-	report := r.must("fixture-runner", "runner", "qualify", Object{"snapshot_ref": snapshot, "plan_ref": plan})["report_ref"]
-	decision := r.must("reviewer", "reviewer", "decide", Object{"report_ref": report, "reason": "volume"})["decision_ref"]
-	r.must("reviewer", "reviewer", "activate", Object{"decision_ref": decision, "targets": Array{}})
-	r.must("worker", "worker", "load", Object{"function": "record.visible", "date": "2026-11-15"})
+	r.prepare()
 
 	caller := r.host("caller", "caller", store)
 	reviewer := r.host("reviewer", "reviewer", store)

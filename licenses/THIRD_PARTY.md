@@ -26,6 +26,38 @@ The nookku seam test uses nookku 1.0.0, licence Apache-2.0, from PyPI. [`tests/n
 
 The optional kind seam test of the agent step adapter uses the koodam release v0.7.0, licence Apache-2.0, from its public OCI registry. [`examples/agent-step-koodam/kind/pins.env`](../examples/agent-step-koodam/kind/pins.env) pins the chart, the koodam image, the kind node image and the image of the test agent (curl, licence curl) by digest. The chart installs the koodam controller and its own pinned images of LiteLLM and PostgreSQL in the test cluster. The [Kind seam](../.github/workflows/kind-seam.yml) workflow runs this test. None of these files is in this tree, and this project does not distribute them.
 
+## Experimental SQLite adapter
+
+The lifecycle module selects this dependency graph. The default build does not link the driver. The upstream SQLite notice lists the bundled sources, including the public-domain SQLite 3.54.1 engine and the optional MIT-licensed SQLite Vec extension. The adapter imports the driver only.
+
+| Module | Version | Observed license | Retained text |
+|---|---|---|---|
+| github.com/dustin/go-humanize | v1.1.0 | MIT | [license](dependencies/github.com__dustin__go-humanize__LICENSE.txt) |
+| github.com/google/pprof | v0.0.0-20261016150608-1facf8f91b50 | Apache-2.0 and BSD-2-Clause | [license](dependencies/github.com__google__pprof__LICENSE.txt), [third_party/svgpan/LICENSE](dependencies/github.com__google__pprof__third_party__svgpan__LICENSE.txt) |
+| github.com/google/uuid | v1.6.0 | BSD-3-Clause | [license](dependencies/github.com__google__uuid__LICENSE.txt) |
+| github.com/hashicorp/golang-lru/v2 | v2.0.7 | MPL-2.0 and BSD-3-Clause | [license](dependencies/github.com__hashicorp__golang-lru__v2__LICENSE.txt), [simplelru/LICENSE_list](dependencies/github.com__hashicorp__golang-lru__v2__simplelru__LICENSE_list.txt) |
+| github.com/mattn/go-isatty | v0.0.24 | MIT | [license](dependencies/github.com__mattn__go-isatty__LICENSE.txt) |
+| github.com/ncruces/go-strftime | v1.1.0 | MIT | [license](dependencies/github.com__ncruces__go-strftime__LICENSE.txt) |
+| github.com/remyoudompheng/bigfft | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause | [license](dependencies/github.com__remyoudompheng__bigfft__LICENSE.txt) |
+| golang.org/x/mod | v0.42.0 | BSD-3-Clause | [license](dependencies/golang.org__x__mod__LICENSE.txt) |
+| golang.org/x/sync | v0.24.0 | BSD-3-Clause | [license](dependencies/golang.org__x__sync__LICENSE.txt) |
+| golang.org/x/sys | v0.49.0 | BSD-3-Clause | [license](dependencies/golang.org__x__sys__LICENSE.txt) |
+| golang.org/x/tools | v0.52.0 | BSD-3-Clause | [license](dependencies/golang.org__x__tools__LICENSE.txt) |
+| modernc.org/cc/v4 | v4.30.6-0.20261101114202-1b9d1a076f6b | BSD-3-Clause | [license](dependencies/modernc.org__cc__v4__LICENSE.txt) |
+| modernc.org/ccgo/v4 | v4.38.1 | BSD-3-Clause | [license](dependencies/modernc.org__ccgo__v4__LICENSE.txt) |
+| modernc.org/fileutil | v1.4.0 | BSD-3-Clause | [license](dependencies/modernc.org__fileutil__LICENSE.txt), [storage/LICENSE](dependencies/modernc.org__fileutil__storage__LICENSE.txt), [falloc/LICENSE](dependencies/modernc.org__fileutil__falloc__LICENSE.txt), [hdb/LICENSE](dependencies/modernc.org__fileutil__hdb__LICENSE.txt) |
+| modernc.org/gc/v2 | v2.6.5 | BSD-3-Clause | [license](dependencies/modernc.org__gc__v2__LICENSE.txt) |
+| modernc.org/gc/v3 | v3.2.0 | BSD-3-Clause | [license](dependencies/modernc.org__gc__v3__LICENSE.txt), [GO-LICENSE](dependencies/modernc.org__gc__v3__GO-LICENSE.txt) |
+| modernc.org/goabi0 | v0.2.0 | BSD-3-Clause | [license](dependencies/modernc.org__goabi0__LICENSE.txt) |
+| modernc.org/libc | v1.80.1 | BSD-3-Clause and MIT notices | [license](dependencies/modernc.org__libc__LICENSE.txt), [LICENSE-3RD-PARTY.md](dependencies/modernc.org__libc__LICENSE-3RD-PARTY.txt) |
+| modernc.org/mathutil | v1.7.1 | BSD-3-Clause | [license](dependencies/modernc.org__mathutil__LICENSE.txt), [mersenne/LICENSE](dependencies/modernc.org__mathutil__mersenne__LICENSE.txt) |
+| modernc.org/memory | v1.12.1 | BSD-3-Clause and logo attribution | [license](dependencies/modernc.org__memory__LICENSE.txt), [LICENSE-GO](dependencies/modernc.org__memory__LICENSE-GO.txt), [LICENSE-MMAP-GO](dependencies/modernc.org__memory__LICENSE-MMAP-GO.txt), [LICENSE-LOGO](dependencies/modernc.org__memory__LICENSE-LOGO.txt) |
+| modernc.org/opt | v0.2.0 | BSD-3-Clause | [license](dependencies/modernc.org__opt__LICENSE.txt) |
+| modernc.org/sortutil | v1.2.1 | BSD-3-Clause | [license](dependencies/modernc.org__sortutil__LICENSE.txt) |
+| modernc.org/sqlite | v1.63.0 | BSD-3-Clause | [license](dependencies/modernc.org__sqlite__LICENSE.txt), [LICENSE-SQLITE](dependencies/modernc.org__sqlite__LICENSE-SQLITE.txt), [LICENSE-SQLITE_VEC](dependencies/modernc.org__sqlite__LICENSE-SQLITE_VEC.txt), [LICENSE-3RD-PARTY.md](dependencies/modernc.org__sqlite__LICENSE-3RD-PARTY.txt) |
+| modernc.org/strutil | v1.2.1 | BSD-3-Clause | [license](dependencies/modernc.org__strutil__LICENSE.txt) |
+| modernc.org/token | v1.1.0 | BSD-3-Clause | [license](dependencies/modernc.org__token__LICENSE.txt) |
+
 ## CI tools
 
 The [Claude review](../.github/workflows/claude-review.yml) and [CI](../.github/workflows/ci.yml) workflows each download one tool on the GitHub runner. The tools are not in this tree, and this project does not distribute them.
