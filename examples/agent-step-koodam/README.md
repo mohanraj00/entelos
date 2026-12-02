@@ -52,7 +52,7 @@ The workflow runs every week and on manual dispatch. It runs on pull requests th
 
 ## Limits
 
-- The adapter sends and reads each Agent as `core.koodam.dev/v1beta1`. It needs koodam v0.7.0 or later. On an earlier koodam release, `RunStep` gives the error `ErrOldKoodam` and no result. The seam test pins the koodam release v0.7.0, and it checks that each Agent create used `v1beta1`. See [CONTRACT.md](CONTRACT.md#koodam-release).
+- The adapter sends and reads each Agent as `core.koodam.dev/v1beta1`. It needs koodam v0.7.0 or later. On an earlier koodam release, `RunStep` gives the error `ErrOldKoodam` and no result. The seam test pins the koodam release v0.7.2, and it checks that each Agent create used `v1beta1`. See [CONTRACT.md](CONTRACT.md#koodam-release).
 - The chart installs the images of LiteLLM and PostgreSQL that it pins by digest. `kind/pins.env` does not repeat those pins.
 - The gate is a frozen Go function, and the qualification runner is a fixture that runs no rule. The example does not use the CEL runtime.
 - The Host uses the memory store. The example keeps no store after the test.

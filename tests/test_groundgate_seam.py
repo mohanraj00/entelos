@@ -29,7 +29,7 @@ from groundgate.store import key as store_key
 from groundgate.store.packets import admit_packet, put_reading
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 # The producer rule of the digests. The receipt names it in its "groundgate" member.
 DIGEST_SCHEME = 'groundgate/1.0'
 # The scheme of the seam test before groundgate 1.0.0 (groundgate 0.14.0 to 0.17.0).

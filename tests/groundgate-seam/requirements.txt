@@ -1,6 +1,6 @@
 # The seam test of #104 (tests/test_groundgate_seam.py) installs only this release.
 # verify.py installs it with --require-hashes --only-binary :all: --no-deps.
-# The hashes are the wheel and the sdist of PyPI and of the GitHub release v1.0.0 (tag commit cacf2a9).
-groundgate==1.0.0 \
-    --hash=sha256:cef48abc13cd52feff4bf20eceb2d4e2246af7c7901e81154f4db5d7c01159fa \
-    --hash=sha256:526f9270c379868ced2299b16298acce294ac47071067879bb515c5652a02b57
+# The hashes are the wheel and the sdist of PyPI and of the GitHub release v1.1.0 (tag commit d469200).
+groundgate==1.1.0 \
+    --hash=sha256:ea4f48fd0ae8433721b9ab09debe967416f37062f2848d0f6258d51c21216a20 \
+    --hash=sha256:664208cdf26ec8b161eb1ada4410862135842e888d068daec7aa4964db3a67ca
