@@ -2,6 +2,13 @@
 
 This file lists the changes for each snapshot tag. A tag is a stable snapshot to cite and copy. It is not a package release. Up to v0.3.0, a tag does not promise a stable API or record format. From v0.4.0, [STABILITY.md](docs/STABILITY.md) gives the promise for the surfaces that it names.
 
+## Unreleased
+
+### Reference code
+
+- The optional kind seam test of `examples/agent-step-koodam` uses koodam v0.7.2. The adapter does not change, and it still needs koodam v0.7.0 or later.
+- The groundgate seam test uses groundgate 1.1.0. The evidence import does not change.
+
 ## v1.1.0 (2026-12-01)
 
 This release adds the rebase of a layered content candidate (#255, #261, #264) and the prerequisite candidate of a second head (#256). Wire protocol 1.4 carries both. The koodam adapter of the example uses `core.koodam.dev/v1beta1` (#257). The socket lock check uses the effective user ID (#251). Go callers get an experimental SQLite store adapter behind a build tag (#246). The stable surfaces of v1.0.0 stay, and a store of v1.0.0 needs no migration. The upgrade steps below and [STABILITY.md](docs/STABILITY.md#what-v110-keeps-stable) give the details.
