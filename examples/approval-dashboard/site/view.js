@@ -1,7 +1,7 @@
 // Pure functions that turn API results into mugham fills. They make no DOM node and no API call.
 // The kit shows each value as text, never as markup.
 
-// The version of each catalog contract that the page fills. The kit v1.0.0 gives each catalog contract the
+// The version of each catalog contract that the page fills. The kit v1.1.0 gives each catalog contract the
 // version 1.0.0. A fill agrees with a contract of the same major version and a minor version that is not larger.
 export const CONTRACT_VERSION = '1.0.0';
 

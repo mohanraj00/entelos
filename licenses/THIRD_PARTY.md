@@ -18,7 +18,7 @@ This source-only reference does not vendor dependencies or distribute compiled b
 
 The author CLI is fetched separately from its pinned public repository, which retains its Apache-2.0 license and dependency notices. Its source and binaries are not in this tree.
 
-The optional approval dashboard uses the mugham UI kit, tag `v1.0.0` (commit `3d4f18f2ea0612deeb93479b6d3fbfe3871fbd38`), licence Apache-2.0. The kit has no runtime dependency. `examples/approval-dashboard/run.py` fetches it from its public repository into the work directory and copies its `LICENSE` with it into the served site. Its source is not in this tree.
+The optional approval dashboard uses the mugham UI kit, tag `v1.1.0` (commit `b9a28931e47b7ec420e7a79315f3dd4faa58b1e5`), licence Apache-2.0. The kit has no runtime dependency. `examples/approval-dashboard/run.py` fetches it from its public repository into the work directory and copies its `LICENSE` with it into the served site. Its source is not in this tree.
 
 The groundgate seam test uses groundgate 1.1.0, licence Apache-2.0, from PyPI. [`tests/groundgate-seam/requirements.txt`](../tests/groundgate-seam/requirements.txt) pins the wheel and the sdist by hash. `verify.py` installs the wheel in a virtual environment in the work directory, with no dependencies. The package is not in this tree, and this project does not distribute it.
 
