@@ -135,7 +135,7 @@ The example is invented. An agent answers questions about the due dates of a sam
 
 The seam test `tests/test_nookku_seam.py` gives records of nookku to `TestFindingSeam`, which runs the reader, the import and the example on them. `make verify` runs it as the check `nookku-seam`.
 
-The seam test runs nookku 1.0.0. `tests/nookku-seam/requirements.txt` pins the wheel of PyPI by its SHA-256, and `verify.py` installs it in a virtual environment. The released tool runs the example with a local agent that has fixed replies, and no model runs. It exports three records: one mismatch, one issue row of a person and one mismatch of a gate run. The test also makes nine changed copies of the mismatch record. The copies have an unknown field, a newer minor version, no `subject`, no `script.sha256`, an unknown major version, two seal mismatches, a wrong turn input and a model author. A person wrote the expected rule of each copy, and the reader of the release must agree on each refusal.
+The seam test runs nookku 1.1.0. `tests/nookku-seam/requirements.txt` pins the wheel of PyPI by its SHA-256, and `verify.py` installs it in a virtual environment. The released tool runs the example with a local agent that has fixed replies, and no model runs. It exports three records: one mismatch, one issue row of a person and one mismatch of a gate run. The test also makes nine changed copies of the mismatch record. The copies have an unknown field, a newer minor version, no `subject`, no `script.sha256`, an unknown major version, two seal mismatches, a wrong turn input and a model author. A person wrote the expected rule of each copy, and the reader of the release must agree on each refusal.
 
 ## Limits
 

@@ -227,7 +227,7 @@ try:
  finding.append(run('nookku-install',[finding_python,'-m','pip','install','--disable-pip-version-check','--no-cache-dir','--require-hashes',
                     '--only-binary',':all:','--no-deps','-r',ROOT/'tests/nookku-seam/requirements.txt'],extra=pip_env))
  if finding[-1].returncode==0:finding.append(run('nookku-seam',[finding_python,'-B','-m','unittest','-v','tests/test_nookku_seam.py']))
- check('nookku-seam','Does a finding record that nookku 1.0.0 writes become a candidate case, with no effect before approval, that fails on the old snapshot and passes on the corrected snapshot?',
+ check('nookku-seam','Does a finding record that nookku 1.1.0 writes become a candidate case, with no effect before approval, that fails on the old snapshot and passes on the corrected snapshot?',
        len(finding)==3 and all(x.returncode==0 for x in finding),{'exit_codes':[x.returncode for x in finding],'stderr':finding[-1].stderr[-4000:]})
  demo=run('consumer-reuse',[sys.executable,'-B',ROOT/'examples/ci-trigger/run.py','--work',w/'reuse','--cel-binary',w/'bin/cel-handoff','--author-binary',w/'bin/cel-expr','--record-bundle',w/'record-bundle','--host',w/'bin/lifecycle-core'])
  reuse=json.loads((w/'reuse/results.json').read_text())
