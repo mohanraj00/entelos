@@ -81,7 +81,7 @@ A `completed` result has the run identity, the output, the two digests and the t
 
 ## Koodam release
 
-The adapter needs koodam v0.7.0 or later. Koodam v0.7.0 is the first release that serves the Agent API `v1beta1`. It also serves `v1alpha1`, but that version is deprecated, and the koodam document `docs/compatibility.md` gives the release that removes it. The adapter sends no `v1alpha1` request. The fields of the adapter have the same form in the two versions. The seam test uses koodam v0.7.2. [`kind/pins.env`](kind/pins.env) pins the tag and its commit, the chart by the digest of its OCI manifest, and the koodam image by the digest of its image index.
+The adapter needs koodam v0.7.0 or later. Koodam v0.7.0 is the first release that serves the Agent API `v1beta1`. It also serves `v1alpha1`, but that version is deprecated, and the koodam document `docs/compatibility.md` gives the release that removes it. The adapter sends no `v1alpha1` request. The fields of the adapter have the same form in the two versions. The seam test uses koodam v0.7.3. [`kind/pins.env`](kind/pins.env) pins the tag and its commit, the chart by the digest of its OCI manifest, and the koodam image by the digest of its image index.
 
 In the seam test, koodam does all the work of the run:
 

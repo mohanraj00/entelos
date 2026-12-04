@@ -24,7 +24,7 @@ The groundgate seam test uses groundgate 1.1.0, licence Apache-2.0, from PyPI. [
 
 The nookku seam test uses nookku 1.1.0, licence Apache-2.0, from PyPI. [`tests/nookku-seam/requirements.txt`](../tests/nookku-seam/requirements.txt) pins the wheel by hash. `verify.py` installs the wheel in a virtual environment in the work directory, with no dependencies. The package is not in this tree, and this project does not distribute it.
 
-The optional kind seam test of the agent step adapter uses the koodam release v0.7.2, licence Apache-2.0, from its public OCI registry. [`examples/agent-step-koodam/kind/pins.env`](../examples/agent-step-koodam/kind/pins.env) pins the chart, the koodam image, the kind node image and the image of the test agent (curl, licence curl) by digest. The chart installs the koodam controller and its own pinned images of LiteLLM and PostgreSQL in the test cluster. The [Kind seam](../.github/workflows/kind-seam.yml) workflow runs this test. None of these files is in this tree, and this project does not distribute them.
+The optional kind seam test of the agent step adapter uses the koodam release v0.7.3, licence Apache-2.0, from its public OCI registry. [`examples/agent-step-koodam/kind/pins.env`](../examples/agent-step-koodam/kind/pins.env) pins the chart, the koodam image, the kind node image and the image of the test agent (curl, licence curl) by digest. The chart installs the koodam controller and its own pinned images of LiteLLM and PostgreSQL in the test cluster. The [Kind seam](../.github/workflows/kind-seam.yml) workflow runs this test. None of these files is in this tree, and this project does not distribute them.
 
 ## Experimental SQLite adapter
 
