@@ -35,7 +35,7 @@ from nookku import bridge, finding_record
 from nookku.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 MOSS = 'When is Field Notes on Moss due?'
 GARDEN = 'When is The Night Garden due?'
 # The catalog that the agent reads. The due date of The Night Garden is wrong. The Go test has

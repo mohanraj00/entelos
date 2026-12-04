@@ -1,5 +1,5 @@
 # The seam test of #112 (tests/test_nookku_seam.py) installs only this release.
 # verify.py installs it with --require-hashes --only-binary :all: --no-deps.
-# The hash is the wheel of PyPI for the release v1.0.0 (tag commit 360e23c).
-nookku==1.0.0 \
-    --hash=sha256:69f802a3ee51ce50627458316c0c42ab351cdf0563b0265dcd83282c34e0a94a
+# The hash is the wheel of PyPI for the release v1.1.0 (tag commit 68056d4).
+nookku==1.1.0 \
+    --hash=sha256:9928f3423651d866a4ef9efb110a8f31a54f64594b164b76a2d5c1cec918bdb9
