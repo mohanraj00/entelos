@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
@@ -173,6 +174,8 @@ type rebaseEngine struct {
 	build string
 	calls []Object
 	runs  int
+	// delay is the time of each check call.
+	delay time.Duration
 }
 
 func (e *rebaseEngine) Build() (string, error) { return e.build, nil }
@@ -194,6 +197,7 @@ func (e *rebaseEngine) Execute(files map[string][]byte, command string, inputs [
 			out["status"] = "no_call"
 			return out, nil
 		}
+		time.Sleep(e.delay)
 		call := e.calls[e.runs]
 		e.runs++
 		if code, failed := call["error"]; failed {
@@ -756,5 +760,82 @@ func TestRebaseReplayWithoutACheckNeedsNoEngine(t *testing.T) {
 		if err != nil || got.(Object)["replay"] != "same" {
 			t.Errorf("%s: replay %s, %v", name, Encode(got), err)
 		}
+	}
+}
+
+// A rebase and a rebase_replay stop at the time limit of their check calls
+// with rebase_timeout (#268). The refusal writes nothing. Then the next
+// request, of a different principal, gets its result.
+func TestRebaseTimeLimit(t *testing.T) {
+	doc := rebaseVectors(t)
+	var c Object
+	for _, raw := range doc["cases"].(Array) {
+		if item(raw, "name") == "all-clean" {
+			c = merge(copyObject(doc["defaults"].(Object)), raw.(Object))
+		}
+	}
+	r := newRebaseRun(t, doc, c)
+	calls := r.engine.calls
+	// Each call takes 100 ms, and the limit is 150 ms. The Host refuses
+	// before the third call. A slow test machine can use the time limit
+	// before the second call.
+	const delay, limit = 100 * time.Millisecond, 150 * time.Millisecond
+	limited := func(actor, role string, q Object) (Object, error) {
+		h := r.w.host(actor, role, r.w.runner)
+		h.SetRebaseTimeout(limit)
+		out, err := h.Handle(q)
+		if err != nil {
+			return nil, err
+		}
+		return out.(Object), nil
+	}
+	body := Object{"op": "rebase", "snapshot_ref": r.from, "upstream": manifestRef(doc, c["upstream"]), "reason": "the menu changed"}
+	next := func(when string) {
+		t.Helper()
+		// read stops the test if the Host refuses the request.
+		if proposal := r.read(Object{"op": "proposal", "snapshot_ref": r.from}); at(proposal, "snapshot", "candidate", "ref") != manifestRef(doc, c["layer"]) {
+			t.Errorf("%s: the next request gives %s", when, Encode(proposal))
+		}
+	}
+	refused := func(when string, err error) {
+		t.Helper()
+		if err == nil || faultCode(t, err) != "rebase_timeout" || r.engine.runs < 1 || r.engine.runs >= len(calls) {
+			t.Fatalf("%s: %v after %d calls, want rebase_timeout after 1 or 2 calls", when, err, r.engine.runs)
+		}
+	}
+
+	r.engine.delay = delay
+	before := must(r.w.store.Read(nil)).Cursor
+	q := merge(copyObject(body), Object{"expected_revision": before, "request_key": "limited-rebase"})
+	_, err := limited("author", "author", q)
+	refused("rebase", err)
+	if after := must(r.w.store.Read(nil)).Cursor; after != before {
+		t.Fatal("a rebase over the limit changed the root")
+	}
+	next("after the rebase")
+
+	// The same request without a delay gets its result.
+	r.engine.delay, r.engine.runs = 0, 0
+	q["request_key"] = "rebase"
+	out, err := limited("author", "author", q)
+	if err == nil {
+		out = out["result"].(Object)
+	}
+	if err != nil || !equal(out["clean"], c["expect"].(Object)["clean"]) {
+		t.Fatalf("rebase in the limit: %v %s", err, Encode(out))
+	}
+
+	// The replay calls the check again for each item.
+	r.engine.calls, r.engine.runs, r.engine.delay = calls, 0, delay
+	before = must(r.w.store.Read(nil)).Cursor
+	_, err = limited("reviewer", "reviewer", Object{"op": "rebase_replay", "rebase_ref": out["rebase_ref"]})
+	refused("rebase_replay", err)
+	if after := must(r.w.store.Read(nil)).Cursor; after != before {
+		t.Fatal("a replay changed the root")
+	}
+	next("after the replay")
+	r.engine.runs, r.engine.delay = 0, 0
+	if got, err := limited("reviewer", "reviewer", Object{"op": "rebase_replay", "rebase_ref": out["rebase_ref"]}); err != nil || got["replay"] != "same" {
+		t.Fatalf("replay in the limit: %v %s", err, Encode(got))
 	}
 }
