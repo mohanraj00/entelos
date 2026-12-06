@@ -102,6 +102,11 @@ try:
        scenario.get('status')=='passed' and bool(scenario.get('checks')) and all(x['passed'] for x in scenario['checks']) and len(go_core)==5 and all(x.returncode==0 for x in go_core),
        {'stages':{c['name']:c['exit_code'] for c in commands if c['name'].startswith('go-core-')},
         'scenario':{k:scenario.get(k) for k in ['status','error','steps']}|{'checks':[x['name'] for x in scenario.get('checks',[]) if x.get('passed')]}})
+ # The PostgreSQL adapter is a separate module. Without a database its tests skip. The postgres job of CI runs them.
+ pgstore=[run('go-pgstore-vet',['go','vet','-mod=readonly','./...'],core/'pgstore'),
+          run('go-pgstore-tests',['go','test','-mod=readonly','-count=1','./...'],core/'pgstore')]
+ check('go-pgstore','Does the PostgreSQL adapter module pass vet, and do its tests build and skip without a database?',
+       all(x.returncode==0 for x in pgstore),{c['name']:c['exit_code'] for c in commands if c['name'].startswith('go-pgstore-')})
  # The browser executor (decision 0002) is the same command built for js/wasm. In a browser the module serves the
  # JavaScript bridge; under Node with arguments it serves the command line, so the Host can qualify with the exact module.
  # Qualification is for each build: the WASM build has its own implementation_ref.

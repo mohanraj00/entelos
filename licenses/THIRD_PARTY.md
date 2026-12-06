@@ -74,3 +74,16 @@ The Apache-2.0 licence of this project does not apply to this tool. The owner's 
 Before distributing any binary, enumerate its actual linked dependencies and retain required license/NOTICE/copyright material. That includes any optional tool binary selected for distribution. A source-only reference is not permission to omit upstream notices from a later binary release.
 
 Python standard-library and system Git are prerequisites, not bundled software. The workflow/schema sources are credited in docs/PROVENANCE.md; provider schemas and native Tekton code are not copied.
+
+## PostgreSQL adapter
+
+The separate module `src/lifecycle-core/pgstore` selects this dependency graph. Its `go.sum` pins each module. The lifecycle module and the default build do not import it. The adapter build also links the lifecycle module and the modules of the first table. It does not link the SQLite driver.
+
+| Module | Version | Observed license | Retained text |
+|---|---|---|---|
+| github.com/jackc/pgpassfile | v1.0.0 | MIT | [license](dependencies/github.com__jackc__pgpassfile__LICENSE.txt) |
+| github.com/jackc/pgservicefile | v0.0.0-20240606120523-5a60cdf6a761 | MIT | [license](dependencies/github.com__jackc__pgservicefile__LICENSE.txt) |
+| github.com/jackc/pgx/v5 | v5.13.0 | MIT | [license](dependencies/github.com__jackc__pgx__v5__LICENSE.txt) |
+| github.com/jackc/puddle/v2 | v2.2.3 | MIT | [license](dependencies/github.com__jackc__puddle__v2__LICENSE.txt) |
+| golang.org/x/sync | v0.24.0 | BSD-3-Clause | [license](dependencies/golang.org__x__sync__LICENSE.txt) |
+| golang.org/x/text | v0.41.0 | BSD-3-Clause | [license](dependencies/golang.org__x__text__LICENSE.txt) |
