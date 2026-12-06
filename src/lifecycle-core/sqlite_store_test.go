@@ -154,6 +154,88 @@ func TestSQLiteReopensExactState(t *testing.T) {
 	}
 }
 
+func TestSQLitePublisherHoldsWriteLock(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.db")
+	store := openSQLiteTest(t, path)
+	other := openSQLiteTest(t, path)
+	w, _ := raceWorld(t, store)
+	_, decision := w.decided("pass")
+	before := root(t, store).Cursor
+	slow := &slowPublisher{release: make(chan struct{}, 1), calls: make(chan slowCall, 1), late: make(chan struct{})}
+	defer close(slow.release)
+	w.publisher, w.publishTimeout = slow, 4*time.Second
+	h := w.host("reviewer", "reviewer", w.runner)
+	q := Object{"op": "activate", "expected_revision": before, "request_key": "activation", "decision_ref": decision, "targets": Array{}}
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := h.Handle(q)
+		done <- err
+	}()
+	deadline := time.NewTimer(6 * time.Second)
+	defer deadline.Stop()
+	select {
+	case <-slow.calls:
+	case err := <-done:
+		t.Fatalf("activation returned before publishing: %v", err)
+	case <-deadline.C:
+		t.Fatal("publisher did not start")
+	}
+
+	began := time.Now()
+	_, err := other.Transact(before, "contender", nil, func(*View) (any, error) { return nil, nil })
+	elapsed := time.Since(began)
+	slow.release <- struct{}{}
+	// SQLite can end the busy wait a little before the nominal timeout, so accept half of it.
+	busyWait := time.Duration(sqliteBusyMS/2) * time.Millisecond
+	if fault, ok := err.(*Fault); !ok || fault.Code != "store_error" || fault.Message != sqliteLockWait || elapsed < busyWait {
+		t.Errorf("competing write took %s, want a lock timeout after %s: %v", elapsed, busyWait, err)
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("activation failed after the publisher returned: %v", err)
+		}
+	case <-deadline.C:
+		t.Fatal("activation did not finish")
+	}
+	head := root(t, other)
+	if head.Cursor == before || item(item(head.State, "requests"), "activation") == nil || len(head.State["events"].(Array)) != 1 {
+		t.Fatal("the activation did not commit")
+	}
+}
+
+// A publisher that gives no answer holds the write lock only until the
+// publish timeout. Then the Host stops the write with publish_timeout, the
+// store commits nothing and a second writer gets the lock.
+func TestSQLitePublishTimeoutFreesWriteLock(t *testing.T) {
+	for _, obey := range []bool{true, false} {
+		t.Run(map[bool]string{true: "obeys-the-context", false: "ignores-the-context"}[obey], func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "state.db")
+			store := openSQLiteTest(t, path)
+			other := openSQLiteTest(t, path)
+			w, _ := raceWorld(t, store)
+			_, decision := w.decided("pass")
+			before := root(t, store).Cursor
+			slow := &slowPublisher{obey: obey, release: make(chan struct{}), calls: make(chan slowCall, 1), late: make(chan struct{})}
+			defer close(slow.release)
+			w.publisher, w.publishTimeout = slow, 200*time.Millisecond
+			q := Object{"op": "activate", "expected_revision": before, "request_key": "activation", "decision_ref": decision, "targets": Array{}}
+			_, err := w.host("reviewer", "reviewer", w.runner).Handle(q)
+			if f, ok := err.(*Fault); !ok || f.Code != "publish_timeout" || f.Stage != "publish" {
+				t.Fatalf("got %v, want publish_timeout", err)
+			}
+			<-slow.calls
+			if root(t, other).Cursor != before {
+				t.Fatal("a publish after the time limit changed the store")
+			}
+			if _, err := other.Transact(before, "contender", nil, func(*View) (any, error) { return nil, nil }); err != nil {
+				t.Fatalf("second writer after the publish timeout: %v", err)
+			}
+		})
+	}
+}
+
 func TestSQLitePublisherSuccessBeforeCommitFailure(t *testing.T) {
 	store := openSQLiteTest(t, filepath.Join(t.TempDir(), "state.db"))
 	w, publisher := raceWorld(t, store)
