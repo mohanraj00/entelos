@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -110,6 +111,8 @@ type Host struct {
 
 	goVersion  string
 	gitVersion string
+	// eventList is set on a request-local copy while its event history is fixed.
+	eventList func(*View) []Object
 	// signer signs each decision and event record that the Host writes.
 	// Nil writes no signed record. SetSigner installs it.
 	signer *Signer
@@ -565,7 +568,24 @@ func (h *Host) qualifiedBuild(v *View, selection Object) {
 	}
 }
 
+// withEventList shares one validated event list across the checks on v. It
+// loads the list on first use so the checks keep their order of refusals.
+func (h *Host) withEventList(v *View) *Host {
+	read := sync.OnceValue(func() []Object { return h.events(v) })
+	request := *h
+	request.eventList = func(view *View) []Object {
+		if view == v {
+			return read()
+		}
+		return h.events(view)
+	}
+	return &request
+}
+
 func (h *Host) events(v *View) []Object {
+	if h.eventList != nil {
+		return h.eventList(v)
+	}
 	var values []Object
 	for _, ref := range elements(item(v.State, "events")) {
 		event := get(v, ref, "event")
@@ -662,11 +682,12 @@ func (h *Host) live(v *View, function any, at any) ([]any, map[any]Object) {
 }
 
 func (h *Host) resolve(v *View, function any, at any) Object {
-	order, active := h.live(v, function, at)
+	request := h.withEventList(v)
+	order, active := request.live(v, function, at)
 	if len(active) == 0 {
 		fail("out_of_scope", "no enabled revision for the exact function/scope/date", "resolve")
 	}
-	return h.selection(v, function, at, active[order[0]])
+	return request.selection(v, function, at, active[order[0]])
 }
 
 // Stale modes. The proposal declares the mode of a revision. The snapshot
@@ -759,7 +780,7 @@ func (h *Host) readOperation(op string, q Object) any {
 		delete(state, "decision_stream")
 		return Object{"cursor": v.Cursor, "state": state}
 	case "proposal":
-		return h.proposal(v, q)
+		return h.withEventList(v).proposal(v, q)
 	case "record":
 		record := get(v, item(q, "ref"), text(item(q, "kind")))
 		// lookup, not item: a record without a scope is a refusal, not
@@ -1321,8 +1342,10 @@ func (h *Host) apply(v *View, op string, q Object) any {
 		h.checkRequirement(v, index, decision, snapshot)
 		h.checkVerdictPolicy(v, index, text(report["snapshot_ref"]), snapshot)
 		confirmed := confirmApplicability(q, snapshot)
+		// Prerequisites and appendEvent check the same pre-activation history.
+		request := h.withEventList(v)
 		// PREREQUISITE.md, Activation check.
-		h.checkPrerequisites(v, snapshot)
+		request.checkPrerequisites(v, snapshot)
 		event := merge(pick(snapshot, interval4...), Object{"kind": "enable", "snapshot_ref": report["snapshot_ref"], "report_ref": decision["report_ref"],
 			"decision_ref": q["decision_ref"], "targets": lookup(q, "targets", Array{}), "actor": actor})
 		// The record names the confirmed applicability values. A record
@@ -1340,7 +1363,7 @@ func (h *Host) apply(v *View, op string, q Object) any {
 		if list := lookup(q, "supersedes", Array{}); truthy(list) {
 			event["supersedes"] = list
 		}
-		out := h.appendEvent(v, event, key)
+		out := request.appendEvent(v, event, key)
 		h.putActivation(v, event, text(out["event_ref"]), snapshot, report, decision, key)
 		return out
 	case "suspend":
