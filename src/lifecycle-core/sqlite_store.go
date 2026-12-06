@@ -174,7 +174,9 @@ func (s *SQLiteStore) createSchema() error {
 		return err
 	}
 	var id [16]byte
-	rand.Read(id[:])
+	if _, err := rand.Read(id[:]); err != nil {
+		return sqliteFault(err)
+	}
 	if _, err := tx.Exec("INSERT INTO store (id) VALUES (?)", hex.EncodeToString(id[:])); err != nil {
 		return err
 	}

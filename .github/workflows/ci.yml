@@ -24,7 +24,7 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
       - id: classify
-        uses: mohanraj00/.github/gates@05c2fba15c81b4d3a35ebad71cb5b14dbda050d3 # v2026.11.0, 2026-11-27
+        uses: mohanraj00/.github/gates@dbbd1d360cf70ee161b98875034e74327ae1b093 # v2026.12.0, 2026-12-06
         with:
           check: classify
   # The project check always runs.

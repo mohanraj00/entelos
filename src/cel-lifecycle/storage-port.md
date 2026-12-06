@@ -4,6 +4,8 @@ This record defines follow-on obligations. [storage-port-spec.md](storage-port-s
 
 The Host uses store `read(cursor)`, `transact(expected,key,payload,apply)` and accepted `history(cursor)`. A read view exposes its captured cursor/state and immutable `put`, `get`, `put_raw` and `get_raw` operations. Mutations run through validated Host commands; a candidate must not receive the raw trusted store callback. Git-specific plumbing stays in `gitstore.go`.
 
+High-volume services are outside the scope of the Git and SQLite adapters. The callback API still needs tests for use as a production database abstraction. The choice of database and schema for a production adapter remains open. The SQLite range of up to 20,000 receipts comes from one run under host load.
+
 | Obligation | Local reference | Required DB behavior / conformance |
 |---|---|---|
 | Immutable content | Media/NUL/body content refs, verified Git blobs | Durable exact-byte blob identity, integrity checks and immutable rows/objects; no latest alias during reads |

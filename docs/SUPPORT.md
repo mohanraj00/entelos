@@ -35,6 +35,8 @@ Stores from v0.1.0 are not migrated. The v0.1.0 snapshot declared the records un
 
 The implementation is for modest local histories and trusted host adapters. Each receipt commits through the same root. Backups, retention, filesystem durability, sensitive-data access and cleanup of unreachable objects are operator responsibilities.
 
+High-volume services are outside the scope of the Git and SQLite adapters. The callback API still needs tests for use as a production database abstraction. The choice of database and schema for a production adapter remains open.
+
 ### Git store volume
 
 I use three limits for one Git store: a store size of 1 GB, a write p95 of 1 second and a retry of the first request of 300 seconds. The supported volume is 1000 receipts for each store and one writer at about 1 write per second ([#164](https://github.com/mohanraj00/entelos/issues/164)). The limit comes from one run of `TestGitStoreVolume` in `src/lifecycle-core/volume_test.go` on commit `d7f63f3`. The run was on an Apple M4 with 10 cores, 24 GiB of memory and an APFS SSD, with macOS 27.0.1 and Go 1.27.2. Other work also ran on the machine. The 1-minute load average was 10.75 at the start and 8.74 at the end. `make check` does not run the test. It runs only when `ENTELOS_STORE_VOLUME` names an output directory.
@@ -63,11 +65,13 @@ Above 1000 receipts, writes and reads still give correct results, but the store 
 
 Go callers can build with `-tags entelos_sqlite` and use `OpenSQLiteStore(path)` in a private directory on a local filesystem. Finish using the store and its views before calling `Close`. The CLI uses the Git adapter.
 
-The SQLite store keeps each envelope by content reference, writes changed state paths by revision and indexes successful request keys. It commits all three in one transaction. It uses WAL, `synchronous=FULL`, a 1 second SQLite busy wait and an automatic checkpoint at 1000 WAL pages. Use a SQLite-aware backup and keep the paired database and WAL together. A long read transaction can delay checkpoints. A Go view captures the revision and releases the read transaction when it returns.
+The SQLite store keeps each envelope by content reference, writes changed state paths by revision and indexes successful request keys. It commits all three in one transaction. It uses WAL, `synchronous=FULL` and an automatic checkpoint at 1000 WAL pages. Use a SQLite-aware backup and keep the paired database and WAL together. A long read transaction can delay checkpoints. A Go view captures the revision and releases the read transaction when it returns.
+
+SQLite holds the database-wide write lock while the Host waits for the publisher. The Host limits this wait to 10 seconds by default (`DefaultPublishTimeout`). Use `Host.SetPublishTimeout` to change the limit. If the publisher gives no answer by the deadline, the Host ends the write with `publish_timeout`. If the lock stays held through the 1-second SQLite busy wait, a second writer gets `store_error`.
 
 For trusted callers that set the expected revision, the volume harness uses a bounded queue. It reads the head when a request leaves the queue and gives the Host an explicit expected revision. Other writers can still move the head. A publisher may finish before a local commit fails, so its external write must tolerate a retry of the same bytes.
 
-The measured operating range for this experimental workload is up to 20,000 receipts with one writer. The limits were 1 GB on disk, 1 second for write p95 and 300 seconds for the first-request retry. The harness uses the same Host workload and fixture runner as the Git volume test. Sizes include the database, WAL and shared-memory file. Each percentile covers the writes since the previous checkpoint. Every retry returned the original result and cursor.
+The measured operating range for this experimental workload is up to 20,000 receipts with one writer. This range comes from one run under host load. The limits were 1 GB on disk, 1 second for write p95 and 300 seconds for the first-request retry. The harness uses the same Host workload and fixture runner as the Git volume test. Sizes include the database, WAL and shared-memory file. Each percentile covers the writes since the previous checkpoint. Every retry returned the original result and cursor.
 
 `TestSQLiteStoreVolume` ran on an Apple M4 with 10 cores, 24 GiB of RAM and an APFS Apple SSD AP0512Z. The OS was macOS 27.0.1 (26A434), arm64. The base revision was `6f66e0034df9bd7680e0a881d92953747982133f` with the #246 adapter before its commit. The core implementation was `sha256:4e96245952a11f1aadd19d203cf63f5fca9998f0d86755a6c84e10a510c582a8`. The build used Go 1.27.2, `modernc.org/sqlite v1.63.0` and `entelos_sqlite`. The run used `GOMAXPROCS=2` and `GOGC=500`. Other work ran on the machine. The 1-, 5- and 15-minute load averages were 20.46, 49.61, 41.18 at the start and 7.86, 9.65, 21.98 at the end.
 
