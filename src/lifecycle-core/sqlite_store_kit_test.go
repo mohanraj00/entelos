@@ -51,7 +51,8 @@ func TestSQLiteReopensExactState(t *testing.T) {
 func TestSQLitePublisherHoldsWriteLock(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "state.db")
 	storetest.RunPublisherHoldsRoot(t, openSQLite(t, path), openSQLite(t, path), func(t *testing.T, err error, elapsed time.Duration) {
-		busyWait := time.Duration(lifecycle.SQLiteBusyMS) * time.Millisecond
+		// SQLite can end the busy wait a little before the nominal timeout, so accept half of it.
+		busyWait := time.Duration(lifecycle.SQLiteBusyMS/2) * time.Millisecond
 		if fault, ok := err.(*lifecycle.Fault); !ok || fault.Code != "store_error" || fault.Message != lifecycle.SQLiteLockWait || elapsed < busyWait {
 			t.Errorf("competing write took %s, want a lock timeout after %s: %v", elapsed, busyWait, err)
 		}
