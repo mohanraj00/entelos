@@ -57,3 +57,47 @@ func TestStateChangesApplyGivesTheLaterState(t *testing.T) {
 		t.Fatalf("missing parent: %v", err)
 	}
 }
+
+// A path of an intermediate revision can have its last change below an
+// ancestor that a later revision replaces or removes. The base state never
+// had that path, so its deletion does nothing.
+func TestStateChangesApplyIgnoresDeletionsBelowAChangedAncestor(t *testing.T) {
+	a := statePathSeparator + "a"
+	two, array := "2", "["
+	three := "3"
+	for name, c := range map[string]struct {
+		base    Object
+		changes StateChanges
+		want    Object
+	}{
+		// a: [0], then {"b":1}, then 2.
+		"replaced": {
+			Object{"a": Array{0}},
+			StateChanges{a: &two, a + statePathSeparator + statePathIndex(0): nil, a + statePathSeparator + "b": nil},
+			Object{"a": 2},
+		},
+		// a: [0], then {"b":1}, then no a.
+		"removed": {
+			Object{"a": Array{0}},
+			StateChanges{a: nil, a + statePathSeparator + statePathIndex(0): nil, a + statePathSeparator + "b": nil},
+			Object{},
+		},
+		// a: [0], then {"b":{"c":1}}, then [3].
+		"nested": {
+			Object{"a": Array{0}},
+			StateChanges{a: &array, a + statePathSeparator + statePathIndex(0): &three, a + statePathSeparator + "b": nil,
+				a + statePathSeparator + "b" + statePathSeparator + "c": nil},
+			Object{"a": Array{3}},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := c.changes.Apply(c.base)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(Encode(got), Encode(c.want)) {
+				t.Fatalf("got %s, want %s", Encode(got), Encode(c.want))
+			}
+		})
+	}
+}

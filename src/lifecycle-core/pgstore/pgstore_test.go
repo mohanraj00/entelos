@@ -274,6 +274,37 @@ func TestRefreshMatchesRebuild(t *testing.T) {
 	}
 }
 
+// The reader caches a container that later revisions replace two times. The
+// path of the intermediate revision does not reach the refresh.
+func TestRefreshAcrossAReplacedContainer(t *testing.T) {
+	pool := testPool(t)
+	name := newName(t)
+	reader, writer := open(t, pool, name), open(t, pool, name)
+	cursor := ""
+	for i, value := range []any{lifecycle.Array{"0"}, lifecycle.Object{"b": "1"}, "2"} {
+		out, err := writer.Transact(cursor, "w"+strconv.Itoa(i), nil, func(v *lifecycle.View) (any, error) {
+			v.State["a"] = value
+			return nil, nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cursor = out["cursor"].(string)
+		if i == 0 {
+			if _, err := reader.Read(nil); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	got, err := reader.Read(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Cursor != cursor || got.State["a"] != "2" {
+		t.Fatalf("got %v at %s, want 2 at %s", got.State["a"], got.Cursor, cursor)
+	}
+}
+
 func TestOpenRefusesABadNameAndAnotherVersion(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
