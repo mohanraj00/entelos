@@ -1,0 +1,1 @@
+{"evaluation_cost_limit": 1000, "max_list_items": 4, "max_request_bytes": 4096, "max_source_utf8_bytes": 4096, "max_string_utf8_bytes": 256, "parser_recursion_limit": 64}

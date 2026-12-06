@@ -1,0 +1,5 @@
+[
+ {"case": "no-change", "inputs": {"changed": [], "removed": []}, "status": "ok", "value": "clean"},
+ {"case": "changed", "inputs": {"changed": ["dish-soup"], "removed": []}, "status": "ok", "value": "conflict"},
+ {"case": "removed", "inputs": {"changed": [], "removed": ["dish-soup"]}, "status": "ok", "value": "conflict"}
+]

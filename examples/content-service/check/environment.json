@@ -1,0 +1,1 @@
+{"name": "notes.conflict", "output": {"type": "string"}, "variables": [{"items": "string", "name": "changed", "type": "list"}, {"items": "string", "name": "removed", "type": "list"}]}
