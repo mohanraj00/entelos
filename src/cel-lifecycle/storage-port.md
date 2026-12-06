@@ -30,7 +30,7 @@ A store adapter in another package implements `Store` with these declarations of
 - `CheckRequestKey` checks the request key. `RequestDigest` gives the identity of a payload. The adapter keeps the digest and the result for each key, and gives the original result for a retry with the same digest.
 - `View.Staged` gives the objects that `apply` staged. The adapter writes them in the same commit as the new root.
 - `View.RunCommitSteps` runs the commit steps. The adapter calls it after it owns the root update and before the commit. If it gives an error, the adapter keeps nothing. An adapter that calls it embeds `CommitSteps`. A Host with a publisher refuses a store without that mark.
-- `DiffState` gives the changed state rows of a write, and `RebuildState` makes a state from its rows. A row is a path and a value. The paths in byte order put each parent before its children. Thus an adapter can store only the changed rows, as the SQLite adapter does.
+- `DiffState` gives the changed state rows of a write, and `RebuildState` makes a state from its rows. `StateChanges.Apply` changes a cached state by the rows of later revisions, so an adapter does not rebuild the full state after a write of another handle. A row is a path and a value. The paths in byte order put each parent before its children. Thus an adapter can store only the changed rows, as the SQLite adapter does.
 
 The test kit `storetest` ([storetest/](../lifecycle-core/storetest/)) has the vector runner, the store-neutral port cases, the Host cases and a volume harness. It uses only the standard library. An adapter runs it in its own tests.
 

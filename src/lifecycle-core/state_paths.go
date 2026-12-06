@@ -113,6 +113,127 @@ func RebuildState(each func(add func(path, value string) error) error) (Object, 
 	return stack[0].value.(Object), nil
 }
 
+// Apply changes a state by the rows of c, for store adapters, and gives
+// the result. state has no "requests" field, and the caller owns it: Apply
+// can change it in place. c holds the rows that changed between two
+// revisions. A path whose row was closed has a nil value, unless a new row
+// of the path is valid at the later revision. A row that StateChanges
+// cannot hold gives invalid_store.
+func (c StateChanges) Apply(state Object) (Object, error) {
+	paths := make([]string, 0, len(c))
+	for path := range c {
+		paths = append(paths, path)
+	}
+	slices.Sort(paths)
+	var root any = state
+	var err error
+	// Children sort after their parent, so the reverse order closes each
+	// child first and shortens an array from its end.
+	for i := len(paths) - 1; i >= 0; i-- {
+		if c[paths[i]] == nil {
+			if root, err = applyRow(root, paths[i], nil); err != nil {
+				return nil, err
+			}
+		}
+	}
+	for _, path := range paths {
+		if value := c[path]; value != nil {
+			if root, err = applyRow(root, path, value); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return root.(Object), nil
+}
+
+// applyRow sets (value not nil) or removes the node at path. A removal of
+// a node that does not exist does nothing.
+func applyRow(root any, path string, value *string) (any, error) {
+	if !strings.HasPrefix(path, statePathSeparator) {
+		return nil, NewFault("invalid_store", "invalid state path", "store")
+	}
+	return applySegments(root, strings.Split(path[1:], statePathSeparator), value)
+}
+
+func applySegments(node any, segments []string, value *string) (any, error) {
+	invalid := NewFault("invalid_store", "invalid state row", "store")
+	key, last := segments[0], len(segments) == 1
+	var next any
+	if last && value != nil {
+		switch *value {
+		case "{":
+			next = Object{}
+		case "[":
+			next = Array{}
+		default:
+			decoded, err := Decode([]byte(*value))
+			if err != nil {
+				return nil, err
+			}
+			next = decoded
+		}
+	}
+	switch x := node.(type) {
+	case Object:
+		name := statePathUnescape.Replace(key)
+		child, has := x[name]
+		switch {
+		case last && value == nil:
+			delete(x, name)
+		case last:
+			x[name] = next
+		case !has && value == nil:
+		case !has:
+			return nil, invalid
+		default:
+			updated, err := applySegments(child, segments[1:], value)
+			if err != nil {
+				return nil, err
+			}
+			x[name] = updated
+		}
+		return x, nil
+	case Array:
+		raw, err := strconv.ParseUint(key, 16, 64)
+		if err != nil || raw < 1<<63 || statePathIndex(int(raw-1<<63)) != key {
+			return nil, invalid
+		}
+		i := raw - 1<<63
+		n := uint64(len(x))
+		switch {
+		case last && value == nil && i+1 == n:
+			return x[:i], nil
+		case last && value == nil && i >= n:
+			return x, nil
+		case last && value == nil:
+			return nil, invalid
+		case last && i < n:
+			x[i] = next
+			return x, nil
+		case last && i == n:
+			return append(x, next), nil
+		case i < n:
+			updated, err := applySegments(x[i], segments[1:], value)
+			if err != nil {
+				return nil, err
+			}
+			x[i] = updated
+			return x, nil
+		case value == nil:
+			return x, nil
+		}
+		return nil, invalid
+	case nil:
+		if value == nil {
+			return nil, nil
+		}
+	}
+	if value == nil {
+		return node, nil
+	}
+	return nil, invalid
+}
+
 func cloneValue(value any) any {
 	switch x := value.(type) {
 	case Object:

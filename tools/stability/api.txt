@@ -74,6 +74,7 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core func (*View) PutRaw(mime
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*View) RunCommitSteps() error
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*View) Staged() map[string][]byte
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (FileClock) Now() (string, error)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func (StateChanges) Apply(state Object) (Object, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (SystemClock) Now() (string, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func ByteDigest(raw []byte) string
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckDecisionEvent(value any) Object
