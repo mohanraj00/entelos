@@ -352,7 +352,7 @@
   "src/lifecycle-core/sign_test.go": "f6484ca95b32e0e3909765ab9e3472001ff4e163a1e4f024194f3ed35d06c9bc",
   "src/lifecycle-core/sqlite_state.go": "927849f2a96c83bcb2a4af0beb164ac3d091ef1e6ad4d21b92ac7f93f703ddd7",
   "src/lifecycle-core/sqlite_store.go": "685dd875271f9300a99e776f961f3130425b9d6bd07ede47f6568d33a896710f",
-  "src/lifecycle-core/sqlite_store_test.go": "fd2dfea1b13f873ffe2a58216c9fe67e1a59541a2fedcb7453969e5517edb6ca",
+  "src/lifecycle-core/sqlite_store_test.go": "02db71ccb7d88dd4ad142c5f993c7fbbfcbea52fa3ec9348c4c939d6b6eb4fe9",
   "src/lifecycle-core/sqlite_volume_test.go": "6e9d2b46db90f2ae4628ae458b00a0b77d827bf685f1985d6863d0289f894663",
   "src/lifecycle-core/step.go": "b7abb9fed2bd301347e731412b08f98f67b8626fb59aa932b99e7919b7095af7",
   "src/lifecycle-core/step_cel_test.go": "7c5c4069a4663fc2dee6c2739b325cc88eab14ad95976c2643197cc2a2d00032",

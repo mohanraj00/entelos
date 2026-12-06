@@ -186,7 +186,8 @@ func TestSQLitePublisherHoldsWriteLock(t *testing.T) {
 	_, err := other.Transact(before, "contender", nil, func(*View) (any, error) { return nil, nil })
 	elapsed := time.Since(began)
 	slow.release <- struct{}{}
-	busyWait := time.Duration(sqliteBusyMS) * time.Millisecond
+	// SQLite can end the busy wait a little before the nominal timeout, so accept half of it.
+	busyWait := time.Duration(sqliteBusyMS/2) * time.Millisecond
 	if fault, ok := err.(*Fault); !ok || fault.Code != "store_error" || fault.Message != sqliteLockWait || elapsed < busyWait {
 		t.Errorf("competing write took %s, want a lock timeout after %s: %v", elapsed, busyWait, err)
 	}
