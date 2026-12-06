@@ -33,7 +33,7 @@ Stores from v0.1.0 are not migrated. The v0.1.0 snapshot declared the records un
 
 The implementation is for modest local histories and trusted host adapters. Each receipt commits through the same root. Backups, retention, filesystem durability, sensitive-data access and cleanup of unreachable objects are operator responsibilities.
 
-High-volume services are outside the scope of the Git and SQLite adapters. The callback API still needs tests for use as a production database abstraction. The choice of database and schema for a production adapter remains open.
+High-volume services are outside the scope of the Git and SQLite adapters. For a shared database, use the [PostgreSQL store](#postgresql-store).
 
 ### Git store volume
 
@@ -99,6 +99,30 @@ The offered-rate and concurrency tests used a separate 2,000-receipt run of the 
 | 4 | Direct | 400 | 818 | 0 | 2.60 | 507.87 | 6417.05 |
 | 4 | Queue | 400 | 0 | 0 | 9.68 | 327.92 | 927.04 |
 
-Fault injection checks process-level publication and lost replies. It does not establish power-loss durability, consensus across clones or production DB portability. Worker state is a preparation acknowledgement, not live deployment health. Tasks have manual claims/checkpoints/fences, without lease expiry or a scheduler. Activation expiry compares the invocation date with the activation interval. The Host reads no clock, and there is no clock synchronization policy beyond the local clock of the executor that sets the date. A full numeric allowance model, structured wire types, custom capabilities, a production DB, remote synchronization and automatic learning are outside the maintained example scope.
+### PostgreSQL store
+
+The separate Go module `src/lifecycle-core/pgstore` is a PostgreSQL adapter of the storage port. It is experimental until a release adds it to [STABILITY.md](STABILITY.md). Its build does not link the SQLite driver, and the lifecycle module does not import it. It uses the pure Go driver `github.com/jackc/pgx/v5` and needs no CGO.
+
+The caller makes a `pgxpool.Pool` and owns it. The adapter never reads a connection string or a password. Call `pgstore.Migrate` one time for each database, then call `pgstore.Open(ctx, pool, name)` for each store. One database holds many stores. A read or a write of one store never sees another store. Give the database account only the privileges on the `entelos` schema that the adapter needs.
+
+Tested versions: CI tests only PostgreSQL 18, with the image `postgres:18.7` pinned by digest. Other PostgreSQL versions are not tested.
+
+A write keeps the changed state rows, the new objects and the request key in one transaction. It locks the row of its store with `FOR UPDATE NOWAIT`. A second writer of the same store does not wait. It gets `stale_revision` at once. A caller must capture the root again and retry with backoff and jitter. Under the lock, the write checks the request key again. Thus two writers with the same request key make one record. The row lock stays held while the Host waits for the publisher (`DefaultPublishTimeout`). The transaction sets `idle_in_transaction_session_timeout` to 60 seconds, so a stopped caller does not hold the lock.
+
+A store cursor is `pg:<store uid>:<revision>`. A new store gets a new random uid. There is no import from another adapter. To change adapters, start a new store with a new history, and keep the old store read-only for replay.
+
+Schema changes: `SchemaVersion` is the schema version of the adapter. A later version only adds tables, nullable columns or indexes. It never writes an object body, a cursor, a state row or a request result again. `Migrate` takes an advisory lock, so concurrent calls are safe. An adapter that finds a later schema version gives `invalid_store` and changes nothing.
+
+Backups are an operator responsibility. Use `pg_dump` of the `entelos` schema, or a base backup with a WAL archive. After a restore, run `pgstore.Check(ctx, pool, name)` for each store before you serve it. `Check` holds no lock and changes nothing. It recomputes each object reference, compares the head with the history, checks the revision bounds of each row and rebuilds the state at the head. A problem gives `invalid_store`.
+
+A database error gives `store_error` with only the SQLSTATE code, so no row value, host or user name goes to a caller.
+
+#### PostgreSQL volume run
+
+The [PostgreSQL volume](../.github/workflows/pg-volume.yml) workflow runs `TestPostgresStoreVolume` on a manual dispatch only. It runs on the GitHub-hosted runner `ubuntu-24.04` with the same pinned `postgres:18.7` service container and its default settings. One job uses 1 writer and one job uses 4 writers, each with its own database. The points are 1,000, 5,000 and 10,000 records, then each 10,000 to 100,000 records. A phase stops when a write p95 or a first-request retry is more than 1 second. Each job records the runner, the server version and the server settings (`fsync`, `synchronous_commit`, `shared_buffers`, `max_connections`, `work_mem`) with the table, and uploads them as an artifact.
+
+To repeat on another database, set `ENTELOS_PG_VOLUME_DSN` to a connection string of a database for this test only, and set `ENTELOS_PG_VOLUME` to a new directory outside the source tree. Then run `go test -run '^TestPostgresStoreVolume$' -v -timeout 0 .` from `src/lifecycle-core/pgstore`. `ENTELOS_PG_VOLUME_MAX` sets the last point and `ENTELOS_PG_VOLUME_WRITERS` sets the writer count.
+
+Fault injection checks process-level publication and lost replies. It does not establish power-loss durability, consensus across clones or production DB portability. Worker state is a preparation acknowledgement, not live deployment health. Tasks have manual claims/checkpoints/fences, without lease expiry or a scheduler. Activation expiry compares the invocation date with the activation interval. The Host reads no clock, and there is no clock synchronization policy beyond the local clock of the executor that sets the date. A full numeric allowance model, structured wire types, custom capabilities, remote synchronization and automatic learning are outside the maintained example scope.
 
 For a contribution, keep it tied to a concrete workflow and state what is tested. An adapter is not supported merely because it implements a similarly named method. New guarantees require independent expectations and relevant conformance checks.

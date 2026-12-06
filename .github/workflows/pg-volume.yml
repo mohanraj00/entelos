@@ -1,0 +1,64 @@
+name: PostgreSQL volume
+# The volume run of the PostgreSQL adapter (docs/SUPPORT.md, "PostgreSQL store").
+# It runs only on a manual dispatch. Each writer count runs in its own job, with its own database.
+# Each job uploads its summary.json. The run stops a phase when a write p95 or a first-request retry is more than 1 s.
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: The last record count, from 1000 to 100000.
+        required: true
+        default: "100000"
+permissions: {}
+jobs:
+  volume:
+    strategy:
+      fail-fast: false
+      matrix:
+        writers: [1, 4]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: entelos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d entelos"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.2
+          cache: false
+      - name: Record the runner
+        run: |
+          mkdir -p "$RUNNER_TEMP/report"
+          { uname -srm; grep PRETTY_NAME /etc/os-release; nproc; free -m; go version; } | tee "$RUNNER_TEMP/report/runner.txt"
+      # The test reads the input as an environment value and checks its range.
+      - name: Run the volume test
+        working-directory: src/lifecycle-core/pgstore
+        env:
+          ENTELOS_PG_VOLUME_DSN: postgres://postgres@localhost:5432/entelos?sslmode=disable
+          ENTELOS_PG_VOLUME: ${{ runner.temp }}/report/volume
+          ENTELOS_PG_VOLUME_MAX: ${{ inputs.max }}
+          ENTELOS_PG_VOLUME_WRITERS: ${{ matrix.writers }}
+        run: go test -mod=readonly -count=1 -v -run '^TestPostgresStoreVolume$' -timeout 345m .
+      - name: Upload the volume table
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pg-volume-${{ matrix.writers }}-writers-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/report
+          retention-days: 30
+          if-no-files-found: warn

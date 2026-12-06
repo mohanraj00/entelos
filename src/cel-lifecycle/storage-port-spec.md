@@ -5,7 +5,7 @@ This file specifies the storage port that the Host uses. [storage-port.md](stora
 - `GitStore` in [gitstore.go](../lifecycle-core/gitstore.go), one local bare Git repository.
 - `MemoryStore` in [memstore.go](../lifecycle-core/memstore.go), process memory only.
 
-With `entelos_sqlite`, [sqlite_store_kit_test.go](../lifecycle-core/sqlite_store_kit_test.go) also runs the same vectors against the experimental [SQLiteStore](../lifecycle-core/sqlite_store.go). A store adapter in another package runs the same kit.
+With `entelos_sqlite`, [sqlite_store_kit_test.go](../lifecycle-core/sqlite_store_kit_test.go) also runs the same vectors against the experimental [SQLiteStore](../lifecycle-core/sqlite_store.go). The PostgreSQL adapter [pgstore](../lifecycle-core/pgstore/pgstore_test.go) runs them in its CI job. A store adapter in another package runs the same kit.
 
 The vectors are language-neutral. A harness in a different language can run the same files.
 
