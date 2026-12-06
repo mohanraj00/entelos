@@ -62,7 +62,7 @@ End a code review with one line. Write `Security review: needed`, with the reaso
 
 GitHub issues own live status. At completion, comment with the commit, checks, limits and exact next task. Update `docs/STATUS.md` and `docs/BACKLOG.md` when state changes. Do not store raw run trees in the repository.
 
-`checksums.json` inventories regular source files except itself. After an intended source edit, regenerate it with `python3 -B tools/check_project.py --write-checksums`, review the diff, then run the project check. That command records bytes; it does not validate their behavior or authorize publication. The only source symlink is `.claude/skills` to the internal shared skill directory.
+`checksums.json` inventories regular source files except itself and the files in `.github/workflows/`. Dependabot changes the action SHAs in those files and cannot regenerate the inventory. The gates and actionlint check them. After an intended source edit, regenerate it with `python3 -B tools/check_project.py --write-checksums`, review the diff, then run the project check. That command records bytes; it does not validate their behavior or authorize publication. The only source symlink is `.claude/skills` to the internal shared skill directory.
 
 Governance rule 4 in [CONSTITUTION.md](CONSTITUTION.md#governance) lists the steps that need a separate owner approval. An engineering task does not authorize promotion or a change to any other repository. Never publish private application material or claim unsupported production guarantees. Report security concerns through [SECURITY.md](SECURITY.md).
 

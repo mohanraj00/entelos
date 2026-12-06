@@ -120,6 +120,10 @@ type Host struct {
 	// publishTimeout is the time limit of one publisher call. Zero is
 	// DefaultPublishTimeout. SetPublishTimeout sets it.
 	publishTimeout time.Duration
+	// rebaseTimeout is the time limit of the check calls of one rebase or
+	// rebase_replay request. Zero is DefaultRebaseTimeout. SetRebaseTimeout
+	// sets it.
+	rebaseTimeout time.Duration
 }
 
 // NewHost checks the trusted host context. The CEL runner of rt qualifies
