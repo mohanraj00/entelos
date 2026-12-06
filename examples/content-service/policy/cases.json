@@ -1,0 +1,4 @@
+[
+ {"case": "accept", "inputs": {"report_passed": true}, "status": "ok", "value": "accept"},
+ {"case": "refuse", "inputs": {"report_passed": false}, "status": "ok", "value": "refuse"}
+]

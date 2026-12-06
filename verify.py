@@ -215,6 +215,11 @@ try:
  check('content-update','Does the content example qualify files, refuse changed bytes, approve and read a dated update with the README commands?',content.returncode==0,{'stdout':content.stdout,'stderr':content.stderr})
  events=run('decision-events',[sys.executable,'-B','-m','unittest','tests/test_decision_events_example.py'])
  check('decision-events','Does the reader save a page of decision events and resume without duplicates across processes?',events.returncode==0,{'stdout':events.stdout,'stderr':events.stderr})
+ # The example service of #285 with the Git store: the full content cycle over HTTP. CI also runs it with the SQLite store and the image.
+ service=[run('content-service-tests',['go','test','-mod=readonly','-count=1','./...'],ROOT/'examples/content-service',{'CONTENT_SERVICE_REQUIRE':'1'}),
+          run('content-service-vet',['go','vet','-mod=readonly','./...'],ROOT/'examples/content-service')]
+ check('content-service','Does the example service run the content cycle over HTTP, with a policy accept, a route to a person, requires, a rebase and an offline check of each published record?',
+       all(r.returncode==0 for r in service),{'stdout':service[0].stdout[-2000:],'stderr':service[0].stderr[-2000:]+service[1].stderr[-2000:]})
  # The koodam adapter of #113 with a fake cluster. The kind seam test is examples/agent-step-koodam/kind/seam.sh.
  step=[run('agent-step-tests',['go','test','-mod=readonly','-count=1','./...'],ROOT/'examples/agent-step-koodam'),run('agent-step-vet',['go','vet','-mod=readonly','./...'],ROOT/'examples/agent-step-koodam')]
  check('agent-step-koodam','Does the koodam adapter give a bound receipt for a completed Agent status and no gate inputs for each other status, with a fake cluster?',all(r.returncode==0 for r in step),{'stdout':step[0].stdout,'stderr':step[0].stderr+step[1].stderr})

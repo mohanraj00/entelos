@@ -6,6 +6,8 @@ I maintain this as a source reference and a Go dependency, not a hosted product 
 
 The supported work is reproducing the supplied examples, fixing defects in documented contract/lifecycle behavior and reviewing dependency-pin updates with the same checks. Report a small neutral reproducer, source revision, tool versions and expected/actual behavior. Real customer data, credentials and confidential source material do not belong in reports.
 
+The supplied examples include `examples/content-service` (#285): a service that embeds the Host for a content workflow, with an image build and a sample deployment. CI tests the service and starts the image. CI does not apply the sample deployment.
+
 ## Edge executor freeze
 
 On 2026-11-13, the maintainer froze the edge executor line until v1.0 ([#162](https://github.com/mohanraj00/entelos/issues/162)). The line has these parts: the WASM build of the executor, the browser bridge, the IndexedDB receipt log, `ingest` of executor logs, and the planned gomobile package.
