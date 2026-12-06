@@ -84,6 +84,9 @@ def default_go_api(pins):
         for relative in pins['packages'].values():
             (root/relative).mkdir(parents=True)
             for path in (ROOT/relative).glob('*.go'):
+                # Only the files of the experimental SQLite adapter leave the dump.
+                # A tagged file with a different name stays in the dump, so the
+                # stability check reports it and the exemption cannot grow silently.
                 if relative=='src/lifecycle-core' and path.match('sqlite_*.go'):
                     with path.open('rb') as source:
                         if source.readline().rstrip(b'\r\n')==b'//go:build entelos_sqlite':
