@@ -154,6 +154,56 @@ func TestSQLiteReopensExactState(t *testing.T) {
 	}
 }
 
+func TestSQLitePublisherHoldsWriteLock(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.db")
+	store := openSQLiteTest(t, path)
+	other := openSQLiteTest(t, path)
+	w, _ := raceWorld(t, store)
+	_, decision := w.decided("pass")
+	before := root(t, store).Cursor
+	slow := &slowPublisher{release: make(chan struct{}, 1), calls: make(chan slowCall, 1), late: make(chan struct{})}
+	defer close(slow.release)
+	w.publisher, w.publishTimeout = slow, 4*time.Second
+	h := w.host("reviewer", "reviewer", w.runner)
+	q := Object{"op": "activate", "expected_revision": before, "request_key": "activation", "decision_ref": decision, "targets": Array{}}
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := h.Handle(q)
+		done <- err
+	}()
+	deadline := time.NewTimer(6 * time.Second)
+	defer deadline.Stop()
+	select {
+	case <-slow.calls:
+	case err := <-done:
+		t.Fatalf("activation returned before publishing: %v", err)
+	case <-deadline.C:
+		t.Fatal("publisher did not start")
+	}
+
+	began := time.Now()
+	_, err := other.Transact(before, "contender", nil, func(*View) (any, error) { return nil, nil })
+	elapsed := time.Since(began)
+	slow.release <- struct{}{}
+	busyWait := time.Duration(sqliteBusyMS) * time.Millisecond
+	if fault, ok := err.(*Fault); !ok || fault.Code != "store_error" || fault.Message != sqliteLockWait || elapsed < busyWait {
+		t.Errorf("competing write took %s, want a lock timeout after %s: %v", elapsed, busyWait, err)
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("activation failed after the publisher returned: %v", err)
+		}
+	case <-deadline.C:
+		t.Fatal("activation did not finish")
+	}
+	head := root(t, other)
+	if head.Cursor == before || item(item(head.State, "requests"), "activation") == nil || len(head.State["events"].(Array)) != 1 {
+		t.Fatal("the activation did not commit")
+	}
+}
+
 func TestSQLitePublisherSuccessBeforeCommitFailure(t *testing.T) {
 	store := openSQLiteTest(t, filepath.Join(t.TempDir(), "state.db"))
 	w, publisher := raceWorld(t, store)

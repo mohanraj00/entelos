@@ -83,9 +83,10 @@ def default_go_api(pins):
         for relative in pins['packages'].values():
             (root/relative).mkdir(parents=True)
             for path in (ROOT/relative).glob('*.go'):
-                with path.open('rb') as source:
-                    if source.readline().strip()==b'//go:build entelos_sqlite':
-                        continue
+                if relative=='src/lifecycle-core' and path.match('sqlite_*.go'):
+                    with path.open('rb') as source:
+                        if source.readline().rstrip(b'\r\n')==b'//go:build entelos_sqlite':
+                            continue
                 shutil.copyfile(path,root/relative/path.name)
         with patch.object(check_stability,'ROOT',root):
             return read_go_api(pins)
