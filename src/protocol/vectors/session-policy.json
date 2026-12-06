@@ -1,0 +1,279 @@
+{
+ "description": "Protocol 1.5: the policy write and read of POLICY.md on the wire. Expected values are hand-written from PROTOCOL.md and POLICY.md. Versions before 1.5 refuse the two operations at the stage protocol. The schema of policy_decide refuses a body without report_ref, a report_ref that is not a digest and a body with an outcome: the policy gives the outcome, not the caller. The sidecar has only the CEL runner and no policy activation in these steps, so the steps of version 1.5 show the Host refusals that need no stored record: artifact_unavailable for an unknown report and for an unknown policy verdict. The Go test TestPolicyOnTheWire has a policy verdict with a result.",
+ "context": {
+  "actor": "reviewer-a",
+  "roles": [
+   "author",
+   "reviewer",
+   "reader"
+  ],
+  "scope": "tenant-example",
+  "runner_actor": "fixture-runner",
+  "worker": "local-worker",
+  "functions": [
+   "record.visible"
+  ]
+ },
+ "steps": [
+  {
+   "name": "policy-decide-1.4-unknown-operation",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "h-1",
+    "operation": "policy_decide",
+    "body": {
+     "report_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+     "expected_revision": "",
+     "request_key": "k-1"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "h-1",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "policy-decide-1.0-unknown-operation",
+   "request": {
+    "protocol": "1.0",
+    "request_id": "h-2",
+    "operation": "policy_decide",
+    "body": {
+     "report_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+     "expected_revision": "",
+     "request_key": "k-2"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.0",
+     "request_id": "h-2",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "policy-replay-1.4-unknown-operation",
+   "request": {
+    "protocol": "1.4",
+    "request_id": "h-3",
+    "operation": "policy_replay",
+    "body": {
+     "policy_verdict_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.4",
+     "request_id": "h-3",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "policy-replay-1.0-unknown-operation",
+   "request": {
+    "protocol": "1.0",
+    "request_id": "h-4",
+    "operation": "policy_replay",
+    "body": {
+     "policy_verdict_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.0",
+     "request_id": "h-4",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "policy-decide-without-report",
+   "request": {
+    "protocol": "1.5",
+    "request_id": "h-5",
+    "operation": "policy_decide",
+    "body": {
+     "expected_revision": "",
+     "request_key": "k-5"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.5",
+     "request_id": "h-5",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "policy-decide-report-not-a-digest",
+   "request": {
+    "protocol": "1.5",
+    "request_id": "h-6",
+    "operation": "policy_decide",
+    "body": {
+     "report_ref": "report-1",
+     "expected_revision": "",
+     "request_key": "k-6"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.5",
+     "request_id": "h-6",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "policy-decide-with-an-outcome",
+   "request": {
+    "protocol": "1.5",
+    "request_id": "h-7",
+    "operation": "policy_decide",
+    "body": {
+     "report_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+     "expected_revision": "",
+     "request_key": "k-7",
+     "outcome": "accept"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.5",
+     "request_id": "h-7",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "policy-replay-without-reference",
+   "request": {
+    "protocol": "1.5",
+    "request_id": "h-8",
+    "operation": "policy_replay",
+    "body": {}
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.5",
+     "request_id": "h-8",
+     "status": "invalid_request",
+     "diagnostic": {
+      "code": "invalid_request",
+      "stage": "protocol",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "policy-decide-unknown-report",
+   "request": {
+    "protocol": "1.5",
+    "request_id": "h-9",
+    "operation": "policy_decide",
+    "body": {
+     "report_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+     "expected_revision": "",
+     "request_key": "k-9"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.5",
+     "request_id": "h-9",
+     "status": "artifact_unavailable",
+     "diagnostic": {
+      "code": "artifact_unavailable",
+      "stage": "store",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "policy-replay-unknown-record",
+   "request": {
+    "protocol": "1.5",
+    "request_id": "h-10",
+    "operation": "policy_replay",
+    "body": {
+     "policy_verdict_ref": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   },
+   "expect": {
+    "response": {
+     "protocol": "1.5",
+     "request_id": "h-10",
+     "status": "artifact_unavailable",
+     "diagnostic": {
+      "code": "artifact_unavailable",
+      "stage": "store",
+      "message": {
+       "$type": "string"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

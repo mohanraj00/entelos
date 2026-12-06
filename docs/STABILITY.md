@@ -28,7 +28,7 @@ The pin reads the Go source with the Go parser. It does not read doc comments, u
 
 ### Wire protocol
 
-The sidecar wire protocol has the versions 1.0, 1.3 and 1.4 ([PROTOCOL.md](../src/protocol/PROTOCOL.md)) and approval versions 1.1 and 1.2 ([APPROVAL.md](../src/protocol/approval/APPROVAL.md)) on the Unix domain socket. These files are the stable surface:
+The sidecar wire protocol has the versions 1.0, 1.3, 1.4 and 1.5 ([PROTOCOL.md](../src/protocol/PROTOCOL.md)) and approval versions 1.1 and 1.2 ([APPROVAL.md](../src/protocol/approval/APPROVAL.md)) on the Unix domain socket. These files are the stable surface:
 
 - `src/protocol/schema/*.json`: the envelope and the operation schemas.
 - `src/protocol/vectors/*.json`: the session, RFC 8785 and envelope vectors.
@@ -36,6 +36,7 @@ The sidecar wire protocol has the versions 1.0, 1.3 and 1.4 ([PROTOCOL.md](../sr
 - `src/protocol/approval/schema/1.2/*.json`: the 1.2 approval schema overrides.
 - `src/protocol/approval/schema/1.3/*.json`: the 1.3 schema overrides of the content workflow (#213).
 - `src/protocol/approval/schema/1.4/*.json`: the 1.4 schemas of the rebase (#255) and of the prerequisite reads (#256).
+- `src/protocol/approval/schema/1.5/*.json`: the 1.5 schemas of the policy verdict (#285).
 
 Version 1.2 is first in the v0.5.0 snapshot. Its schemas include the read `decision_events` and the field `decide.fact_reviews` (#158), so the pin checks them.
 
@@ -47,7 +48,9 @@ From the v1.0.0 snapshot, versions 1.0, 1.1 and 1.2 refuse a `resolve` and a `pr
 
 Version 1.4 is first in the first snapshot after v1.0.0 (#255). Its schemas add the write `rebase`, the read `rebase_replay` and the field `rebase` of the `proposal` result. The pin checks them, and the session vectors in `src/protocol/vectors/session-rebase.json`. The rebase record, its reasons and its codes stay experimental, as the list below says. The schemas pin only their shape on the wire. Versions 1.0 to 1.3 refuse the two operations and do not give the field. The 1.4 schemas of `proposal` and `resolve` also add the result field `requires` (#256). The pin checks them, and the session vectors in `src/protocol/vectors/session-prerequisite.json`. Versions 1.0 to 1.3 do not give that field.
 
-The pin records the SHA-256 of each of these files. An added, removed or changed file fails the pin. The pin also checks that the envelope schema accepts exactly the protocol versions `1.0`, `1.1`, `1.2`, `1.3` and `1.4`, and that the Go constant `protocol.Version` is `1.0`.
+Version 1.5 is first in the first snapshot after v1.1.0 (#285). Its schemas add the write `policy_decide` and the read `policy_replay` of [POLICY.md](../src/protocol/policy/POLICY.md). The pin checks them, and the session vectors in `src/protocol/vectors/session-policy.json`. The policy verdict, its reasons and its codes stay experimental, as the list below says. The schemas pin only their shape on the wire. Versions 1.0 to 1.4 refuse the two operations. The other operations keep their 1.4 schemas, so a 1.4 client works without a change.
+
+The pin records the SHA-256 of each of these files. An added, removed or changed file fails the pin. The pin also checks that the envelope schema accepts exactly the protocol versions `1.0`, `1.1`, `1.2`, `1.3`, `1.4` and `1.5`, and that the Go constant `protocol.Version` is `1.0`.
 
 ### Record format
 
@@ -70,7 +73,7 @@ These surfaces are experimental:
 - The content proposal `entelos.content/1` ([CONTENT.md](../src/protocol/content/CONTENT.md), [#153](https://github.com/mohanraj00/entelos/issues/153)) with its schemas and vectors in `src/protocol/content/`. The Go Host reads it through the Host field `candidate` of `propose` (#175). The item field `applicability` and the field `applicability` of `activate` (#106) are also experimental. Protocol 1.3 accepts the two fields on the wire (#213). Its schemas are stable, and the manifest format and the meaning of the values stay experimental.
 - The rebase of a layered content candidate `entelos.rebase/1` ([REBASE.md](../src/protocol/content/REBASE.md), [#255](https://github.com/mohanraj00/entelos/issues/255)) with its schemas and vectors in `src/protocol/content/`: the manifest fields `upstream` and `items[].depends_on`, the record kind `rebase`, the snapshot fields `upstream`, `upstream_snapshot`, `rebased_from` and `rebase_ref`, the Host context field `conflict_checks`, the request checks, the check rules and the reasons. So are the time limit of the check calls of one request (#268): the code `rebase_timeout` and the declarations `Host.SetRebaseTimeout` and `DefaultRebaseTimeout` in `lifecycle`. Protocol 1.4 has the write `rebase`, the read `rebase_replay` and the field `rebase` of the `proposal` result on the wire. Its schemas are stable. The pinned vectors have the codes `not_layered` and `verdicts_required` for the write `rebase`. No pinned vector has the other codes of the rebase, so the diagnostic code rule above makes them experimental.
 - The prerequisite of a content candidate ([PREREQUISITE.md](../src/protocol/content/PREREQUISITE.md), [#256](https://github.com/mohanraj00/entelos/issues/256)) with its vectors in `src/protocol/content/`: the manifest field `requires`, the rules `requires_self` and `requires_order`, the activation check, and the field `requires` of the snapshot, of the event record and of the activation record. Protocol 1.4 has the field `requires` of the `proposal` and `resolve` results on the wire. Its schemas are stable. No pinned vector has the code `prerequisite_not_active`, so the diagnostic code rule above makes it experimental.
-- The policy verdict `entelos.policy/1` ([POLICY.md](../src/protocol/policy/POLICY.md), [#154](https://github.com/mohanraj00/entelos/issues/154)) with its schemas and vectors in `src/protocol/policy/`. The Go Host implements it (#210): the Host-only write `policy_decide`, the Host-only read `policy_replay`, the record kind `policy_verdict`, the decision record field `policy_verdict_ref`, the report field `change_class`, the Host context fields `policy_functions` and `requirements`, and the code `human_verdict_required`. The field `Verdict.ChangeClass` of the stable type `Verdict` is also experimental, as `Verdict.Measure` is.
+- The policy verdict `entelos.policy/1` ([POLICY.md](../src/protocol/policy/POLICY.md), [#154](https://github.com/mohanraj00/entelos/issues/154)) with its schemas and vectors in `src/protocol/policy/`. The Go Host implements it (#210): the write `policy_decide`, the read `policy_replay`, the record kind `policy_verdict`, the decision record field `policy_verdict_ref`, the report field `change_class`, the Host context fields `policy_functions` and `requirements`, and the code `human_verdict_required`. Protocol 1.5 carries the write and the read on the wire (#285). Their schemas are stable, and they pin only the shape. The field `Verdict.ChangeClass` of the stable type `Verdict` is also experimental, as `Verdict.Measure` is.
 - The HTTP binding of the approval API ([APPROVAL.md](../src/protocol/approval/APPROVAL.md#http-binding), [#156](https://github.com/mohanraj00/entelos/issues/156)): the `HTTP*` declarations, `ListenHTTP`, `HTTPPath`, `IssuerFormat` and `MaxClaim` in `protocol`, the path `/v1/request` and the issuer file format `entelos.issuer/1`.
 - The evidence format `entelos.evidence/1` ([#148](https://github.com/mohanraj00/entelos/issues/148)), and the rules that the read `evidence` applies (#104). Protocol 1.3 has the read on the wire (#213), and its schema is stable.
 - The activation record ([ACTIVATION.md](../src/protocol/activation/ACTIVATION.md), [#105](https://github.com/mohanraj00/entelos/issues/105)): the record kind `activation`, the state field `activations`, the codes `publish_refused`, `publish_unsigned` and `publish_unsupported`, and the declarations `VerifyActivation`, `Publisher` and `Host.SetPublisher` in `lifecycle`. The suspension record of the same spec (#211) is also experimental: the record kind `suspension`, the state field `suspensions` and the declaration `VerifySuspension`. So are the publish time limit and the lock recovery (#212): the codes `publish_timeout` and `update_in_progress`, the declarations `Host.SetPublishTimeout`, `DefaultPublishTimeout` and `GitStore.RecoverRootLock`, and the marker file `lifecycle-root-update.flock`.
@@ -143,23 +146,23 @@ Deprecation: a deprecated declaration stays in each 1.x release. The earliest re
 
 ### Wire protocol in 1.x
 
-The surface is the set of pinned files of the [wire protocol](#wire-protocol): the schemas and the vectors of the versions 1.0, 1.1, 1.2, 1.3 and 1.4. The promise is for the messages: the envelope, the request bodies and the results. The messages are the same on the Unix domain socket and on the HTTP binding. The transport of the HTTP binding stays experimental: the path, the signed claim and the issuer file.
+The surface is the set of pinned files of the [wire protocol](#wire-protocol): the schemas and the vectors of the versions 1.0, 1.1, 1.2, 1.3, 1.4 and 1.5. The promise is for the messages: the envelope, the request bodies and the results. The messages are the same on the Unix domain socket and on the HTTP binding. The transport of the HTTP binding stays experimental: the path, the signed claim and the issuer file.
 
 A 1.x minor release can do these things:
 
-- Add a protocol minor version, for example 1.5, with its own schemas and vectors.
+- Add a protocol minor version, for example 1.6, with its own schemas and vectors.
 - Add a vector file to a pinned set.
 - Mark a protocol version as deprecated.
 
 A 1.x release does not do these things:
 
-- Remove a protocol version. Each 1.x release accepts each of the versions 1.0 to 1.3. Each release after v1.0.0 also accepts the version 1.4.
+- Remove a protocol version. Each 1.x release accepts each of the versions 1.0 to 1.3. Each release after v1.0.0 also accepts the version 1.4. Each release after v1.1.0 also accepts the version 1.5.
 - Change the schemas or the vectors of an existing version in a way that changes which messages are valid or what the results are.
 - Change the value of `protocol.Version`.
 
 The refusal of a content subject by the versions 1.0, 1.1 and 1.2 with `unsupported_subject` (#231) is a part of this promise. The [wire protocol](#wire-protocol) section gives the rule and its vectors. For a content subject, a consumer uses version 1.3 or higher.
 
-The rule for the cases of the first unsupported minor version stays as the [promise for 0.x releases](#compatibility-promise-for-0x-releases) gives it. In 1.x releases, the rule also applies to `src/protocol/vectors/session-content.json`. That file came in v0.8.0 with the step `version-1.4-unsupported`, and the list of the 0.x promise does not name it. With version 1.4, the step became `version-1.5-unsupported` (#255). The text of a diagnostic message is not a part of a result, as the list of experimental surfaces says.
+The rule for the cases of the first unsupported minor version stays as the [promise for 0.x releases](#compatibility-promise-for-0x-releases) gives it. In 1.x releases, the rule also applies to `src/protocol/vectors/session-content.json`. That file came in v0.8.0 with the step `version-1.4-unsupported`, and the list of the 0.x promise does not name it. With version 1.4, the step became `version-1.5-unsupported` (#255). With version 1.5, it became `version-1.6-unsupported` (#285). The text of a diagnostic message is not a part of a result, as the list of experimental surfaces says.
 
 Deprecation: a deprecated protocol version stays accepted in each 1.x release. The earliest removal is v2.0.0.
 

@@ -1,0 +1,97 @@
+{
+ "$defs": {
+  "request_body": {
+   "additionalProperties": false,
+   "properties": {
+    "expected_revision": {
+     "type": "string"
+    },
+    "report_ref": {
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "type": "string"
+    },
+    "request_key": {
+     "maxLength": 128,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "expected_revision",
+    "report_ref",
+    "request_key"
+   ],
+   "type": "object"
+  },
+  "result": {
+   "additionalProperties": false,
+   "properties": {
+    "cursor": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "result": {
+     "additionalProperties": false,
+     "properties": {
+      "decision_ref": {
+       "pattern": "^sha256:[0-9a-f]{64}$",
+       "type": "string"
+      },
+      "policy_verdict_ref": {
+       "pattern": "^sha256:[0-9a-f]{64}$",
+       "type": "string"
+      },
+      "verdict": {
+       "properties": {
+        "format": {
+         "const": "entelos.policy/1"
+        },
+        "kind": {
+         "const": "policy"
+        },
+        "outcome": {
+         "enum": [
+          "accept",
+          "refuse",
+          "route"
+         ]
+        },
+        "reason": {
+         "pattern": "^[a-z][a-z0-9_]{0,63}$",
+         "type": "string"
+        }
+       },
+       "required": [
+        "format",
+        "kind",
+        "outcome",
+        "reason"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "policy_verdict_ref",
+      "verdict"
+     ],
+     "type": "object"
+    },
+    "reused": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "cursor",
+    "result",
+    "reused"
+   ],
+   "type": "object"
+  }
+ },
+ "$id": "https://github.com/mohanraj00/entelos/blob/main/src/protocol/approval/schema/1.5/policy_decide.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "description": "Protocol 1.5 policy_decide of POLICY.md. It writes a policy verdict on one qualified snapshot.",
+ "title": "policy_decide",
+ "x-entelos-access": "write",
+ "x-entelos-protocol": "1.5"
+}
