@@ -2,7 +2,7 @@
 
 This file defines the versioned wire protocol between an application module and the lifecycle. Issue [#83](https://github.com/mohanraj00/entelos/issues/83) owns it. The [technology decision](../../docs/decisions/0001-technology.md) selected JSON with a JSON Schema, length-prefixed frames on a Unix socket, and RFC 8785 for canonical bytes.
 
-[STABILITY.md](../../docs/STABILITY.md) states the compatibility of the protocol. The schemas and vectors of 1.0, 1.1, 1.2, 1.3 and 1.4 are stable surfaces.
+[STABILITY.md](../../docs/STABILITY.md) states the compatibility of the protocol. The schemas and vectors of 1.0, 1.1, 1.2, 1.3, 1.4 and 1.5 are stable surfaces.
 
 Versions 1.1 and 1.2 are defined in [approval/APPROVAL.md](approval/APPROVAL.md) for issues [#130](https://github.com/mohanraj00/entelos/issues/130) and [#161](https://github.com/mohanraj00/entelos/issues/161). This file defines the base 1.0 contract. Protocol 1.2 also adds the optional `activate.supersedes` array of event references, with the same shape as `targets` ([#180](https://github.com/mohanraj00/entelos/issues/180)). Its [schema](approval/schema/1.2/activate.schema.json) overrides the 1.0 `activate` schema only for 1.2 requests. Versions 1.0 and 1.1 keep the old schema and refuse the field with `invalid_request` at the protocol stage. [SUPERSESSION.md](supersession/SUPERSESSION.md) defines the unchanged Host rules. The Go Host and sidecar implement all three versions.
 
@@ -18,6 +18,8 @@ The socket and HTTP adapters call the same Host read as JSONL.
 Protocol 1.3 carries the content workflow of [CONTENT.md](content/CONTENT.md) ([#213](https://github.com/mohanraj00/entelos/issues/213)). [Version 1.3](#version-13) defines it. The Go Host and sidecar implement it.
 
 Protocol 1.4 carries the rebase of [REBASE.md](content/REBASE.md) ([#255](https://github.com/mohanraj00/entelos/issues/255)). [Version 1.4](#version-14) defines it. The Go Host and sidecar implement it.
+
+Protocol 1.5 carries the policy verdict of [POLICY.md](policy/POLICY.md) ([#285](https://github.com/mohanraj00/entelos/issues/285)). [Version 1.5](#version-15) defines it. The Go Host and sidecar implement it.
 
 ## Files
 
@@ -193,7 +195,7 @@ These rules apply:
 - A CEL bundle body without `function`, `base_snapshot` or `bundle` agrees with the 1.3 schema, and the Host refuses it with `invalid_request` at the stage `lifecycle`. In 1.2, the schema refuses the same body at the stage `protocol`.
 - Versions 1.0, 1.1 and 1.2 refuse `propose.candidate`, `activate.applicability` and the three reads with `invalid_request` at the stage `protocol`. The Host does not get the request.
 - The three reads have the roles and the scope checks of the Host. They give the same result as the Host-only reads of the earlier Host.
-- A request with a version that is higher than the highest supported version gets `unsupported_version` with `"protocol":"1.0"`. With the 1.3 schemas, the first such version was 1.4. [Version 1.4](#version-14) moves it to 1.5.
+- A request with a version that is higher than the highest supported version gets `unsupported_version` with `"protocol":"1.0"`. With the 1.3 schemas, the first such version was 1.4. [Version 1.4](#version-14) moves it to 1.5, and [version 1.5](#version-15) moves it to 1.6.
 - Versions 1.0, 1.1 and 1.2 refuse a `resolve` and a `proposal` of a content subject with `unsupported_subject` at the stage `protocol` ([#231](https://github.com/mohanraj00/entelos/issues/231)). The schemas of these versions do not describe a content result. A `resolve` with a `function` that starts with `content:` gets the refusal before the Host gets the request. A `proposal` goes to the Host, because only the snapshot tells the kind. The read publishes no state, and the adapter refuses a result with a content snapshot. A Host refusal of the read, for example `artifact_unavailable`, comes first. The result of a CEL subject does not change in each version. Protocol 1.0 has no `proposal` read.
 
 These stable files change:
@@ -238,7 +240,7 @@ These rules apply:
 - A layer manifest is text in the `candidate` field of `propose`. Thus version 1.3 also carries the `propose` of a layer candidate, and its `proposal` read gives the snapshot with the layer fields.
 - The field `requires` is a list of 1 to 16 entries, in the order of the manifest. Each entry has `collection`, `partition`, `ref` and the boolean `selected` ([PREREQUISITE.md](content/PREREQUISITE.md#reads)). Versions 1.0 to 1.3 do not give the field in a `proposal` result or in a `resolve` result. The adapter removes it. The other fields of the result do not change.
 - A manifest with `requires` is text in the `candidate` field of `propose`. Thus version 1.3 also carries the `propose` of a dependent candidate. `activate` applies the activation check for each version, and each version gets the refusal `prerequisite_not_active` at the stage `admission`.
-- A request with the version 1.5 or higher gets `unsupported_version` with `"protocol":"1.0"`.
+- A request with the version 1.5 or higher gets `unsupported_version` with `"protocol":"1.0"`. [Version 1.5](#version-15) moves this first unsupported version to 1.6.
 
 These stable files change:
 
@@ -267,6 +269,45 @@ Limits of 1.4:
 - The rebase record and the layer fields stay experimental formats. The 1.4 schemas check their shape on the wire, not their rules.
 - The `rebase` field of a `proposal` result repeats the decisions for each clean item. A result over the frame bound gets `response_too_large`, as each result does. Then the `record` read gives the rebase record.
 - A `rebase` and a `rebase_replay` of a record with a check call the engine one time for each item. A manifest can have 1024 items. The adapter holds its lock for the full request. Thus one request has a time limit for its check calls, 30 seconds by default. Over the limit, the result is `rebase_timeout` with the stage `runtime` ([REBASE.md](content/REBASE.md#time-limit)). Then the adapter takes the next request.
+
+## Version 1.5
+
+Version 1.5 carries the policy verdict of [POLICY.md](policy/POLICY.md) on the socket and on the HTTP binding ([#285](https://github.com/mohanraj00/entelos/issues/285)). The schemas in [`approval/schema/1.5/`](approval/schema/1.5/) add two operations. Each other operation keeps its latest earlier schema, so a 1.4 request and its result do not change.
+
+| Operation | Change in 1.5 |
+|---|---|
+| `policy_decide` | The new write of [POLICY.md](policy/POLICY.md#policy_decide), with the role `reviewer`. The body has only `report_ref`, with `expected_revision` and `request_key`. The result has `policy_verdict_ref` and `verdict`, and `decision_ref` for an accept or a refuse. |
+| `policy_replay` | The new read of [POLICY.md](policy/POLICY.md#policy_replay), with the role `reviewer`. The body has `policy_verdict_ref` and the optional `cursor`. The result has `replay`, with `outcome` for `differs` and `code` for `refused`. |
+
+These rules apply:
+
+- Versions 1.0 to 1.4 refuse `policy_decide` and `policy_replay` with `invalid_request` at the stage `protocol`. The Host does not get the request.
+- The body of `policy_decide` has no input, no outcome and no reason. The Host calls the active policy, and the policy gives the outcome. The schema refuses a body with another field at the stage `protocol`.
+- The two operations have the roles and the scope checks of the Host. They give the same result as the Host operations. The policy verdict record names the principal of the request as `requester`.
+- The 1.5 schemas check the shape of the values on the wire. The `verdict` of the result has `format`, `kind`, `outcome` and `reason`. The `reason` is a lowercase name. The schema does not list the reasons and the codes, and it does not define the other fields of the verdict, because the policy verdict is an experimental format.
+- The `record` read with the kind `policy_verdict` gives the store record of a `policy_verdict_ref`. Each version has this read.
+- A request with the version 1.6 or higher gets `unsupported_version` with `"protocol":"1.0"`.
+
+These stable files change:
+
+| File | Change | Reason |
+|---|---|---|
+| `schema/envelope.schema.json` | `success.protocol` and `failure.protocol` use `enum` `["1.0","1.1","1.2","1.3","1.4","1.5"]`. | A 1.5 response is valid. |
+| `vectors/envelope-schema.json` | The cases `success-version-1.5` and `failure-version-1.5` become valid. The new cases `success-version-1.6` and `failure-version-1.6` are invalid. | 1.5 is now supported, and 1.6 is the first unsupported minor version. |
+| `vectors/session-envelope.json` | Step `higher-minor` sends `"1.6"`. It still expects `unsupported_version` with `"1.0"`. | The same reason. |
+| `vectors/session-content.json` | Step `version-1.5-unsupported` becomes `version-1.6-unsupported` and sends `"1.6"`. It still expects `unsupported_version` with `"1.0"`. | The same reason. |
+| `approval/vectors/approval-version.json` | Step `minor-5` becomes `minor-6` and sends `"1.6"`. It still expects `unsupported_version` with `"1.0"`. | The same reason. |
+
+[`vectors/session-policy.json`](vectors/session-policy.json) has 10 steps. They refuse the two operations in 1.0 and 1.4, and refuse three `policy_decide` bodies and one `policy_replay` body at the stage `protocol`. They also give two Host refusals: `artifact_unavailable` for an unknown report and for an unknown policy verdict.
+
+`TestPolicyOnTheWire` in `../lifecycle-core/protocol/` installs a stub runner and a fake engine that gives the stated policy output. A person approves and activates a policy. Then the policy decides one qualified item through the Unix socket and through the HTTP binding with a static token and with a signed claim. The test shows the accept with its decision, the `requester` of the record, the refusals `forbidden` and `duplicate_verdict`, the activation of the accept, a `policy_replay` with `same` and with `differs`, and the refusals of versions 1.0 and 1.4. `TestPolicyVerdictLifecycleOnCEL` in `../lifecycle-core/` runs a typed policy on the CEL engine, in the Go Host.
+
+Limits of 1.5:
+
+- The sidecar installs only the CEL runner. Thus a content item gets no passed report through the sidecar, and its `policy_decide` needs an embedding host with an application runner, as [version 1.4](#version-14) says for a layer candidate.
+- No session vector has a `policy_decide` with a result, because the sidecar of the vectors has no policy activation. The Go test has it.
+- The policy verdict record stays an experimental format. The 1.5 schemas check its shape on the wire, not its rules.
+- A `policy_decide` and a `policy_replay` call the engine one time.
 
 ## Limits
 

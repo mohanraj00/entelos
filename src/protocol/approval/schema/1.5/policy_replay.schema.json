@@ -1,0 +1,63 @@
+{
+ "$defs": {
+  "request_body": {
+   "additionalProperties": false,
+   "properties": {
+    "cursor": {
+     "type": "string"
+    },
+    "policy_verdict_ref": {
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "type": "string"
+    }
+   },
+   "required": [
+    "policy_verdict_ref"
+   ],
+   "type": "object"
+  },
+  "result": {
+   "additionalProperties": false,
+   "properties": {
+    "code": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "cursor": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "outcome": {
+     "enum": [
+      "accept",
+      "refuse",
+      "route"
+     ]
+    },
+    "policy_verdict_ref": {
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "type": "string"
+    },
+    "replay": {
+     "enum": [
+      "same",
+      "differs",
+      "refused"
+     ]
+    }
+   },
+   "required": [
+    "cursor",
+    "policy_verdict_ref",
+    "replay"
+   ],
+   "type": "object"
+  }
+ },
+ "$id": "https://github.com/mohanraj00/entelos/blob/main/src/protocol/approval/schema/1.5/policy_replay.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "description": "Protocol 1.5 policy_replay of POLICY.md. It calls the policy of a stored policy verdict again and compares the result.",
+ "title": "policy_replay",
+ "x-entelos-access": "read",
+ "x-entelos-protocol": "1.5"
+}
