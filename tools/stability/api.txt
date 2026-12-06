@@ -29,6 +29,7 @@ stable github.com/mohanraj00/entelos/src/cel-handoff type Report struct { Status
 stable github.com/mohanraj00/entelos/src/cel-handoff type Response struct { Status string `json:"status"` Value any `json:"value,omitempty"` BundleRef string `json:"bundle_ref,omitempty"` ImplementationRef string `json:"implementation_ref,omitempty"` Diagnostic *Diagnostic `json:"diagnostic,omitempty"` Cost *uint64 `json:"cost,omitempty"` }
 experimental github.com/mohanraj00/entelos/src/cel-handoff type Variable struct { Name string `json:"name,omitempty"` Type string `json:"type"` Description string `json:"description,omitempty"` Items *string `json:"items,omitempty"` Fields *[]Variable `json:"fields,omitempty"` }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core const DefaultPublishTimeout = 10 * time.Second
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DefaultRebaseTimeout = 30 * time.Second
 experimental github.com/mohanraj00/entelos/src/lifecycle-core const KeySetFormat = "entelos.keyset/1"
 stable github.com/mohanraj00/entelos/src/lifecycle-core const RecordFormat = "entelos.record/1"
 stable github.com/mohanraj00/entelos/src/lifecycle-core const RootRef = "refs/lifecycle/state"
@@ -57,6 +58,7 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) Handle(requ
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) HandleAs(actor string, roles []string, request any) (any, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) SetPublishTimeout(limit time.Duration)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) SetPublisher(p Publisher)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) SetRebaseTimeout(limit time.Duration)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) SetSigner(s *Signer)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) StartDecisionEvents() error
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*KeySet) Signer() string

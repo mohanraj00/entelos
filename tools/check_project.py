@@ -26,7 +26,8 @@ for path in sorted(ROOT.rglob('*')):
         continue
     if not path.is_file():continue
     if set(relative.parts)&{'__pycache__','.venv','node_modules'}:errors.append('generated source-side directory: '+name)
-    if name!='checksums.json':inventory[name]=hashlib.sha256(path.read_bytes()).hexdigest()
+    # Dependabot changes action SHAs in workflow files and cannot regenerate the inventory. The gates and actionlint check these files.
+    if name!='checksums.json' and not name.startswith('.github/workflows/'):inventory[name]=hashlib.sha256(path.read_bytes()).hexdigest()
     if path.suffix=='.md':
         for target in re.findall(r'\]\(([^)]+)\)',path.read_text()):
             if target.startswith(('https:','http:','#','mailto:')):continue

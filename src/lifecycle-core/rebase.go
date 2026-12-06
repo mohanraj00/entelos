@@ -2,7 +2,10 @@ package lifecycle
 
 // The rebase of a layered content candidate, src/protocol/content/REBASE.md.
 
-import "strconv"
+import (
+	"strconv"
+	"time"
+)
 
 const (
 	rebaseFormat = "entelos.rebase/1"
@@ -10,6 +13,33 @@ const (
 	// and its binding to the scope of the Host.
 	rebaseKind = "rebase"
 )
+
+// DefaultRebaseTimeout is the time limit of the check calls of one rebase
+// or rebase_replay request, if the embedding host sets no other limit.
+const DefaultRebaseTimeout = 30 * time.Second
+
+// SetRebaseTimeout sets the time limit of the check calls of one rebase or
+// rebase_replay request. A limit of zero or less sets DefaultRebaseTimeout.
+// A Host that As gives has the limit of its source at that time.
+func (h *Host) SetRebaseTimeout(limit time.Duration) { h.rebaseTimeout = limit }
+
+// checkDeadline starts the time limit of one rebase or rebase_replay
+// request (REBASE.md, Time limit). The request calls the function that it
+// gives before each check call. After the limit, that function refuses the
+// request with rebase_timeout. Thus one request can pass the limit by the
+// time of one call.
+func (h *Host) checkDeadline() func() {
+	limit := h.rebaseTimeout
+	if limit <= 0 {
+		limit = DefaultRebaseTimeout
+	}
+	deadline := time.Now().Add(limit)
+	return func() {
+		if !time.Now().Before(deadline) {
+			fail("rebase_timeout", "the check calls of this request used the time limit of "+limit.String()+"; the request has no result", "runtime")
+		}
+	}
+}
 
 // checkInputNames are the names of the check inputs table, in table order.
 var checkInputNames = []string{"item_id", "media_type", "depends_on", "changed", "removed", "upstream_changes"}
@@ -316,6 +346,7 @@ func (h *Host) runCheck(v *View, check Object, files map[string][]byte, reportRe
 // clean items and the conflicting items. It writes no report, no decision
 // and no activation.
 func (h *Host) rebase(v *View, q Object) Object {
+	limit := h.checkDeadline()
 	fromRef := text(item(q, "snapshot_ref"))
 	from := h.scoped(v, fromRef, "snapshot")
 	upstreamRef, _ := item(q, "upstream").(string)
@@ -395,6 +426,8 @@ func (h *Host) rebase(v *View, q Object) Object {
 		recoverFault(func() { files = h.files(v, h.scoped(v, c.check["snapshot_ref"], "snapshot")) })
 	}
 	c.call = func(id string, inputs Object) (output, code any) {
+		// A refusal at the limit writes nothing, also the stored inputs.
+		limit()
 		// Store the inputs first. A call that fails then keeps its replay
 		// evidence.
 		v.PutRaw("application/json", Encode(inputs))
@@ -450,6 +483,7 @@ func (h *Host) rebaseView(v *View, snapshot Object) Object {
 // the rebased text and the inputs again from the stored manifests, calls the
 // stored check again and writes nothing.
 func (h *Host) rebaseReplay(v *View, q Object) Object {
+	limit := h.checkDeadline()
 	ref := text(item(q, "rebase_ref"))
 	stored := h.scoped(v, ref, rebaseKind)
 	record := object(item(stored, "rebase"))
@@ -502,6 +536,7 @@ func (h *Host) rebaseReplay(v *View, q Object) Object {
 	}
 	changed := map[string]bool{}
 	result := replayRebase(record, held, build, func(id string) (any, any) {
+		limit()
 		return h.runCheck(v, check, files, nil, inputs[id])
 	})
 	if result["replay"] != "refused" {
