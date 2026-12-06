@@ -31,6 +31,9 @@ type Schemas struct {
 	// approval14 holds the protocol 1.4 schemas: the rebase, and the
 	// requires field of the two reads.
 	approval14 map[string]lifecycle.Object
+	// approval15 holds the protocol 1.5 schemas: the policy write and read
+	// of POLICY.md.
+	approval15 map[string]lifecycle.Object
 	patterns   map[string]*regexp.Regexp
 }
 
@@ -40,7 +43,7 @@ func ApprovalDir(schemaDir string) string {
 	return filepath.Join(schemaDir, "..", "approval", "schema")
 }
 
-// LoadApproval reads the approval API 1.1 schemas and any 1.2, 1.3 and 1.4 overrides. The file
+// LoadApproval reads the approval API 1.1 schemas and any 1.2, 1.3, 1.4 and 1.5 overrides. The file
 // credentials.schema.json is the sidecar credentials file, not an operation.
 func (s *Schemas) LoadApproval(dir string) error {
 	paths, err := filepath.Glob(filepath.Join(dir, "*.schema.json"))
@@ -162,41 +165,63 @@ func (s *Schemas) LoadApproval(dir string) error {
 	}
 	// Version 1.4 adds the two operations of the rebase and overrides the
 	// proposal read. It needs the 1.3 schemas.
-	paths, err = filepath.Glob(filepath.Join(dir, "1.4", "*.schema.json"))
+	rebase, err := s.loadMinor(dir, "1.4", protocol14)
 	if err != nil {
 		return err
 	}
-	rebase := map[string]lifecycle.Object{}
+	s.approval14 = rebase
+	if len(rebase) == 0 {
+		return nil
+	}
+	// Version 1.5 adds the policy write and read of POLICY.md. It needs the
+	// 1.4 schemas.
+	policy, err := s.loadMinor(dir, "1.5", protocol15)
+	if err != nil {
+		return err
+	}
+	s.approval15 = policy
+	return nil
+}
+
+// loadMinor reads the operation schemas of one protocol minor version in
+// dir/<version>. Each file must name an operation of ops, with a request
+// body, a result and the access type of the Host. The set is empty or has
+// each operation of ops.
+func (s *Schemas) loadMinor(dir, version string, ops map[string]bool) (map[string]lifecycle.Object, error) {
+	paths, err := filepath.Glob(filepath.Join(dir, version, "*.schema.json"))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]lifecycle.Object{}
 	for _, path := range paths {
 		raw, err := os.ReadFile(path)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		value, err := lifecycle.Decode(raw)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		doc, ok := value.(lifecycle.Object)
 		defs, has := doc["$defs"].(lifecycle.Object)
-		if !ok || !has || doc["x-entelos-protocol"] != "1.4" {
-			return fmt.Errorf("%s: invalid protocol 1.4 schema", path)
+		if !ok || !has || doc["x-entelos-protocol"] != version {
+			return nil, fmt.Errorf("%s: invalid protocol %s schema", path, version)
 		}
 		if err := s.compile(doc, path); err != nil {
-			return err
+			return nil, err
 		}
 		name := strings.TrimSuffix(filepath.Base(path), ".schema.json")
 		_, body := defs["request_body"].(lifecycle.Object)
 		_, result := defs["result"].(lifecycle.Object)
-		if !body || !result || !protocol14[name] || (doc["x-entelos-access"] == "read") != lifecycle.Reads[name] {
-			return fmt.Errorf("%s: invalid protocol 1.4 operation", path)
+		if !body || !result || !ops[name] || (doc["x-entelos-access"] == "read") != lifecycle.Reads[name] {
+			return nil, fmt.Errorf("%s: invalid protocol %s operation", path, version)
 		}
-		rebase[name] = defs
+		out[name] = defs
 	}
-	if len(rebase) != 0 && len(rebase) != len(protocol14) {
-		return fmt.Errorf("%s: protocol 1.4 needs %d operation schemas", dir, len(protocol14))
+	if len(out) != 0 && len(out) != len(ops) {
+		return nil, fmt.Errorf("%s: protocol %s needs %d operation schemas", dir, version, len(ops))
 	}
-	s.approval14 = rebase
-	return nil
+	return out, nil
 }
 
 // protocol13 lists the operations that protocol 1.3 adds or changes.
@@ -205,6 +230,9 @@ var protocol13 = map[string]bool{"propose": true, "activate": true, "proposal": 
 // protocol14 lists the operations that protocol 1.4 adds or changes.
 var protocol14 = map[string]bool{"rebase": true, "rebase_replay": true, "proposal": true, "resolve": true}
 
+// protocol15 lists the operations that protocol 1.5 adds.
+var protocol15 = map[string]bool{"policy_decide": true, "policy_replay": true}
+
 // protocol14Fields lists the result fields that only the 1.4 schemas
 // describe, by operation.
 var protocol14Fields = map[string][]string{"proposal": {"rebase", "requires"}, "resolve": {"requires"}}
@@ -212,6 +240,11 @@ var protocol14Fields = map[string][]string{"proposal": {"rebase", "requires"}, "
 // Operation gives the schema $defs of an operation for a protocol minor
 // version.
 func (s *Schemas) Operation(name string, minor int) (lifecycle.Object, bool) {
+	if minor >= 5 {
+		if defs, ok := s.approval15[name]; ok {
+			return defs, true
+		}
+	}
 	if minor >= 4 {
 		if defs, ok := s.approval14[name]; ok {
 			return defs, true

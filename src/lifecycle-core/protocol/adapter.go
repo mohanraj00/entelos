@@ -67,6 +67,9 @@ func requestID(request lifecycle.Object) string {
 
 // maxMinor is the highest minor version with loaded schemas.
 func (a *Adapter) maxMinor() int {
+	if len(a.Schemas.approval15) == len(protocol15) {
+		return 5
+	}
 	if len(a.Schemas.approval14) == len(protocol14) {
 		return 4
 	}

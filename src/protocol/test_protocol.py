@@ -29,13 +29,14 @@ SAFE_INT=2**53-1
 SCHEMAS={p.name[:-len('.schema.json')]:json.loads(p.read_text()) for p in sorted((HERE/'schema').glob('*.schema.json'))}
 ENVELOPE=SCHEMAS.pop('envelope')['$defs']
 OPERATIONS=SCHEMAS
-# Protocol 1.1, 1.2, 1.3 and 1.4 replace the schemas of some operations. A later version uses the latest replacement.
+# Protocol 1.1, 1.2, 1.3, 1.4 and 1.5 replace the schemas of some operations. A later version uses the latest replacement.
 _APPROVAL=HERE/'approval'/'schema'
 OVERRIDES={'1.1':{p.name[:-len('.schema.json')]:json.loads(p.read_text()) for p in sorted(_APPROVAL.glob('*.schema.json')) if p.name!='credentials.schema.json'},
            '1.2':{p.name[:-len('.schema.json')]:json.loads(p.read_text()) for p in sorted((_APPROVAL/'1.2').glob('*.schema.json'))},
            '1.3':{p.name[:-len('.schema.json')]:json.loads(p.read_text()) for p in sorted((_APPROVAL/'1.3').glob('*.schema.json'))},
-           '1.4':{p.name[:-len('.schema.json')]:json.loads(p.read_text()) for p in sorted((_APPROVAL/'1.4').glob('*.schema.json'))}}
-VERSIONS=('1.0','1.1','1.2','1.3','1.4')
+           '1.4':{p.name[:-len('.schema.json')]:json.loads(p.read_text()) for p in sorted((_APPROVAL/'1.4').glob('*.schema.json'))},
+           '1.5':{p.name[:-len('.schema.json')]:json.loads(p.read_text()) for p in sorted((_APPROVAL/'1.5').glob('*.schema.json'))}}
+VERSIONS=('1.0','1.1','1.2','1.3','1.4','1.5')
 
 def operation_schema(operation,version):
     """The schema of an operation for the protocol version of a response."""
