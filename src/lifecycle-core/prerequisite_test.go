@@ -6,6 +6,8 @@ package lifecycle
 // the store of the test.
 
 import (
+	"bytes"
+	"fmt"
 	"testing"
 )
 
@@ -236,4 +238,113 @@ func TestHostPrerequisiteVectors(t *testing.T) {
 			}
 		}
 	}
+}
+
+type prerequisiteReadStore struct {
+	Store
+	eventReads int
+}
+
+func (s *prerequisiteReadStore) Read(cursor any) (*View, error) {
+	v, err := s.Store.Read(cursor)
+	if err == nil {
+		v.source = prerequisiteReadSource{v.source, s}
+	}
+	return v, err
+}
+
+func (s *prerequisiteReadStore) Transact(expected, key, payload any, apply func(*View) (any, error)) (Object, error) {
+	return s.Store.Transact(expected, key, payload, func(v *View) (any, error) {
+		v.source = prerequisiteReadSource{v.source, s}
+		return apply(v)
+	})
+}
+
+type prerequisiteReadSource struct {
+	objectSource
+	store *prerequisiteReadStore
+}
+
+func (s prerequisiteReadSource) object(handle string) ([]byte, error) {
+	body, err := s.objectSource.object(handle)
+	if bytes.HasPrefix(body, []byte(Media("event")+"\x00")) {
+		s.store.eventReads++
+	}
+	return body, err
+}
+
+func TestPrerequisiteEventReads(t *testing.T) {
+	const (
+		entries = 16
+		from    = "2026-11-01"
+		until   = "2027-01-01"
+	)
+	vectors := prerequisiteVectors(t)
+	dependent := decoded(t, manifestText(vectors, "card-1"))
+	dependentHead := upstreamSubject(dependent)
+	subjects := Array{dependentHead}
+	requires, selected := Array{}, Array{}
+	manifests := Object{}
+	for i := range entries {
+		partition := fmt.Sprintf("part-%02d", i)
+		manifest := decoded(t, manifestText(vectors, "recipe-1"))
+		manifest["partition"] = partition
+		raw := string(Encode(manifest))
+		head := upstreamSubject(manifest)
+		subjects = append(subjects, head)
+		manifests[head] = Object{"text": raw, "ref": textRef(raw)}
+		entry := Object{"collection": manifest["collection"], "partition": partition, "ref": textRef(raw)}
+		requires = append(requires, entry)
+		selected = append(selected, with(entry, Object{"selected": true}))
+	}
+	dependent["requires"] = requires
+	raw := string(Encode(dependent))
+	manifests[dependentHead] = Object{"text": raw, "ref": textRef(raw)}
+	r := newPrerequisiteRun(t, Object{"subjects": subjects, "manifests": manifests})
+	prepare := func(head string) {
+		t.Helper()
+		if got := r.step(head, Object{"propose": head, "from": from, "until": until}); got != head {
+			t.Fatalf("propose %s: %v", head, got)
+		}
+		r.step(head, Object{"approve": head})
+	}
+	for _, subject := range subjects[1:] {
+		head := text(subject)
+		prepare(head)
+		r.w.must("reviewer", "reviewer", "activate", Object{"decision_ref": r.decisions[head]})
+	}
+	prepare(dependentHead)
+	store := &prerequisiteReadStore{Store: r.w.store}
+	r.w.store = store
+	checkReads := func(t *testing.T, got, want int) {
+		t.Helper()
+		if got != want {
+			t.Errorf("read %d event records, want %d (one read per stored event)", got, want)
+		}
+	}
+	checkSelected := func(t *testing.T, role string, q Object) {
+		t.Helper()
+		out, err := r.read(role, q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !equal(out["requires"], selected) {
+			t.Errorf("requires = %s, want %s", Encode(out["requires"]), Encode(selected))
+		}
+	}
+	r.w.must("reviewer", "reviewer", "activate", Object{"decision_ref": r.decisions[dependentHead]})
+	activationReads := store.eventReads
+	t.Run("activate", func(t *testing.T) {
+		checkReads(t, activationReads, entries)
+	})
+	t.Run("proposal", func(t *testing.T) {
+		store.eventReads = 0
+		checkSelected(t, "reviewer", Object{"op": "proposal", "snapshot_ref": r.snapshots[dependentHead]})
+		checkReads(t, store.eventReads, entries+1)
+	})
+	t.Run("resolve", func(t *testing.T) {
+		store.eventReads = 0
+		checkSelected(t, "reader", Object{"op": "resolve", "function": dependentHead, "date": from})
+		checkReads(t, store.eventReads, entries+1)
+	})
 }
