@@ -4,48 +4,37 @@ package lifecycle
 // package uses these declarations to implement Store. The stores of this
 // package use the same rules. See src/cel-lifecycle/storage-port.md.
 
-import "bytes"
+import (
+	"bytes"
+	"maps"
+)
 
 // ObjectReader reads committed object bodies by their store handle, for
-// store adapters. The body must be the exact envelope bytes that the
+// store adapters. Each body must be the exact envelope bytes that the
 // adapter stored. A view checks each body against its content reference.
+// ReadObject reads one body. EachObject gives the body of each handle to
+// visit, in handle order, for a scope scan, and keeps no body after the
+// call.
 type ObjectReader interface {
 	ReadObject(handle string) ([]byte, error)
-}
-
-// BatchObjectReader reads many committed object bodies in one call, for
-// store adapters. EachObject gives each body to visit, in handle order, and
-// keeps no body after the call. A scope scan uses it if the reader of a
-// view implements it. Else the scan reads each handle with ReadObject.
-type BatchObjectReader interface {
-	ObjectReader
 	EachObject(handles []string, visit func(body []byte) error) error
 }
 
-// NewStoreView gives a view at a cursor, for store adapters. The view takes
-// ownership of state and entries: give each view its own copy (see
-// CloneState). entries maps an object name ("o-" and the hex digest of the
-// content reference) to the store handle that reader reads. reader must not
-// be nil.
+// NewStoreView gives a view at a cursor, for store adapters. The view
+// keeps its own copy of state and entries, so the adapter can keep and
+// change its own. entries maps an object name ("o-" and the hex digest of
+// the content reference) to the store handle that reader reads. reader
+// must not be nil.
 func NewStoreView(reader ObjectReader, cursor string, state Object, entries map[string]string) *View {
-	var source objectSource = readerSource{reader}
-	if batch, ok := reader.(BatchObjectReader); ok {
-		source = batchReaderSource{readerSource{reader}, batch}
-	}
-	return newView(source, cursor, state, entries)
+	return newView(readerSource{reader}, cursor, cloneState(state), maps.Clone(entries))
 }
 
 type readerSource struct{ reader ObjectReader }
 
 func (s readerSource) object(handle string) ([]byte, error) { return s.reader.ReadObject(handle) }
 
-type batchReaderSource struct {
-	readerSource
-	batch BatchObjectReader
-}
-
-func (s batchReaderSource) eachObject(handles []string, visit func(body []byte) error) error {
-	return s.batch.EachObject(handles, visit)
+func (s readerSource) eachObject(handles []string, visit func(body []byte) error) error {
+	return s.reader.EachObject(handles, visit)
 }
 
 // Staged gives a copy of the objects that the transaction of this view

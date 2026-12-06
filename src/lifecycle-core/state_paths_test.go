@@ -40,7 +40,7 @@ func TestStateChangesApplyGivesTheLaterState(t *testing.T) {
 					net[path] = value
 				}
 			}
-			got, err := net.Apply(CloneState(stored[from]))
+			got, err := net.Apply(cloneState(stored[from]))
 			if err != nil {
 				t.Fatalf("%d to %d: %v", from, to, err)
 			}

@@ -81,7 +81,6 @@ experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckDecision
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckRequestKey(key any) (string, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckStepResult(req StepRequest, res StepResult) error
 stable github.com/mohanraj00/entelos/src/lifecycle-core func CheckTime(value string) error
-experimental github.com/mohanraj00/entelos/src/lifecycle-core func CloneState(state Object) Object
 stable github.com/mohanraj00/entelos/src/lifecycle-core func ContentRef(envelope []byte) string
 stable github.com/mohanraj00/entelos/src/lifecycle-core func Decode(raw []byte) (any, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func DiffState(base, next Object, baseStored bool) (Object, StateChanges, error)
@@ -111,7 +110,6 @@ experimental github.com/mohanraj00/entelos/src/lifecycle-core func VerifyActivat
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func VerifySigned(raw []byte, keys *KeySet) (Object, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func VerifySuspension(signed []byte, keys *KeySet) (Object, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Array = []any
-experimental github.com/mohanraj00/entelos/src/lifecycle-core type BatchObjectReader interface { ObjectReader EachObject(handles []string, visit func(body []byte) error) error }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type CELRunner struct { Runtime Runtime }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type CELRuntime struct { Binary, Work string }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Candidate struct { SnapshotRef string BundleRef string EngineBuild string }
@@ -126,7 +124,7 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core type Int struct { Text s
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type KeySet struct { }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type MemoryStore struct { BeforePublish func() error }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Object = map[string]any
-experimental github.com/mohanraj00/entelos/src/lifecycle-core type ObjectReader interface { ReadObject(handle string) ([]byte, error) }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ObjectReader interface { ReadObject(handle string) ([]byte, error) EachObject(handles []string, visit func(body []byte) error) error }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type Publisher interface { Publish(ctx context.Context, record, signed []byte) error }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type QualificationInput struct { Candidate Candidate Files map[string][]byte Cases any }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Runner interface { Identity() (string, error) Expected(c Candidate) string Qualify(in QualificationInput) (Verdict, error) }

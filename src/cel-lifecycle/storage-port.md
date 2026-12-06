@@ -26,11 +26,11 @@ High-volume services are outside the scope of the Git and SQLite adapters. The c
 
 A store adapter in another package implements `Store` with these declarations of `lifecycle`. Each one is experimental until a release names it stable.
 
-- `NewStoreView` gives a view at a cursor. The adapter gives each view its own state (`CloneState`) and a map from object name to store handle. `ObjectReader` reads an object body by its handle. If the reader also implements `BatchObjectReader`, a scope scan reads all objects of the view in one call.
+- `NewStoreView` gives a view at a cursor, from a state and a map from object name to store handle. The view keeps its own copy of both. `ObjectReader` reads an object body by its handle, and reads the objects of a scope scan in one call.
 - `CheckRequestKey` checks the request key. `RequestDigest` gives the identity of a payload. The adapter keeps the digest and the result for each key, and gives the original result for a retry with the same digest.
 - `View.Staged` gives the objects that `apply` staged. The adapter writes them in the same commit as the new root.
 - `View.RunCommitSteps` runs the commit steps. The adapter calls it after it owns the root update and before the commit. If it gives an error, the adapter keeps nothing. An adapter that calls it embeds `CommitSteps`. A Host with a publisher refuses a store without that mark.
-- `DiffState` gives the changed state rows of a write, and `RebuildState` makes a state from its rows. `StateChanges.Apply` changes a cached state by the rows of later revisions, so an adapter does not rebuild the full state after a write of another handle. A row is a path and a value. The paths in byte order put each parent before its children. Thus an adapter can store only the changed rows, as the SQLite adapter does.
+- `DiffState` gives the changed state rows of a write, and `RebuildState` makes a state from its rows. `StateChanges.Apply` gives a copy of a cached state, changed by the rows of later revisions, so an adapter does not rebuild the full state after a write of another handle. A row is a path and a value. The paths in byte order put each parent before its children. Thus an adapter can store only the changed rows, as the SQLite adapter does.
 
 The test kit `storetest` ([storetest/](../lifecycle-core/storetest/)) has the vector runner, the store-neutral port cases, the Host cases and a volume harness. It uses only the standard library. An adapter runs it in its own tests.
 
