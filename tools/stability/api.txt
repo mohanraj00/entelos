@@ -71,14 +71,19 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core func (*View) Get(ref any
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*View) GetRaw(ref any, mime string) ([]byte, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*View) Put(kind string, value any) string
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*View) PutRaw(mime string, raw []byte) string
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*View) RunCommitSteps() error
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*View) Staged() map[string][]byte
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (FileClock) Now() (string, error)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func (StateChanges) Apply(state Object) (Object, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (SystemClock) Now() (string, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func ByteDigest(raw []byte) string
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckDecisionEvent(value any) Object
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckRequestKey(key any) (string, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckStepResult(req StepRequest, res StepResult) error
 stable github.com/mohanraj00/entelos/src/lifecycle-core func CheckTime(value string) error
 stable github.com/mohanraj00/entelos/src/lifecycle-core func ContentRef(envelope []byte) string
 stable github.com/mohanraj00/entelos/src/lifecycle-core func Decode(raw []byte) (any, error)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func DiffState(base, next Object, baseStored bool) (Object, StateChanges, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func EmptyState() Object
 stable github.com/mohanraj00/entelos/src/lifecycle-core func Encode(value any) []byte
 stable github.com/mohanraj00/entelos/src/lifecycle-core func Envelope(mime string, raw []byte) []byte
@@ -93,8 +98,11 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core func NewHostWithRunner(s
 stable github.com/mohanraj00/entelos/src/lifecycle-core func NewMemoryStore() *MemoryStore
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func NewSigner(raw []byte) (*Signer, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func NewSigningKey(random io.Reader) ([]byte, error)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func NewStoreView(reader ObjectReader, cursor string, state Object, entries map[string]string) *View
 stable github.com/mohanraj00/entelos/src/lifecycle-core func OpenGitStore(path string) (*GitStore, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func ParseKeySet(raw []byte) (*KeySet, error)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func RebuildState(each func(add func(path, value string) error) error) (Object, error)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func RequestDigest(payload any) string
 stable github.com/mohanraj00/entelos/src/lifecycle-core func RoleNames() []string
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func StepDecisionInputs(req StepRequest, res StepResult) (Object, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func StepRequestRef(req StepRequest) (string, error)
@@ -106,6 +114,7 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core type CELRunner struct { 
 stable github.com/mohanraj00/entelos/src/lifecycle-core type CELRuntime struct { Binary, Work string }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Candidate struct { SnapshotRef string BundleRef string EngineBuild string }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Clock interface { Now() (string, error) }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type CommitSteps struct { }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Fault struct { Code, Message, Stage string }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type FileClock struct { Path string }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type GitResult struct { Code int Stdout, Stderr []byte }
@@ -115,11 +124,13 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core type Int struct { Text s
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type KeySet struct { }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type MemoryStore struct { BeforePublish func() error }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Object = map[string]any
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ObjectReader interface { ReadObject(handle string) ([]byte, error) EachObject(handles []string, visit func(body []byte) error) error }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type Publisher interface { Publish(ctx context.Context, record, signed []byte) error }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type QualificationInput struct { Candidate Candidate Files map[string][]byte Cases any }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Runner interface { Identity() (string, error) Expected(c Candidate) string Qualify(in QualificationInput) (Verdict, error) }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Runtime interface { Build() (string, error) Execute(files map[string][]byte, command string, inputs []byte, cases any) (any, error) }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type Signer struct { }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type StateChanges map[string]*string
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type StepOutcome struct { Status string RequestRef string RunID string OutputDigest string OutputSize int64 TraceDigest string Reason string }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type StepRequest struct { Step string Inputs map[string]string }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type StepResult struct { Outcome StepOutcome Output []byte Trace []byte }
