@@ -1,0 +1,1 @@
+{"name": "approval-policy", "output": {"type": "string"}, "variables": [{"name": "report_passed", "type": "bool"}, {"name": "audit_rate_ppm", "type": "int"}]}

@@ -1,0 +1,142 @@
+# A sample deployment of the example content service for a cluster. It is
+# a sample, not a tested release file: replace the image, the namespace,
+# the storage class and the item files. CI does not apply it.
+#
+# The operator makes the secret content-service-keys with three files:
+# signing-key.json, issuer.json and credentials.json. The service accepts
+# a private file only with mode 0600 and the owner of the process. A secret
+# volume gives the owner root. Thus an init container copies the three
+# files to a memory volume as the user of the service.
+#
+# The HTTP binding listens on all addresses. Put a TLS proxy in front of
+# it: the binding has no TLS.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: content-service-config
+data:
+  config.json: |
+    {
+      "store": {"kind": "sqlite", "path": "/var/lib/entelos/store.db"},
+      "context": "/etc/content-service/config/context.json",
+      "runtime": "/opt/entelos/bin/cel-handoff",
+      "work": "/var/lib/entelos/work",
+      "schema": "/opt/entelos/protocol/schema",
+      "items": "/var/lib/entelos/items",
+      "http_listen": "0.0.0.0:8080",
+      "http_allow_remote": true,
+      "issuer_file": "/etc/content-service/secrets/issuer.json",
+      "credentials_file": "/etc/content-service/secrets/credentials.json",
+      "signing_key": "/etc/content-service/secrets/signing-key.json",
+      "publish_dir": "/var/lib/entelos/publish"
+    }
+  context.json: |
+    {
+      "scope": "kitchen",
+      "runner_actor": "runner-a",
+      "worker": "service-worker",
+      "functions": ["content:menu/main", "content:notes/main", "approval-policy", "notes.conflict"],
+      "policy_functions": ["approval-policy"],
+      "conflict_checks": [
+        {"head": {"kind": "content", "collection": "notes", "partition": "main"}, "function": "notes.conflict"}
+      ],
+      "requirements": [
+        {"head": {"kind": "content", "collection": "menu", "partition": "main"}, "requirement": "human"},
+        {"head": {"kind": "content", "collection": "notes", "partition": "main"}, "requirement": "policy"}
+      ]
+    }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: content-service-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: content-service
+spec:
+  # One writer process for one store.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: content-service
+  template:
+    metadata:
+      labels:
+        app: content-service
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: private-files
+          image: docker.io/library/busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+          command: ["sh", "-c", "umask 077 && cp /secrets-in/signing-key.json /secrets-in/issuer.json /secrets-in/credentials.json /secrets/ && chmod 600 /secrets/*.json"]
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: keys, mountPath: /secrets-in, readOnly: true}
+            - {name: private, mountPath: /secrets}
+      containers:
+        - name: content-service
+          # Replace with your registry and the digest of your build.
+          image: registry.example.test/content-service@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args: ["--config", "/etc/content-service/config/config.json"]
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: config, mountPath: /etc/content-service/config, readOnly: true}
+            - {name: private, mountPath: /etc/content-service/secrets, readOnly: true}
+            - {name: data, mountPath: /var/lib/entelos}
+            - {name: items, mountPath: /var/lib/entelos/items, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap: {name: content-service-config}
+        - name: keys
+          secret: {secretName: content-service-keys, defaultMode: 0440}
+        - name: private
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
+        - name: data
+          persistentVolumeClaim: {claimName: content-service-data}
+        # The item files that the item runner reads. Replace this volume
+        # with the source of your application.
+        - name: items
+          configMap: {name: content-service-items}
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: content-service
+spec:
+  selector:
+    app: content-service
+  ports:
+    - {name: http, port: 8080, targetPort: http}

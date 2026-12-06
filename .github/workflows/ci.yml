@@ -128,9 +128,63 @@ jobs:
           path: ${{ runner.temp }}/vdr-report
           retention-days: 14
           if-no-files-found: warn
+  # The example service of #285: the full content cycle over HTTP with each store kind.
+  content-service:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [git, sqlite]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.2
+          cache: false
+      - name: Build the CEL executable
+        working-directory: src/cel-handoff
+        run: go build -mod=readonly -trimpath -buildvcs=false -o "$RUNNER_TEMP/bin/cel-handoff" ./cmd/cel-handoff
+      - name: Run the content cycle
+        working-directory: examples/content-service
+        env:
+          CONTENT_SERVICE_STORE: ${{ matrix.store }}
+          CONTENT_SERVICE_REQUIRE: '1'
+        run: |
+          LIFECYCLE_CEL_BINARY="$RUNNER_TEMP/bin/cel-handoff" go test -mod=readonly -count=1 -v -tags entelos_sqlite ./...
+          go vet -mod=readonly -tags entelos_sqlite ./...
+  # The image of the example service: build it with no push, then start it from mounted files only.
+  content-service-image:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.2
+          cache: false
+      - name: Build the image
+        run: docker build --file examples/content-service/Dockerfile --tag content-service:ci .
+      - name: Start the image from mounted files
+        working-directory: examples/content-service
+        env:
+          CONTENT_SERVICE_IMAGE: content-service:ci
+        run: go test -mod=readonly -count=1 -v -run TestImageStart .
   # The required check. Add each project job to needs. A skipped job passes. A failed or cancelled job fails.
   ci-ok:
-    needs: [changes, shared-project, actionlint, standalone]
+    needs: [changes, shared-project, actionlint, standalone, content-service, content-service-image]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2

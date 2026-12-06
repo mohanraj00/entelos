@@ -1,0 +1,14 @@
+{
+  "scope": "kitchen",
+  "runner_actor": "runner-a",
+  "worker": "service-worker",
+  "functions": ["content:menu/main", "content:notes/main", "approval-policy", "notes.conflict"],
+  "policy_functions": ["approval-policy"],
+  "conflict_checks": [
+    {"head": {"kind": "content", "collection": "notes", "partition": "main"}, "function": "notes.conflict"}
+  ],
+  "requirements": [
+    {"head": {"kind": "content", "collection": "menu", "partition": "main"}, "requirement": "human"},
+    {"head": {"kind": "content", "collection": "notes", "partition": "main"}, "requirement": "policy"}
+  ]
+}
