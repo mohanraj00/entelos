@@ -20,9 +20,10 @@ type VolumeConfig struct {
 	// record is one receipt of an invoke request. Each point is more than
 	// one.
 	Points []int
-	// Writers is the count of writers of the second phase. Each writer has
-	// its own store handle and its own Host. Zero or one skips the phase.
-	Writers int
+	// Phases are the writer counts of the phases, in their order. Each
+	// phase uses a new store. Each writer has its own store handle and its
+	// own Host. Nil is one phase with one writer.
+	Phases []int
 	// Open gives a new handle of the named store. The first call for a
 	// name gives an empty store. Each later call for the name gives another
 	// handle of the same store. The caller closes each handle.
@@ -61,19 +62,22 @@ type VolumePoint struct {
 	Bytes        int64   `json:"store_bytes"`
 }
 
-// RunVolume measures a store as its record count grows. The first phase
-// uses one writer on the store "volume-1". If Writers is more than one, the
-// second phase uses that count of writers on the store "volume-<Writers>".
-// A writer retries a write after stale_revision, with exponential backoff
-// and jitter. RunVolume gives the measured points of both phases.
+// RunVolume measures a store as its record count grows. A phase with N
+// writers uses the store "volume-<N>". A writer retries a write after
+// stale_revision, with exponential backoff and jitter. RunVolume gives the
+// measured points of each phase.
 func RunVolume(t *testing.T, c VolumeConfig) []VolumePoint {
 	t.Helper()
 	if c.Limit == 0 {
 		c.Limit = time.Second
 	}
-	points := volumePhase(t, c, 1)
-	if c.Writers > 1 {
-		points = append(points, volumePhase(t, c, c.Writers)...)
+	phases := c.Phases
+	if phases == nil {
+		phases = []int{1}
+	}
+	var points []VolumePoint
+	for _, writers := range phases {
+		points = append(points, volumePhase(t, c, max(writers, 1))...)
 	}
 	return points
 }

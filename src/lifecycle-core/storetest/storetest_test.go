@@ -24,8 +24,8 @@ func TestVectorAbortKeepsEarlierMismatches(t *testing.T) {
 func TestVolumeRunOnMemory(t *testing.T) {
 	stores := map[string]*lifecycle.MemoryStore{}
 	points := RunVolume(t, VolumeConfig{
-		Points:  []int{10, 40},
-		Writers: 4,
+		Points: []int{10, 40},
+		Phases: []int{1, 4},
 		Open: func(t testing.TB, name string) lifecycle.Store {
 			if stores[name] == nil {
 				stores[name] = lifecycle.NewMemoryStore()

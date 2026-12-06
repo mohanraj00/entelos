@@ -59,3 +59,14 @@ func TestStoreReopensExactState(t *testing.T) {
 		storetest.RunReopenExactState(t, store, func() lifecycle.Store { return store }, lifecycle.NewMemoryStore())
 	})
 }
+
+func TestStoreLifecyclePath(t *testing.T) {
+	t.Run("git", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "state.git")
+		storetest.RunLifecyclePath(t, func() lifecycle.Store { return openGit(t, path) })
+	})
+	t.Run("memory", func(t *testing.T) {
+		store := lifecycle.NewMemoryStore()
+		storetest.RunLifecyclePath(t, func() lifecycle.Store { return store })
+	})
+}

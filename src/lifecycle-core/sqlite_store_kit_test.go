@@ -72,3 +72,8 @@ func TestSQLitePublisherSuccessBeforeCommitFailure(t *testing.T) {
 			BEGIN INSERT INTO broken VALUES (-1); END;`)
 	}, func() { exec("DROP TRIGGER fail_commit") })
 }
+
+func TestSQLiteLifecyclePath(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.db")
+	storetest.RunLifecyclePath(t, func() lifecycle.Store { return openSQLite(t, path) })
+}
