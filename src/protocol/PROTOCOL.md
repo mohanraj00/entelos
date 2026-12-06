@@ -266,7 +266,7 @@ Limits of 1.4:
 - No session vector has an activation of a content candidate, for the same reason. Thus no session vector has `prerequisite_not_active` or a read with `requires`. The Go test has them.
 - The rebase record and the layer fields stay experimental formats. The 1.4 schemas check their shape on the wire, not their rules.
 - The `rebase` field of a `proposal` result repeats the decisions for each clean item. A result over the frame bound gets `response_too_large`, as each result does. Then the `record` read gives the rebase record.
-- A `rebase_replay` of a record with a check calls the engine one time for each item. A manifest can have 1024 items.
+- A `rebase` and a `rebase_replay` of a record with a check call the engine one time for each item. A manifest can have 1024 items. The adapter holds its lock for the full request. Thus one request has a time limit for its check calls, 30 seconds by default. Over the limit, the result is `rebase_timeout` with the stage `runtime` ([REBASE.md](content/REBASE.md#time-limit)). Then the adapter takes the next request.
 
 ## Limits
 
