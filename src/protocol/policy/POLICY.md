@@ -209,7 +209,7 @@ The `replay` operation of the `invoke` receipt also works. It writes a replay re
 
 - The qualification report gets the optional field `change_class`. The `ChangeClass` field of the runner verdict gives it. A report without a change class keeps the bytes of an earlier Host.
 - The stop control is the current `suspend` operation, with the policy activation in `targets`.
-- The Go API and the JSONL Host have `policy_decide` and `policy_replay`. The wire protocol of the sidecar and the HTTP binding does not have them.
+- The Go API and the JSONL Host have `policy_decide` and `policy_replay`. Wire protocol 1.5 carries them on the socket and on the HTTP binding ([PROTOCOL.md](../PROTOCOL.md#version-15)).
 
 ## Versions
 
@@ -247,7 +247,6 @@ The checker applies the same rules as the Host. Agreement of the checker and the
 - This version calls one policy function for each Host.
 - The `proposal` read does not list the policy verdicts, and the `proposals` read does not show a selected accept as an audit task. The `policy_decide` result and the `record` read give the verdict.
 - The decision stream of [EVENTS.md](../events/EVENTS.md) does not export a policy verdict.
-- The wire protocol does not have `policy_decide` or `policy_replay`.
 - The change class is a statement of the qualification runner. Entelos does not check it. The runner policy of the Host decides which runner it trusts.
 - The evidence inputs are statements of the producer ([EVIDENCE.md](../evidence/EVIDENCE.md#limits)). A policy that reads them trusts the producer.
 - The audit selects a sample. It does not show that the other accepts are correct. An audit happens after the accept, so a selected accept can be active before a person reads it.

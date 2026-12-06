@@ -99,6 +99,17 @@
     "status": "ok",
     "result": {}
    },
+   "valid": true
+  },
+  {
+   "name": "success-version-1.6",
+   "def": "success",
+   "value": {
+    "protocol": "1.6",
+    "request_id": "r-1",
+    "status": "ok",
+    "result": {}
+   },
    "valid": false
   },
   {
@@ -181,6 +192,21 @@
    "def": "failure",
    "value": {
     "protocol": "1.5",
+    "request_id": "r-1",
+    "status": "invalid_request",
+    "diagnostic": {
+     "code": "invalid_request",
+     "stage": "protocol",
+     "message": "m"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "failure-version-1.6",
+   "def": "failure",
+   "value": {
+    "protocol": "1.6",
     "request_id": "r-1",
     "status": "invalid_request",
     "diagnostic": {

@@ -15,7 +15,8 @@
     "1.1",
     "1.2",
     "1.3",
-    "1.4"
+    "1.4",
+    "1.5"
   ],
   "files": [
     "src/protocol/schema/*.json",
@@ -26,7 +27,8 @@
     "src/cel-lifecycle/conformance/ingest/*.json",
     "src/protocol/approval/schema/1.2/*.json",
     "src/protocol/approval/schema/1.3/*.json",
-    "src/protocol/approval/schema/1.4/*.json"
+    "src/protocol/approval/schema/1.4/*.json",
+    "src/protocol/approval/schema/1.5/*.json"
   ],
   "sha256": {
     "src/protocol/schema/ack.schema.json": "ea03ff1537dcbc50519a480e4dd575e9029480a46c26ebc51922d31711892b4d",
@@ -35,7 +37,7 @@
     "src/protocol/schema/claim.schema.json": "d05a7f6738d3b1187d908ace2ad40c8b68719c6f37a17e3421fee83d5b7dcc44",
     "src/protocol/schema/decide.schema.json": "749b5e33cd6d153674b58c30b340c4aee5c901edd23305fb988ee073bc1272c1",
     "src/protocol/schema/describe.schema.json": "2849a869061e9b7d106c77ddf3f730de51e58d7fc0cababf9b62d1be967eec77",
-    "src/protocol/schema/envelope.schema.json": "7eb528974d2c25f89bac8ccb50234f1a9b0f31635fe27b05cc20e9d67e44d8a5",
+    "src/protocol/schema/envelope.schema.json": "b407a36ff8881f65c8bb1ae7504592734dd0346fcb01628b35ec09b51a35c5ab",
     "src/protocol/schema/ingest.schema.json": "01be0e5e5a08a92273d47b05e232ce6fa67b26168db6832fafac7baf8209cb73",
     "src/protocol/schema/inspect.schema.json": "8b0a036d6a3a7c66f3a1a5613ef89063d5e0fa641233f806d83fbda773261c99",
     "src/protocol/schema/invoke.schema.json": "793944611bb3e0ad0f8a21d29990adcd4f69ef86d6de37ef1507ee2b56c53e5f",
@@ -52,13 +54,14 @@
     "src/protocol/schema/source.schema.json": "7801ad507a0c4e9d6cfad186874964267e5058d089b6725b9245076db9b9ae22",
     "src/protocol/schema/suspend.schema.json": "316a62cfb0399487f5a3fda2c27d82062b805f7c7b707e6e120b1da14a34561a",
     "src/protocol/schema/takeover.schema.json": "3f593bcfc24dbf3dac50f0f59ad2e126606be918d9a317cc43295bb430ce0640",
-    "src/protocol/vectors/envelope-schema.json": "d6fc3bc3a01c983784e3dbb37abf1dca5c8f1999ab82483233a01fc77df2a1ab",
+    "src/protocol/vectors/envelope-schema.json": "a0ea8380cfa17938c2c4361c901cefe7697451384b379d8be0f704c52a8bd8f4",
     "src/protocol/vectors/jcs.json": "2411c4764130048bff3caf1f785800f6a2df3be1ea5cfa3920b1c9145b09d13d",
     "src/protocol/vectors/session-body.json": "031532c1a2262cf8f1d10f146bc4827b88cfc6474a7a490b2a1b995c6342bc92",
-    "src/protocol/vectors/session-content.json": "71004e19b728d61a3a58e558560f6d6cf47532c4c472c4a3081129464b908537",
-    "src/protocol/vectors/session-envelope.json": "feeac5130cec50287bce86731e91abfca50f100eed3442bc520aa99fde9b4ccb",
+    "src/protocol/vectors/session-content.json": "cc69711bde9cd86646c25f1e1a0479b6ce5aa20b23cbf0f60d26bc90adca0cb4",
+    "src/protocol/vectors/session-envelope.json": "8bc183854f33672a969b3ff71caede98fb6438ff0412c077e3ea3787771f4672",
     "src/protocol/vectors/session-legacy-content.json": "3dd931ec1bd5eb27d6099dda4e0c30a7b73e319bd2abc412f49b1c90da006896",
     "src/protocol/vectors/session-lifecycle.json": "ac6e4cb56caf68f0bc4b2406781d802ffc7af61e1c37091777a88a0256c30c9d",
+    "src/protocol/vectors/session-policy.json": "ff18ca422686977e32ebc604e32ce69ee35dcc59b08870ea814fbb2831b0a06a",
     "src/protocol/vectors/session-prerequisite.json": "323fe2e044233ce268c10f0585c4e173328e9a0ecbc2b2ff4955492b6d71a548",
     "src/protocol/vectors/session-rebase.json": "8e1193c3e6af8d7e3b56b2aea00ef3b1e845c07a2b30d6129a5bbf6c65030d9f",
     "src/protocol/vectors/session-stream.json": "044d13fe610428a80ed6a8ca518887cd9053dfd96e2510b96edd07ecc31dc38d",
@@ -71,7 +74,7 @@
     "src/protocol/approval/vectors/approval-reject.json": "9215168d5c9c694b717a92a69bd9d8cc125bc53200c26e04a467a69d8ea70aaf",
     "src/protocol/approval/vectors/approval-scope.json": "59379ab38594bb05bfe3c71584f2741d4f8f5a29f6b6b21d9a9520a7feca27c8",
     "src/protocol/approval/vectors/approval-verdicts.json": "881c27ead1ea9dac1a5c8a4f3c746c90b956eebf1301d5d1ffc88b310c84f35c",
-    "src/protocol/approval/vectors/approval-version.json": "88dc68c15bc9cf292599fa8cf4eca51512dc2b293f2145bab69c49b4ed9c4a91",
+    "src/protocol/approval/vectors/approval-version.json": "76403db96ffbbc93cd505ffaf2a013a3b41926a6c0af85c09250edc736b17a13",
     "src/protocol/approval/vectors/page-cases.json": "ef4d0076f2ba7b6cb54f519952023b609ed1a77789352e00e9ee3548c884673a",
     "src/cel-lifecycle/conformance/storage/content-identity.json": "21557800b9bbc032f98350529fb48b2163fe52b001eb6b029d03d3243b0e8ffd",
     "src/cel-lifecycle/conformance/storage/empty-store.json": "efc93147c46b147749b7713d3cf64ffa3a9bcf9cb9b9308fdc558486022b4208",
@@ -106,6 +109,8 @@
     "src/protocol/approval/schema/1.4/proposal.schema.json": "dcbced491e829acf3c53a4290f6a8cc4cdef2d529f728425f46d10421cd02153",
     "src/protocol/approval/schema/1.4/rebase.schema.json": "44bfe18bfa58fb47e01047c014be10f57f8431acb8aaac56a14746b438d49ccc",
     "src/protocol/approval/schema/1.4/rebase_replay.schema.json": "327771d18c4948ed32fac27d9031f86061b474f0aa11e2e197a5b8e9df7937ab",
-    "src/protocol/approval/schema/1.4/resolve.schema.json": "adbab0184bcc8d0d74c9b732a46fe36a71e4bf5c464fec31baeea5ec142dc116"
+    "src/protocol/approval/schema/1.4/resolve.schema.json": "adbab0184bcc8d0d74c9b732a46fe36a71e4bf5c464fec31baeea5ec142dc116",
+    "src/protocol/approval/schema/1.5/policy_decide.schema.json": "c79c4fac343b16dd7a301878b7ef6f1c9146307371ae3c863e43d98070b1b812",
+    "src/protocol/approval/schema/1.5/policy_replay.schema.json": "cef2f6631dee4d7312dc99fb2d8ac5cb95eb7cbcd61898651c7ac986ccb915d0"
   }
 }
