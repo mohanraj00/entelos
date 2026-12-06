@@ -33,7 +33,7 @@ func (s *sqliteSnapshot) copyEntries() map[string]string {
 }
 
 func (s *sqliteSnapshot) view(source *SQLiteStore) *View {
-	return newView(source, s.cursor, CloneState(s.state), s.copyEntries())
+	return newView(source, s.cursor, cloneState(s.state), s.copyEntries())
 }
 
 func sqliteReadRequests(q sqliteQuery, seq int64) (Object, error) {

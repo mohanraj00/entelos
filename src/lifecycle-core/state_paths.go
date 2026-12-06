@@ -56,10 +56,8 @@ func DiffState(base, next Object, baseStored bool) (Object, StateChanges, error)
 	return state, changes, err
 }
 
-// CloneState gives a deep copy of the objects and arrays of a state, for
-// store adapters. A view takes ownership of its state, so an adapter that
-// keeps a state gives each view a clone.
-func CloneState(state Object) Object { return cloneValue(state).(Object) }
+// cloneState gives a deep copy of the objects and arrays of a state.
+func cloneState(state Object) Object { return cloneValue(state).(Object) }
 
 // RebuildState makes a state from its rows, for store adapters. each calls
 // add one time for each row that is valid at the revision, in byte order of
@@ -114,8 +112,8 @@ func RebuildState(each func(add func(path, value string) error) error) (Object, 
 }
 
 // Apply changes a state by the rows of c, for store adapters, and gives
-// the result. state has no "requests" field, and the caller owns it: Apply
-// can change it in place. c holds the rows that changed between two
+// the result. state has no "requests" field. Apply does not change state:
+// it changes a copy. c holds the rows that changed between two
 // revisions. A path whose row was closed has a nil value, unless a new row
 // of the path is valid at the later revision. A row that StateChanges
 // cannot hold gives invalid_store.
@@ -125,7 +123,7 @@ func (c StateChanges) Apply(state Object) (Object, error) {
 		paths = append(paths, path)
 	}
 	slices.Sort(paths)
-	var root any = state
+	var root any = cloneState(state)
 	var err error
 	// Children sort after their parent, so the reverse order closes each
 	// child first and shortens an array from its end.

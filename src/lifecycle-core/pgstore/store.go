@@ -45,7 +45,7 @@ type snapshot struct {
 }
 
 func (s *snapshot) view(r reader) *lifecycle.View {
-	return lifecycle.NewStoreView(r, s.cursor, lifecycle.CloneState(s.state), maps.Clone(s.entries))
+	return lifecycle.NewStoreView(r, s.cursor, s.state, s.entries)
 }
 
 // reader reads the object bodies of one store.
@@ -253,7 +253,8 @@ func (s *Store) refresh(ctx context.Context, q querier, cached *snapshot, seq in
 	}); err != nil {
 		return nil, err
 	}
-	state := lifecycle.CloneState(cached.state)
+	// Apply changes a copy. The cached state and its request map do not change.
+	state := maps.Clone(cached.state)
 	requests := maps.Clone(state["requests"].(lifecycle.Object))
 	delete(state, "requests")
 	if state, err = changes.Apply(state); err != nil {
