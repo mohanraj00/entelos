@@ -198,7 +198,14 @@ First the replay makes the rebased text again. If its candidate `ref` is not the
 
 Then the replay calls the check for each item. Rules 6 and 7 give the result of each item. The result of the replay is `same` if the `result`, the `reason`, the `output` and the `error` of each item are equal to the stored ones. Else it is `differs`, with the `item_id` of each item that differs. An item also differs if the input digest that the replay builds is not the stored `inputs_ref`. A replay does not change the stored record.
 
-## Protocol version
+## Time limit
+
+One `rebase` request and one `rebase_replay` request each have a time limit for their check calls. The default limit is 30 seconds. An embedding host sets another limit with `Host.SetRebaseTimeout`. The limit starts when the Host gets the request.
+
+The Host compares the time with the limit before each check call. If the request used the limit, the result is `rebase_timeout` with the stage `runtime`. This result is a refusal of the request, not an item result and not a replay result. A `rebase` with this result writes nothing, also no stored inputs. The caller can send the request again later, or the operator can set a higher limit.
+
+The Host does not stop a call that started before the limit. Thus a request can pass the limit by the time of one call. The CEL runtime stops one call after 15 seconds. The time limit is the longest time that one request holds the other requests of the wire protocol adapter, plus the time of one call.
+
 
 Wire protocol 1.4 has `rebase`, `rebase_replay` and the `rebase` field of the `proposal` result ([PROTOCOL.md](../PROTOCOL.md#version-14)). It came by the rule of [STABILITY.md](../../../docs/STABILITY.md#compatibility-promise-for-1x-releases) for a new minor version. Thus the sidecar and the HTTP binding have the two operations, and they give the same results as the Go Host and the JSONL Host.
 
@@ -241,7 +248,7 @@ The Go tests in [`rebase_test.go`](../../lifecycle-core/rebase_test.go) run the 
 - The upstream head is the last proposal of the upstream subject, as the `base` rule of CONTENT.md uses the last proposal. The Host does not check that the upstream candidate has an approval or an activation.
 - The upstream subject must be in the scope of the Host. A layer on a head of a different scope is not possible.
 - The Host does not refuse the `decide` or the `activate` of a layer candidate whose upstream head moved after the `propose`. The application starts the rebase.
-- The Host calls the check one time for each item. A manifest can have 1024 items.
+- The Host calls the check one time for each item. A manifest can have 1024 items. The time limit of a request stops a long series of calls. A large manifest with a slow check can need a higher limit than the default.
 - A list input has 64 items or fewer in the profile `cel-typed/v1`. The `max_list_items` limit of the check bundle can be lower. Then a longer `depends_on` gives `check_error`, and the item is a conflicting item.
 - The check reads only the values of the inputs table. It cannot read the content of an item. Entelos does not read the items.
 - A verdict is on a candidate. The record has no verdict for one item, and a clean item does not make the new candidate approved.
