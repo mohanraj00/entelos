@@ -42,7 +42,7 @@ The Host tests in `host_test.go` start from a copy of the Git repository that th
 
 `compat_v080_test.go` opens the store fixture `testdata/migration/v080-store.json` on the current Host. The v0.8.0 Host made that store and the expected answers. The test compares each read with the answer of v0.8.0, writes a new verdict, and checks that each record keeps its Git object ID. It also does the upgrade steps for a Host with a later lifecycle build, and it verifies each signed record of v0.8.0. [STABILITY.md](../../docs/STABILITY.md#compatibility-fixtures) lists the fixture tests.
 
-`vectors_test.go` runs each storage port vector in `src/cel-lifecycle/conformance/storage/` on a new Git store and a new in-memory store. `ingest_test.go` runs each ingest vector in `src/cel-lifecycle/conformance/ingest/` on both adapters. It also has the negative ingest tests.
+`store_kit_test.go` runs the storage port test kit `storetest` on a new Git store and a new in-memory store: each storage port vector in `src/cel-lifecycle/conformance/storage/`, the store-neutral port cases and the Host cases. `sqlite_store_kit_test.go` runs the same kit on the SQLite store with `entelos_sqlite`. `ingest_test.go` runs each ingest vector in `src/cel-lifecycle/conformance/ingest/` on both adapters. It also has the negative ingest tests.
 
 The `go test` step also runs the `protocol/` tests:
 

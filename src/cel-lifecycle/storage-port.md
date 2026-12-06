@@ -22,6 +22,18 @@ High-volume services are outside the scope of the Git and SQLite adapters. The c
 | Failed publication | No accepted event/outbox; orphan blobs may remain | No partial committed business state; explicitly handle unreferenced blob cleanup and transaction rollback |
 | Trust/durability | Local repo writers and host contexts trusted | Application authentication/authorization, tenant boundaries, backup/retention and DB/object-store durability are separate requirements |
 
+## Adapter interface
+
+A store adapter in another package implements `Store` with these declarations of `lifecycle`. Each one is experimental until a release names it stable.
+
+- `NewStoreView` gives a view at a cursor. The adapter gives each view its own state (`CloneState`) and a map from object name to store handle. `ObjectReader` reads an object body by its handle. If the reader also implements `BatchObjectReader`, a scope scan reads all objects of the view in one call.
+- `CheckRequestKey` checks the request key. `RequestDigest` gives the identity of a payload. The adapter keeps the digest and the result for each key, and gives the original result for a retry with the same digest.
+- `View.Staged` gives the objects that `apply` staged. The adapter writes them in the same commit as the new root.
+- `View.RunCommitSteps` runs the commit steps. The adapter calls it after it owns the root update and before the commit. If it gives an error, the adapter keeps nothing. An adapter that calls it embeds `CommitSteps`. A Host with a publisher refuses a store without that mark.
+- `DiffState` gives the changed state rows of a write, and `RebuildState` makes a state from its rows. A row is a path and a value. The paths in byte order put each parent before its children. Thus an adapter can store only the changed rows, as the SQLite adapter does.
+
+The test kit `storetest` ([storetest/](../lifecycle-core/storetest/)) has the vector runner, the store-neutral port cases, the Host cases and a volume harness. It uses only the standard library. An adapter runs it in its own tests.
+
 The Git adapter evaluates deterministic CEL outside a held write lock, then publishes only if the captured root still matches. A DB adapter may prepare work from an immutable snapshot and validate its exact dependencies inside the final transaction. It must not run a slow external process under an unbounded row lock or silently drop the final version check.
 
 A new adapter must first pass the storage vectors. Before portability is claimed, also run the same Host/command conformance for concurrent activation, partial masks, historical reads, source/test supersession, request retries/conflicts, load observations, receipt replay/restatement, task fences and outbox recovery on the DB adapter. Add realistic transaction failure/restart/durability checks for that database. The present fault injections exercise the local publication contract only. A scheduler and production database operations are outside this contract.
