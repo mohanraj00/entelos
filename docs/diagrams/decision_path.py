@@ -90,22 +90,22 @@ def note(x, w, y, lines, cls):
     return out
 
 
-def render():
-    h = TOP + ROW_H * len(ROWS) + 56
+def render(rows, title, desc, loop, foot, apart=()):
+    """Give the SVG text. loop is (from row, to row). A row in apart has no arrow from the row above it."""
+    h = TOP + ROW_H * len(rows) + 56
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" '
            'aria-labelledby="t d">',
-           '<title id="t">Entelos decision path</title>',
-           '<desc id="d">Nine stages from source to replay or restatement. The left column shows what the application '
-           'supplies. The right column shows what the reference records.</desc>',
+           f'<title id="t">Entelos {escape(title[0].lower() + title[1:])}</title>',
+           f'<desc id="d">{escape(desc)}</desc>',
            f'<style>{STYLE}</style>',
            f'<rect width="{W}" height="{h}" class="bg"/>',
            '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
            'orient="auto"><path d="M0 0L10 5L0 10z" class="arrow"/></marker></defs>',
-           text(24, 44, 'title', 'Decision path'),
+           text(24, 44, 'title', title),
            text(APP_X, 100, 'head', 'APPLICATION SUPPLIES'),
            text(STAGE_X, 100, 'head', 'STAGE AND LIFECYCLE OPERATION'),
            text(REF_X, 100, 'head', 'REFERENCE RECORDS AND CHECKS')]
-    for i, (stage, ops, app, ref) in enumerate(ROWS):
+    for i, (stage, ops, app, ref) in enumerate(rows):
         y = TOP + ROW_H * i
         mid = y + BOX_H / 2
         if app:
@@ -116,32 +116,36 @@ def render():
         out.append(text(STAGE_X + 14, y + 42, 'op', ops))
         out.append(f'<path d="M{STAGE_X + STAGE_W} {mid}H{REF_X}" class="tie"/>')
         out += note(REF_X, REF_W, y, ref, 'ref')
-        if i:
+        if i and i not in apart:
             cx = STAGE_X + STAGE_W / 2
             out.append(f'<path d="M{cx} {y - ROW_H + BOX_H}V{y - 1}" class="flow" marker-end="url(#a)"/>')
-    # A correction makes a new revision, so the path starts again at source.
-    fix = TOP + ROW_H * 7 + BOX_H / 2 + 10
-    src = TOP + BOX_H / 2 + 10
+    fix, src = (TOP + ROW_H * row + BOX_H / 2 + 10 for row in loop)
     out.append(f'<path d="M{STAGE_X + STAGE_W} {fix}H{LOOP_X}V{src}H{STAGE_X + STAGE_W + 1}" class="loop" '
                'marker-end="url(#a)"/>')
-    out.append(text(24, h - 22, 'foot',
-                    'Dashed boxes: the application supplies these. Shaded boxes: the reference keeps these records. '
-                    'Content hashes are identities, not signatures.'))
+    out.append(text(24, h - 22, 'foot', foot))
     out.append('</svg>')
     return '\n'.join(out) + '\n'
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
+def decision_path():
+    # A correction makes a new revision, so the path starts again at source.
+    return render(ROWS, 'Decision path',
+                  'Nine stages from source to replay or restatement. The left column shows what the application '
+                  'supplies. The right column shows what the reference records.', (7, 0),
+                  'Dashed boxes: the application supplies these. Shaded boxes: the reference keeps these records. '
+                  'Content hashes are identities, not signatures.')
+
+
+def main(out, svg, doc):
+    p = argparse.ArgumentParser(description=doc)
     p.add_argument('--check', action='store_true', help='exit 1 if the SVG differs from this source')
     args = p.parse_args()
-    svg = render()
     if args.check:
-        if OUT.read_text() != svg:
-            sys.exit(f'{OUT.name} differs from {pathlib.Path(__file__).name}; run it without --check')
+        if out.read_text() != svg:
+            sys.exit(f'{out.name} differs from {pathlib.Path(sys.argv[0]).name}; run it without --check')
         return
-    OUT.write_text(svg)
+    out.write_text(svg)
 
 
 if __name__ == '__main__':
-    main()
+    main(OUT, decision_path(), __doc__)

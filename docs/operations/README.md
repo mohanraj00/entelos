@@ -30,6 +30,7 @@ The sidecar socket reads an envelope. `operation` is the name, and `body` has th
 | [`qualify`](qualify.md) | Run the plan cases against one snapshot and record a report with the status `passed`, `failed` or `unresolved`. |
 | [`decide`](decide.md) | Record the verdict of a reviewer on one qualification report. |
 | [`activate`](activate.md) | Make an approved decision effective for its date interval. |
+| [`rebase`](rebase.md) | Move an approved content layer to the new head of its upstream, as a new candidate. |
 | [`suspend`](suspend.md) | Stop the active events of a function for a date interval, with no replacement. |
 
 ## Call
@@ -63,6 +64,7 @@ The sidecar socket reads an envelope. `operation` is the name, and `body` has th
 | [`approval`](approval.md) | Read the verdict state of one candidate: `current`, `stale`, `rejected` or `unknown`. |
 | [`evidence`](evidence.md) | Read the admission evidence of one proposal and the result of its rules. |
 | [`promotion`](promotion.md) | Read the promotion state of one qualification report. |
+| [`rebase_replay`](rebase_replay.md) | Run a stored rebase again and compare the result. |
 | [`decision_events`](decision_events.md) | Read the decision events after a cursor, one page at a time. |
 | [`inspect`](inspect.md) | Read the full lifecycle state at the current cursor. |
 | [`record`](record.md) | Read one stored record by its reference and kind. |
