@@ -357,13 +357,38 @@ func TestOpenRefusesABadNameAndAnotherVersion(t *testing.T) {
 			t.Errorf("name %q: %v", name, err)
 		}
 	}
+	existingName, newStoreName := newName(t), newName(t)
+	open(t, pool, existingName)
+	later := pgstore.SchemaVersion + 1
 	t.Cleanup(func() { exec(t, pool, "UPDATE entelos.schema_version SET version = $1", pgstore.SchemaVersion) })
-	exec(t, pool, "UPDATE entelos.schema_version SET version = $1", pgstore.SchemaVersion+1)
-	if _, err := pgstore.Open(ctx, pool, newName(t)); storetest.Code(err) != "invalid_store" {
-		t.Fatalf("a later version: %v", err)
+	exec(t, pool, "UPDATE entelos.schema_version SET version = $1", later)
+
+	readState := func() (version int, stores int64, newExists bool) {
+		t.Helper()
+		err := pool.QueryRow(ctx, `SELECT version, (SELECT count(*) FROM entelos.stores),
+			EXISTS (SELECT 1 FROM entelos.stores WHERE name = $1) FROM entelos.schema_version`, newStoreName).
+			Scan(&version, &stores, &newExists)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return version, stores, newExists
+	}
+	beforeVersion, beforeStores, newExists := readState()
+	if beforeVersion != later || newExists {
+		t.Fatalf("test setup: schema version %d, want %d, new store exists %t", beforeVersion, later, newExists)
+	}
+	if err := pgstore.Check(ctx, pool, existingName); storetest.Code(err) != "invalid_store" {
+		t.Errorf("check of a later version: %v", err)
 	}
 	if err := pgstore.Migrate(ctx, pool); storetest.Code(err) != "invalid_store" {
-		t.Fatalf("migrate of a later version: %v", err)
+		t.Errorf("migrate of a later version: %v", err)
+	}
+	if _, err := pgstore.Open(ctx, pool, newStoreName); storetest.Code(err) != "invalid_store" {
+		t.Errorf("open with a later version: %v", err)
+	}
+	if version, stores, newExists := readState(); version != beforeVersion || stores != beforeStores || newExists {
+		t.Errorf("schema version %d, want %d, store count %d, want %d, new store exists %t",
+			version, beforeVersion, stores, beforeStores, newExists)
 	}
 }
 

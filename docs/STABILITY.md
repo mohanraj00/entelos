@@ -27,7 +27,7 @@ These are the importable packages:
 
 [tools/stability/api.txt](../tools/stability/api.txt) lists each exported declaration of these packages, one on each line. The first word of each line is its class. Each line that starts with `stable` is a stable surface. A line has the name, the kind, the signature of a function or a method, the exported fields of a struct with their tags, the methods of an interface and the value of a constant.
 
-The pin reads the Go source with the Go parser. It does not read doc comments, unexported names, function bodies or the values of variables. Thus the pin checks the shape of the API, not its behavior. The `go test` step of `make verify` checks the behavior against the pinned vectors below.
+The pin reads the Go source with the Go parser. It does not read doc comments, unexported names, function bodies or the values of variables. Thus the pin checks the shape of the API, not its behavior. The `go test` step of `make verify` runs the local vector tests. The `postgres` CI job runs the storage port vectors on PostgreSQL.
 
 ### PostgreSQL store adapter
 

@@ -10,11 +10,13 @@ import (
 	lifecycle "github.com/mohanraj00/entelos/src/lifecycle-core"
 )
 
-// Check verifies a named store, for example after a restore. It
-// recomputes the content reference of each object, compares the head with
-// the history, checks the revision bounds of each row, and rebuilds the
-// state at the head. It holds no lock and changes nothing. A problem gives
-// invalid_store. A store that does not exist gives invalid_store.
+// Check hashes the object rows that exist, compares the head with the
+// history, checks row revision bounds and rebuilds state at the head.
+// It runs read-only and takes no writer lock. A missing store, a changed
+// object body, an inconsistent head or an invalid revision bound gives
+// invalid_store. A successful check does not prove a restore is complete
+// because it can miss an absent object row that a later read reports as
+// artifact_unavailable.
 func Check(ctx context.Context, pool *pgxpool.Pool, name string) error {
 	version, err := schemaVersion(ctx, pool)
 	if err != nil {

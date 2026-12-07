@@ -112,8 +112,12 @@ func TestBackupRestoreAndCheck(t *testing.T) {
 	readEarly := func(store *pgstore.Store) ([]byte, []byte) {
 		t.Helper()
 		view, err := store.Read(early)
-		if err != nil || view.Cursor != early {
+		if err != nil {
 			t.Fatalf("read at first cursor: %v", err)
+		}
+		heads, _ := view.State["heads"].(lifecycle.Object)
+		if view.Cursor != early || heads["current"] != ref {
+			t.Fatal("read did not give the state at the first cursor")
 		}
 		raw, err := view.GetRaw(ref, lifecycle.Media("source"))
 		if err != nil {
