@@ -1,7 +1,7 @@
 package pgstore_test
 
 // The tests read ENTELOS_PG_DSN. Without it they skip, or fail if
-// ENTELOS_PG_REQUIRED is set. The tests that share a database do not run
+// ENTELOS_PG_REQUIRED=1. The tests that share a database do not run
 // in parallel, because some change a trigger or the schema version.
 
 import (
@@ -21,12 +21,43 @@ import (
 
 const vectorDir = "../../cel-lifecycle/conformance/storage"
 
+func postgresRequired() bool {
+	return os.Getenv("ENTELOS_PG_REQUIRED") == "1"
+}
+
+func TestPostgresRequired(t *testing.T) {
+	const key = "ENTELOS_PG_REQUIRED"
+	for _, tc := range []struct {
+		name  string
+		value string
+		unset bool
+		want  bool
+	}{
+		{name: "one", value: "1", want: true},
+		{name: "zero", value: "0", want: false},
+		{name: "empty", value: "", want: false},
+		{name: "unset", unset: true, want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(key, tc.value)
+			if tc.unset {
+				if err := os.Unsetenv(key); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got := postgresRequired(); got != tc.want {
+				t.Errorf("postgresRequired() = %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
+
 func testDSN(t *testing.T) string {
 	t.Helper()
 	dsn := os.Getenv("ENTELOS_PG_DSN")
 	if dsn == "" {
-		if _, required := os.LookupEnv("ENTELOS_PG_REQUIRED"); required {
-			t.Fatal("ENTELOS_PG_REQUIRED is set but ENTELOS_PG_DSN is missing")
+		if postgresRequired() {
+			t.Fatal("ENTELOS_PG_REQUIRED=1 but ENTELOS_PG_DSN is missing")
 		}
 		t.Skip("set ENTELOS_PG_DSN to run the PostgreSQL tests")
 	}

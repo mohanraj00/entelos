@@ -38,8 +38,8 @@ func TestBackupRestoreAndCheck(t *testing.T) {
 		major, _, _ := strings.Cut(versionText, ".")
 		if err != nil || major != strconv.Itoa(version/10000) {
 			message := tool + " of the PostgreSQL server's major version is required on PATH or in ENTELOS_PG_TOOLS_CONTAINER"
-			if _, required := os.LookupEnv("ENTELOS_PG_REQUIRED"); required {
-				t.Fatal(message)
+			if postgresRequired() {
+				t.Fatalf("%s when ENTELOS_PG_REQUIRED=1", message)
 			}
 			t.Skip(message)
 		}
@@ -86,6 +86,7 @@ func TestBackupRestoreAndCheck(t *testing.T) {
 	}
 
 	check := filepath.Join(t.TempDir(), "entelos-pgcheck")
+	// go test runs this test in the package directory, which is the module root.
 	if out, err := osexec.CommandContext(ctx, "go", "build", "-mod=readonly", "-o", check, "./cmd/entelos-pgcheck").CombinedOutput(); err != nil {
 		t.Fatalf("build entelos-pgcheck: %v\n%s", err, out)
 	}
