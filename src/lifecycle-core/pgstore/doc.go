@@ -14,5 +14,6 @@
 // needs. Transact still gives stale_revision when it loses the root
 // compare-and-swap.
 //
-// See src/cel-lifecycle/storage-port.md and docs/SUPPORT.md.
+// See docs/STABILITY.md for the stability contract, docs/SUPPORT.md for
+// operating limits and src/cel-lifecycle/storage-port.md for the port.
 package pgstore

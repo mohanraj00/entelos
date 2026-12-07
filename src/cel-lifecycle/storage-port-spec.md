@@ -87,6 +87,7 @@ The store owns the `requests` map and may give `apply` an empty map, so `apply` 
 | `unknown_cursor` | `read` | The cursor is not in accepted history. |
 | `invalid_reference`, `artifact_unavailable`, `artifact_mismatch`, `invalid_record`, `unsupported_record_format` | view reads | See the table in the read view section. |
 | `invalid_store`, `store_error` | all | The adapter or its storage failed. The vectors do not cause these codes or `artifact_mismatch`. |
+| `writer_turn_timeout` | `AcquireWriterTurn` (PostgreSQL adapter only, outside the port) | The deadline expired while acquiring the writer turn. |
 
 ## Invariants
 

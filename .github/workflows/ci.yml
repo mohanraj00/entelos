@@ -217,6 +217,7 @@ jobs:
         env:
           ENTELOS_PG_DSN: postgres://postgres@localhost:5432/entelos?sslmode=disable
           ENTELOS_PG_REQUIRED: "1"
+          ENTELOS_PG_TOOLS_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           go vet -mod=readonly ./...
           go test -mod=readonly -count=1 -v ./...

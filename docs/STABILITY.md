@@ -4,6 +4,8 @@ This statement tells a caller which surfaces of entelos are stable, which surfac
 
 The statement promises only what the stability pin checks. The pin is `tools/stability/check_stability.py`, and `make check` runs it. A surface that the pin does not check is not stable, even if this file does not name it. The [promise for 1.x releases](#compatibility-promise-for-1x-releases) adds one read promise for stored records. The compatibility fixtures check that promise, and the pin does not.
 
+The [PostgreSQL adapter contract](#postgresql-store-adapter) adds promises for the schema and fault codes. The pin checks `SchemaVersion`. The [`postgres` CI job](../.github/workflows/ci.yml) runs the database tests for later schema refusal, storage port faults, store checks and writer turn timeouts. Review each migration for compliance with the schema rules.
+
 ## Classes
 
 - **Stable**: the pin checks the surface. A release changes it only as the compatibility promise permits: the [promise for 0.x releases](#compatibility-promise-for-0x-releases) up to v0.8.0, and the [promise for 1.x releases](#compatibility-promise-for-1x-releases) from v1.0.0.
@@ -19,12 +21,25 @@ These are the importable packages:
 | Import path | Package name |
 |---|---|
 | `github.com/mohanraj00/entelos/src/lifecycle-core` | `lifecycle` |
+| `github.com/mohanraj00/entelos/src/lifecycle-core/pgstore` | `pgstore` |
 | `github.com/mohanraj00/entelos/src/lifecycle-core/protocol` | `protocol` |
 | `github.com/mohanraj00/entelos/src/cel-handoff` | `handoff` |
 
 [tools/stability/api.txt](../tools/stability/api.txt) lists each exported declaration of these packages, one on each line. The first word of each line is its class. Each line that starts with `stable` is a stable surface. A line has the name, the kind, the signature of a function or a method, the exported fields of a struct with their tags, the methods of an interface and the value of a constant.
 
 The pin reads the Go source with the Go parser. It does not read doc comments, unexported names, function bodies or the values of variables. Thus the pin checks the shape of the API, not its behavior. The `go test` step of `make verify` checks the behavior against the pinned vectors below.
+
+### PostgreSQL store adapter
+
+The PostgreSQL adapter and the [lifecycle declarations for store adapters](../src/cel-lifecycle/storage-port.md#adapter-interface) are stable. The `pgstore` module has the import path listed above. A separate Go module in a subdirectory needs its own tag, `src/lifecycle-core/pgstore/vX.Y.Z` for this module.
+
+The database schema is version 1. A 1.x release can only add tables, nullable columns or indexes. It never rewrites an object body, a cursor, a state row or a request result. `Migrate` moves a database forward. If `Open`, `Check` or `Migrate` finds a later schema version, it gives `invalid_store` and changes nothing. There is no downgrade. `SchemaVersion` gives the schema version the adapter uses. A 1.x minor release can update its pinned value with an additive migration under this rule.
+
+To change adapters, start a new store with a new history and keep the old store read-only for replay. There is no import from another adapter. [#287](https://github.com/mohanraj00/entelos/issues/287) tracks import.
+
+Callers can depend on `invalid_request`, `idempotency_conflict`, `stale_revision`, `unknown_cursor`, `invalid_reference`, `artifact_unavailable`, `artifact_mismatch`, `invalid_record`, `unsupported_record_format`, `invalid_store`, `store_error` and `writer_turn_timeout`. The [storage port error table](../src/cel-lifecycle/storage-port-spec.md#error-codes) gives their meanings.
+
+The compatibility promise excludes speed. [SUPPORT.md](SUPPORT.md#postgresql-volume-run) gives the measured operating range.
 
 ### Wire protocol
 
@@ -65,11 +80,12 @@ These surfaces are experimental:
 - The field `Verdict.Measure` of the stable type `Verdict` in `lifecycle` (#152). Also the rest of [PROMOTION.md](../src/protocol/promotion/PROMOTION.md): the promotion read, the report field `measure`, the measure summary `entelos.measure/1` with its schema and vectors in `src/protocol/promotion/`, and the Host context field `promotion_collections`. The pin has one line for each struct, so the `Verdict` line is `stable`. This entry makes the new field experimental.
 - The typed profile `cel-typed/v1` and its vectors in `src/cel-lifecycle/conformance/typed/`.
 - The executor vectors in `src/cel-lifecycle/conformance/executor/`, the browser executor module and the WASM bridge. The edge executor line (the WASM build, the browser bridge, the IndexedDB log, `ingest` of executor logs and the planned gomobile package) is frozen until v1.0 ([#162](https://github.com/mohanraj00/entelos/issues/162)). It is not a stable surface. The names stay, and nothing is removed.
-- The commands and their flags: `cel-handoff`, the `lifecycle-core` JSONL host, `entelos-sidecar`, `entelos-migrate`, `entelos-verify`, `entelos-keygen` and `entelos-unlock`.
+- The commands and their flags: `cel-handoff`, the `lifecycle-core` JSONL host, `entelos-sidecar`, `entelos-migrate`, `entelos-verify`, `entelos-keygen`, `entelos-unlock` and `entelos-pgcheck`.
+- The SQLite adapter and the `storetest` package.
 - Supersession ([SUPERSESSION.md](../src/protocol/supersession/SUPERSESSION.md), [#129](https://github.com/mohanraj00/entelos/issues/129)): the `supersedes` field of `activate` and of the event record, the code `activation_superseded`, and the vectors in `src/protocol/supersession/`.
 - Signed records ([SIGNED.md](../src/protocol/signed/SIGNED.md), [#155](https://github.com/mohanraj00/entelos/issues/155)): the signed record of the kind `signed`, the signature domain `entelos.signature/1`, the key set format `entelos.keyset/1`, the signing key file format `entelos.signing-key/1`, the state field `signatures`, the schemas and vectors in `src/protocol/signed/`, and the declarations `Signer`, `KeySet`, `ParseKeySet`, `VerifySigned`, `NewSigner`, `NewSigningKey` and `Host.SetSigner` in `lifecycle`.
 - The Python callers in `src/lifecycle-core/client/`, the tools, `verify.py` and the examples.
-- The text of diagnostic messages, and each diagnostic code that no pinned vector contains.
+- The text of diagnostic messages, and diagnostic codes outside the pinned vectors and the [PostgreSQL adapter contract](#postgresql-store-adapter).
 - The content proposal `entelos.content/1` ([CONTENT.md](../src/protocol/content/CONTENT.md), [#153](https://github.com/mohanraj00/entelos/issues/153)) with its schemas and vectors in `src/protocol/content/`. The Go Host reads it through the Host field `candidate` of `propose` (#175). The item field `applicability` and the field `applicability` of `activate` (#106) are also experimental. Protocol 1.3 accepts the two fields on the wire (#213). Its schemas are stable, and the manifest format and the meaning of the values stay experimental.
 - The rebase of a layered content candidate `entelos.rebase/1` ([REBASE.md](../src/protocol/content/REBASE.md), [#255](https://github.com/mohanraj00/entelos/issues/255)) with its schemas and vectors in `src/protocol/content/`: the manifest fields `upstream` and `items[].depends_on`, the record kind `rebase`, the snapshot fields `upstream`, `upstream_snapshot`, `rebased_from` and `rebase_ref`, the Host context field `conflict_checks`, the request checks, the check rules and the reasons. So are the time limit of the check calls of one request (#268): the code `rebase_timeout` and the declarations `Host.SetRebaseTimeout` and `DefaultRebaseTimeout` in `lifecycle`. Protocol 1.4 has the write `rebase`, the read `rebase_replay` and the field `rebase` of the `proposal` result on the wire. Its schemas are stable. The pinned vectors have the codes `not_layered` and `verdicts_required` for the write `rebase`. No pinned vector has the other codes of the rebase, so the diagnostic code rule above makes them experimental.
 - The prerequisite of a content candidate ([PREREQUISITE.md](../src/protocol/content/PREREQUISITE.md), [#256](https://github.com/mohanraj00/entelos/issues/256)) with its vectors in `src/protocol/content/`: the manifest field `requires`, the rules `requires_self` and `requires_order`, the activation check, and the field `requires` of the snapshot, of the event record and of the activation record. Protocol 1.4 has the field `requires` of the `proposal` and `resolve` results on the wire. Its schemas are stable. No pinned vector has the code `prerequisite_not_active`, so the diagnostic code rule above makes it experimental.
@@ -127,7 +143,7 @@ The promise has one part for each surface. Each part says what a 1.x release can
 
 ### Go API in 1.x
 
-The surface is each `stable` line of `tools/stability/api.txt` for the three [Go packages](#go-packages).
+The surface is each `stable` line of `tools/stability/api.txt` for the [Go packages](#go-packages).
 
 A 1.x minor release can do these things:
 
@@ -135,13 +151,14 @@ A 1.x minor release can do these things:
 - Add an exported field to a stable struct type. The field starts as experimental, and this file names it.
 - Promote an experimental declaration to stable.
 - Mark a stable declaration as deprecated.
+- Update the pinned value of `pgstore.SchemaVersion` under the [PostgreSQL migration rule](#postgresql-store-adapter).
 
 A 1.x release does not do these things:
 
 - Remove a stable declaration, or change its signature.
 - Remove, rename or change the type or the tag of an exported struct field of a stable type.
 - Add a method to a stable interface.
-- Change the value of a pinned constant.
+- Change the value of a pinned constant except as allowed above for `pgstore.SchemaVersion`.
 
 Deprecation: a deprecated declaration stays in each 1.x release. The earliest removal is v2.0.0. The [deprecation path](#deprecation-path) gives the steps.
 

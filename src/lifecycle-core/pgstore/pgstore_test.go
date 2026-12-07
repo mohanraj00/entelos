@@ -1,10 +1,8 @@
 package pgstore_test
 
-// The tests read ENTELOS_PG_DSN. Without it they skip. If
-// ENTELOS_PG_REQUIRED=1, a missing DSN is a failure, so that CI cannot skip
-// them. Each test uses new stores with random names in one database. The
-// tests do not run in parallel, because some of them change a table
-// trigger or the schema version for a short time.
+// The tests read ENTELOS_PG_DSN. Without it they skip, or fail if
+// ENTELOS_PG_REQUIRED is set. The tests that share a database do not run
+// in parallel, because some change a trigger or the schema version.
 
 import (
 	"context"
@@ -23,17 +21,22 @@ import (
 
 const vectorDir = "../../cel-lifecycle/conformance/storage"
 
-func testPool(t *testing.T) *pgxpool.Pool {
+func testDSN(t *testing.T) string {
 	t.Helper()
 	dsn := os.Getenv("ENTELOS_PG_DSN")
 	if dsn == "" {
-		if os.Getenv("ENTELOS_PG_REQUIRED") == "1" {
-			t.Fatal("ENTELOS_PG_REQUIRED=1 and ENTELOS_PG_DSN is not set")
+		if _, required := os.LookupEnv("ENTELOS_PG_REQUIRED"); required {
+			t.Fatal("ENTELOS_PG_REQUIRED is set but ENTELOS_PG_DSN is missing")
 		}
 		t.Skip("set ENTELOS_PG_DSN to run the PostgreSQL tests")
 	}
+	return dsn
+}
+
+func testPool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, dsn)
+	pool, err := pgxpool.New(ctx, testDSN(t))
 	if err != nil {
 		t.Fatal(err)
 	}
