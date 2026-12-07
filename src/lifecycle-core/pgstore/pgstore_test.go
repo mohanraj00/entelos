@@ -87,7 +87,17 @@ func TestStoragePortVectors(t *testing.T) {
 }
 
 func TestStoragePortCases(t *testing.T) {
-	storetest.RunPort(t, opener(testPool(t)))
+	pool := testPool(t)
+	storetest.RunPort(t, func(t *testing.T) (lifecycle.Store, func() lifecycle.Store) {
+		name := newName(t)
+		reopen := func() lifecycle.Store { return open(t, pool, name) }
+		return reopen(), reopen
+	})
+}
+
+func TestStoreRefusesRequestMapChanges(t *testing.T) {
+	pool := testPool(t)
+	storetest.RunRequestMapRefusals(t, open(t, pool, newName(t)))
 }
 
 func TestActivationRace(t *testing.T) {

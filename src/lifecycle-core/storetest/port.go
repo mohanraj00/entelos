@@ -1,6 +1,7 @@
 package storetest
 
 import (
+	"bytes"
 	"strings"
 	"sync"
 	"testing"
@@ -9,10 +10,9 @@ import (
 )
 
 // RunPort runs the store-neutral cases of the storage port, each as a
-// subtest of t. open gives a new, empty store for each case. The cases
-// cover a stale writer, a retry and a key conflict, a historical read, a
-// failed apply, two concurrent writers and the request key bound.
-func RunPort(t *testing.T, open func(t *testing.T) lifecycle.Store) {
+// subtest of t. open gives a new, empty store for each case and a function
+// to reopen the same store. A memory store returns the same handle.
+func RunPort(t *testing.T, open func(t *testing.T) (lifecycle.Store, func() lifecycle.Store)) {
 	t.Helper()
 	cases := []struct {
 		name string
@@ -26,8 +26,15 @@ func RunPort(t *testing.T, open func(t *testing.T) lifecycle.Store) {
 		{"request-key-bound", requestKeyIsBounded},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) { c.run(t, open(t)) })
+		t.Run(c.name, func(t *testing.T) {
+			s, _ := open(t)
+			c.run(t, s)
+		})
 	}
+	t.Run("request-history", func(t *testing.T) {
+		s, reopen := open(t)
+		requestHistorySurvivesWrites(t, s, reopen)
+	})
 }
 
 // write stores one record under a state field and gives the new cursor.
@@ -67,6 +74,71 @@ func retryIsIdempotentAndConflictIsRefused(t *testing.T, s lifecycle.Store) {
 	}
 	if head(t, s).Cursor != second {
 		t.Fatal("a retry changed the root")
+	}
+}
+
+func requestHistorySurvivesWrites(t *testing.T, s lifecycle.Store, reopen func() lifecycle.Store) {
+	keys := []string{"a", "b", "c"}
+	values := []string{"1", "2", "3"}
+	cursors := make([]string, len(keys))
+	want := object{}
+	cursor := ""
+	for i, key := range keys {
+		cursor = write(t, s, cursor, key, values[i])
+		cursors[i] = cursor
+		want[key] = object{"payload_ref": lifecycle.RequestDigest(object{"value": values[i]}), "result": values[i]}
+	}
+	check := func(handle lifecycle.Store) {
+		got := head(t, handle)
+		if got.Cursor != cursor || !bytes.Equal(lifecycle.Encode(got.State["requests"]), lifecycle.Encode(want)) {
+			t.Fatalf("request history at %s: %v", got.Cursor, got.State["requests"])
+		}
+		for i, key := range keys[:2] {
+			r, err := handle.Transact("", key, object{"value": values[i]}, func(*lifecycle.View) (any, error) {
+				t.Error("apply ran on a retry")
+				return nil, nil
+			})
+			if err != nil || r["cursor"] != cursors[i] || r["result"] != values[i] || r["reused"] != true {
+				t.Fatalf("retry of %s: %v %v", key, r, err)
+			}
+		}
+	}
+	check(s)
+	check(reopen())
+}
+
+// RunRequestMapRefusals checks adapters that reject changes to requests.
+func RunRequestMapRefusals(t *testing.T, s lifecycle.Store) {
+	t.Helper()
+	cursor := write(t, s, "", "a", "1")
+	before := lifecycle.Encode(head(t, s).State)
+	for _, tc := range []struct {
+		name   string
+		mutate func(object)
+	}{
+		{"add-entry", func(state object) { state["requests"].(object)["extra"] = "bad" }},
+		{"set-earlier-key", func(state object) { state["requests"].(object)["a"] = "bad" }},
+		{"replace-map", func(state object) { state["requests"] = object{} }},
+		{"remove-field", func(state object) { delete(state, "requests") }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var ref string
+			_, err := s.Transact(cursor, "refused", nil, func(v *lifecycle.View) (any, error) {
+				ref = v.Put("source", object{"value": "refused"})
+				tc.mutate(v.State)
+				return "refused", nil
+			})
+			if Code(err) != "invalid_store" {
+				t.Fatalf("got %v, want invalid_store", err)
+			}
+			after := head(t, s)
+			if after.Cursor != cursor || !bytes.Equal(lifecycle.Encode(after.State), before) {
+				t.Fatal("refused write changed the head")
+			}
+			if _, err := after.Get(ref, "source"); Code(err) != "artifact_unavailable" {
+				t.Fatalf("refused content: %v", err)
+			}
+		})
 	}
 }
 

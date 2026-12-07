@@ -109,7 +109,13 @@ The caller makes a `pgxpool.Pool` and owns it. The adapter never reads a connect
 
 Tested versions: CI tests only PostgreSQL 18, with the image `postgres:18.7` pinned by digest. Other PostgreSQL versions are not tested.
 
-A write keeps the changed state rows, the new objects and the request key in one transaction. It locks the row of its store with `FOR UPDATE NOWAIT`. A second writer of the same store does not wait. It gets `stale_revision` at once. A caller must capture the root again and retry with backoff and jitter. Under the lock, the write checks the request key again. Thus two writers with the same request key make one record. The row lock stays held while the Host waits for the publisher (`DefaultPublishTimeout`). The transaction sets `idle_in_transaction_session_timeout` to 60 seconds, so a stopped caller does not hold the lock.
+A write keeps the changed state rows, the new objects and the request key in one transaction. Its `apply` callback gets an empty `requests` map. Leave that map unread and unchanged. `Read` still gives the full map, and a retry still gives the original result and cursor. Use `HeadCursor(ctx)` if you only need the current cursor. It reads the root without loading state or building a view.
+
+`Transact` locks the store row with `FOR UPDATE NOWAIT` and checks the request key again under the lock. Thus two writers with the same request key make one record. A writer that loses the compare-and-swap gets `stale_revision`. To retry, capture the current root, re-evaluate the write and use backoff with jitter. The row lock stays held while the Host waits for the publisher (`DefaultPublishTimeout`). The transaction sets `idle_in_transaction_session_timeout` to 60 seconds.
+
+An embedded Host can call `AcquireWriterTurn(ctx, maxWait)` before a write. It waits for that store's advisory lock, then reads the current cursor. For the measured volume range with more than one writer on a store, the operator must have every writer use `AcquireWriterTurn`. Defer the returned release function around the write. Repeated calls to release are safe. The deadline covers getting a connection, waiting for the turn and reading the cursor. Expiry gives `writer_turn_timeout`. Once acquired, the turn ends on release, connection loss or after 60 seconds of database inactivity. The turn is optional for correctness. Every write goes through the same compare-and-swap.
+
+Each waiting writer and each holder occupies one connection. `Transact` needs a second connection while the turn is held. Use at least two connections for one caller, and leave at least one connection free beyond the maximum number of simultaneous turn calls. A pool filled by holders and waiters can deadlock because the holder needs a connection to finish. With a pooler in transaction mode, budget backend connections the same way and use a driver query mode the pooler supports. The pooler must keep each transaction on one backend until it ends. The database tests cover writer ordering, lock and pool wait timeouts, release after backend termination, store isolation, repeated release and compare-and-swap with a writer outside the queue. They use direct database connections. Pooler operation and the 60-second idle expiry are untested.
 
 A store cursor is `pg:<store uid>:<revision>`. A new store gets a new random uid. There is no import from another adapter. To change adapters, start a new store with a new history, and keep the old store read-only for replay.
 
@@ -122,6 +128,53 @@ A database error gives `store_error` with only the SQLSTATE code, so no row valu
 #### PostgreSQL volume run
 
 The [PostgreSQL volume](../.github/workflows/pg-volume.yml) workflow runs `TestPostgresStoreVolume` on a manual dispatch only. It runs on the GitHub-hosted runner `ubuntu-24.04` with the same pinned `postgres:18.7` service container and its default settings. One job uses 1 writer and one job uses 4 writers, each with its own database. The points are 1,000, 5,000 and 10,000 records, then each 10,000 to 100,000 records. A phase stops when a write p95 or a first-request retry is more than 1 second. Each job records the runner, the server version and the server settings (`fsync`, `synchronous_commit`, `shared_buffers`, `max_connections`, `work_mem`) with the table, and uploads them as an artifact.
+
+[Run 47717247926](https://github.com/mohanraj00/entelos/actions/runs/47717247926) used source commit `f2fd69c` and four writers on `ubuntu-24.04` with `postgres:18.7`. Writers took no turn and called `Read(nil)` for the cursor before each attempt. The phase stopped at 30,000 records when write p95 exceeded 1,000 ms. The write latency and stale retry columns cover the writes since the previous point.
+
+| Records | Write p50 (ms) | Write p95 (ms) | Write max (ms) | Stale retries | Most retries of one write | First retry (ms) | `inspect` head (ms) | `inspect` early (ms) | `decision_events` (ms) | Row bytes (MB) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 9.6 | 21.9 | 10,875 | 441 | 142 | 0.66 | 56.3 | 4.2 | 5.2 | 4.0 |
+| 5,000 | 59.7 | 150.3 | 67,120 | 6,041 | 501 | 0.56 | 267.6 | 2.2 | 22.9 | 19.9 |
+| 10,000 | 181.5 | 420.9 | 103,849 | 12,399 | 365 | 0.60 | 549.5 | 2.3 | 44.1 | 39.8 |
+| 20,000 | 434.7 | 862.2 | 528,266 | 29,111 | 867 | 0.55 | 1,065.1 | 2.6 | 97.3 | 79.8 |
+| 30,000 | 786.8 | 1401.1 | 561,262 | 29,953 | 707 | 0.62 | 1,562.7 | 6.0 | 291.4 | 119.8 |
+
+The new method drops the deep copy and comparison of old request records on each write. It uses the writer turn to avoid a full `Read(nil)` for each cursor and to reduce contention. Write time includes waiting for the turn, all attempts and backoff. Each point keeps `inspect` of the head and adds a full `Read(nil)` through the same warm handle.
+
+Source commit `2f64fae` met both targets at every point through 100,000 records with 1 writer and with 4 writers that each used the writer turn. Write p95 and first-request retry were each at most 1 second. [Run 47746892042](https://github.com/mohanraj00/entelos/actions/runs/47746892042).
+
+The jobs used Go 1.27.2 and the pinned PostgreSQL 18.7 service container. Server settings were `fsync=on`, `synchronous_commit=on`, `shared_buffers=128MB`, `max_connections=100` and `work_mem=4MB`. Each writer count ran once in its own job and database. Both jobs used GitHub-hosted `ubuntu-24.04` x86_64 runners with 4 CPUs and about 16 GB of RAM. The 1-writer job used Azure kernel `7.0.0-1020-azure`. The 4-writer job used AWS kernel `7.0.0-1018-aws`.
+
+| Writers | Records | Write p50 (ms) | Write p95 (ms) | Write max (ms) | Stale retries | First retry (ms) | `inspect` head (ms) | `Read(nil)` head (ms) | `inspect` early (ms) | `decision_events` (ms) | Row bytes (MB) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1,000 | 3.5 | 16.5 | 179.9 | 0 | 1.04 | 52.4 | 3.9 | 1.9 | 7.1 | 4.0 |
+| 1 | 5,000 | 3.7 | 11.0 | 338.5 | 0 | 0.45 | 228.4 | 26.6 | 1.6 | 34.3 | 19.9 |
+| 1 | 10,000 | 4.4 | 11.0 | 332.9 | 0 | 0.42 | 426.5 | 38.3 | 1.6 | 54.4 | 39.8 |
+| 1 | 20,000 | 5.1 | 17.8 | 244.0 | 0 | 1.89 | 878.5 | 79.3 | 1.4 | 103.3 | 79.8 |
+| 1 | 30,000 | 6.5 | 27.0 | 541.3 | 0 | 2.86 | 1,369.7 | 122.6 | 1.4 | 152.2 | 119.8 |
+| 1 | 40,000 | 8.6 | 40.0 | 416.2 | 0 | 0.90 | 1,706.6 | 251.7 | 1.6 | 183.2 | 159.8 |
+| 1 | 50,000 | 9.7 | 44.5 | 377.4 | 0 | 0.90 | 2,210.0 | 200.6 | 1.5 | 265.0 | 199.7 |
+| 1 | 60,000 | 11.2 | 53.8 | 581.2 | 0 | 0.92 | 2,710.0 | 255.2 | 1.8 | 281.2 | 239.7 |
+| 1 | 70,000 | 13.6 | 65.2 | 439.4 | 0 | 0.94 | 3,086.4 | 309.4 | 1.8 | 360.7 | 279.7 |
+| 1 | 80,000 | 14.9 | 71.2 | 416.9 | 0 | 0.92 | 3,705.3 | 387.4 | 1.6 | 378.9 | 319.7 |
+| 1 | 90,000 | 15.7 | 76.4 | 351.3 | 0 | 2.79 | 4,023.2 | 748.3 | 1.6 | 420.6 | 359.7 |
+| 1 | 100,000 | 16.1 | 80.5 | 342.0 | 0 | 2.30 | 4,447.5 | 897.7 | 1.7 | 479.4 | 399.6 |
+| 4 | 1,000 | 10.6 | 14.6 | 23.4 | 0 | 1.05 | 40.5 | 2.7 | 1.1 | 4.1 | 4.0 |
+| 4 | 5,000 | 13.0 | 29.8 | 55.0 | 0 | 0.81 | 181.9 | 17.7 | 1.2 | 20.5 | 19.9 |
+| 4 | 10,000 | 16.7 | 49.4 | 92.3 | 0 | 0.51 | 385.6 | 34.0 | 1.5 | 34.3 | 39.8 |
+| 4 | 20,000 | 23.0 | 87.4 | 164.7 | 0 | 0.77 | 743.7 | 69.0 | 1.9 | 67.5 | 79.8 |
+| 4 | 30,000 | 26.3 | 128.5 | 206.9 | 0 | 0.76 | 1,068.5 | 251.6 | 1.5 | 127.4 | 119.8 |
+| 4 | 40,000 | 38.4 | 196.0 | 295.0 | 0 | 0.82 | 1,369.2 | 425.5 | 1.7 | 171.3 | 159.8 |
+| 4 | 50,000 | 41.4 | 243.0 | 395.1 | 0 | 0.79 | 2,074.5 | 199.0 | 1.6 | 224.3 | 199.7 |
+| 4 | 60,000 | 47.3 | 304.6 | 438.5 | 0 | 0.37 | 2,434.4 | 230.3 | 1.9 | 233.1 | 239.7 |
+| 4 | 70,000 | 65.9 | 400.0 | 646.2 | 0 | 2.78 | 2,329.4 | 633.5 | 4.7 | 742.6 | 279.7 |
+| 4 | 80,000 | 69.1 | 447.6 | 694.7 | 0 | 0.89 | 3,469.9 | 307.7 | 1.4 | 350.3 | 319.7 |
+| 4 | 90,000 | 70.8 | 487.4 | 764.6 | 0 | 2.15 | 2,989.7 | 899.0 | 4.3 | 895.8 | 359.7 |
+| 4 | 100,000 | 78.7 | 567.2 | 930.1 | 0 | 1.01 | 3,507.1 | 1,286.8 | 1.8 | 486.6 | 399.6 |
+
+The writer counts ran on different hosts, so the table gives no same-host comparison. The passing and failed runs give no controlled before-and-after comparison. Write p95 rises overall with record count, and measurement ends at 100,000 records. The 4-writer numbers apply only if every writer uses the turn. No run measured 4 writers without it on this code.
+
+A client that gets the head through a Host read pays for the full view. At 100,000 records with 4 writers, the warm `Read(nil)` took 1.3 seconds. An embedded Host can get the cursor through `HeadCursor` or `AcquireWriterTurn`. Head `inspect` reads every stored object. At 100,000 records it took 4.4 seconds with 1 writer and 3.5 seconds with 4 writers. It has no latency target.
 
 To repeat on another database, set `ENTELOS_PG_VOLUME_DSN` to a connection string of a database for this test only, and set `ENTELOS_PG_VOLUME` to a new directory outside the source tree. Then run `go test -run '^TestPostgresStoreVolume$' -v -timeout 0 .` from `src/lifecycle-core/pgstore`. `ENTELOS_PG_VOLUME_MAX` sets the last point and `ENTELOS_PG_VOLUME_WRITERS` sets the writer count.
 

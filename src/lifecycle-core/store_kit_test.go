@@ -33,8 +33,19 @@ func TestStoragePortVectors(t *testing.T) {
 }
 
 func TestStoragePortCases(t *testing.T) {
-	t.Run("git", func(t *testing.T) { storetest.RunPort(t, newGit) })
-	t.Run("memory", func(t *testing.T) { storetest.RunPort(t, newMemory) })
+	t.Run("git", func(t *testing.T) {
+		storetest.RunPort(t, func(t *testing.T) (lifecycle.Store, func() lifecycle.Store) {
+			path := filepath.Join(t.TempDir(), "state.git")
+			reopen := func() lifecycle.Store { return openGit(t, path) }
+			return reopen(), reopen
+		})
+	})
+	t.Run("memory", func(t *testing.T) {
+		storetest.RunPort(t, func(t *testing.T) (lifecycle.Store, func() lifecycle.Store) {
+			s := newMemory(t)
+			return s, func() lifecycle.Store { return s }
+		})
+	})
 }
 
 func TestStoreActivationRace(t *testing.T) {

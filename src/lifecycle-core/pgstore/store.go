@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"maps"
+	"reflect"
 	"regexp"
 	"strconv"
 	"sync"
@@ -93,6 +94,13 @@ func (s *Store) head(ctx context.Context, q querier) (int64, string, error) {
 	var cursor string
 	err := q.QueryRow(ctx, "SELECT head_seq, head_cursor FROM entelos.stores WHERE id = $1", s.id).Scan(&seq, &cursor)
 	return seq, cursor, err
+}
+
+// HeadCursor gives the current root cursor without loading state. The
+// cursor of an empty store is "".
+func (s *Store) HeadCursor(ctx context.Context) (string, error) {
+	_, cursor, err := s.head(ctx, s.pool)
+	return cursor, fault(err)
 }
 
 // resolve gives the sequence number of an accepted cursor.
@@ -355,7 +363,8 @@ func (s *Store) prepare(ctx context.Context, expected any, key, digest string) (
 }
 
 // Transact runs apply on the current view and publishes the result only if
-// the root is still the expected revision. A request key that already
+// the root is still the expected revision. The view has an empty requests
+// map that apply must leave alone. A request key that already
 // succeeded gives its original result. apply runs outside each
 // transaction. The write takes the row lock of the store with NOWAIT: if
 // another write holds it, Transact gives stale_revision at once.
@@ -370,17 +379,25 @@ func (s *Store) Transact(expected, key, payload any, apply func(*lifecycle.View)
 	if base == nil {
 		return reused, fault(err)
 	}
-	view := base.view(reader{s})
+	writeState := maps.Clone(base.state)
+	writeState["requests"] = lifecycle.Object{}
+	view := lifecycle.NewStoreView(reader{s}, base.cursor, writeState, base.entries)
+	requestsView := view.State["requests"].(lifecycle.Object)
 	result, err := apply(view)
 	if err != nil {
 		return nil, err
+	}
+	// DiffState compares values, so it cannot detect an equal replacement map.
+	if requests, ok := view.State["requests"].(lifecycle.Object); !ok || len(requests) != 0 ||
+		reflect.ValueOf(requests).UnsafePointer() != reflect.ValueOf(requestsView).UnsafePointer() {
+		return nil, lifecycle.NewFault("invalid_store", "request records are managed by the store", "store")
 	}
 	raw := lifecycle.Encode(result)
 	savedResult, err := lifecycle.Decode(raw)
 	if err != nil {
 		return nil, err
 	}
-	state, changes, err := lifecycle.DiffState(base.state, view.State, base.seq != 0)
+	state, changes, err := lifecycle.DiffState(writeState, view.State, base.seq != 0)
 	if err != nil {
 		return nil, err
 	}

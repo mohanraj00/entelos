@@ -7,8 +7,12 @@
 //
 // A write stores only the changed state rows and the new objects. A
 // request key that already succeeded gives its original result from an
-// index. A second writer of the same store does not wait: it gets
-// stale_revision at once, and the caller must retry with backoff.
+// index. Apply gets an empty requests map, and Read gives the full map.
+// HeadCursor reads just the current cursor. An embedded Host can call
+// AcquireWriterTurn to queue writers of one store before reading the
+// cursor. The turn uses a connection in addition to the one Transact
+// needs. Transact still gives stale_revision when it loses the root
+// compare-and-swap.
 //
 // See src/cel-lifecycle/storage-port.md and docs/SUPPORT.md.
 package pgstore
