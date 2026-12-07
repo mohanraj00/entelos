@@ -114,6 +114,9 @@ func TestPostgresStoreVolume(t *testing.T) {
 			}
 			return s
 		},
+		AcquireWrite: func(s lifecycle.Store) (string, func(), error) {
+			return s.(*pgstore.Store).AcquireWriterTurn(ctx, time.Minute)
+		},
 		Size: func(t testing.TB, name string) int64 {
 			var size int64
 			err := pool.QueryRow(ctx, `WITH s AS (SELECT id FROM entelos.stores WHERE name = $1)

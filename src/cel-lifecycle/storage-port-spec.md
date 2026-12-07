@@ -70,6 +70,8 @@ The store does these steps in this sequence:
 
 Step 3 occurs before step 4. Thus a retry with an old cursor still gets its original success.
 
+The store owns the `requests` map and may give `apply` an empty map, so `apply` must leave it unread and unchanged. PostgreSQL refuses edits, replacement or removal of the map, and SQLite refuses changes to its value, with `invalid_store`.
+
 ### `history(cursor)`
 
 - Input: a cursor that `read` or `transact` returned.
