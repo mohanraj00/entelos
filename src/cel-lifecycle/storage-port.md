@@ -4,7 +4,7 @@ This record defines follow-on obligations. [storage-port-spec.md](storage-port-s
 
 The Host uses store `read(cursor)`, `transact(expected,key,payload,apply)` and accepted `history(cursor)`. A read view exposes its captured cursor/state and immutable `put`, `get`, `put_raw` and `get_raw` operations. Mutations run through validated Host commands; a candidate must not receive the raw trusted store callback. Git-specific plumbing stays in `gitstore.go`.
 
-High-volume services are outside the scope of the Git and SQLite adapters. The callback API still needs tests for use as a production database abstraction. The choice of database and schema for a production adapter remains open. The SQLite range of up to 20,000 receipts comes from one run under host load.
+High-volume services are outside the scope of the Git and SQLite adapters. The PostgreSQL adapter `pgstore` is for a longer history and more than one writer. [SUPPORT.md](../../docs/SUPPORT.md#postgresql-store) gives its measured range and its limits. The SQLite range of up to 20,000 receipts comes from one run under host load.
 
 | Obligation | Local reference | Required DB behavior / conformance |
 |---|---|---|

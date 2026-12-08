@@ -72,9 +72,9 @@ type View struct {
 // call the store.
 func (v *View) beforeCommit(step func() error) { v.steps = append(v.steps, step) }
 
-// stepStore is a store that runs the steps of beforeCommit. The stores of
-// this package are stepStores. A Host does not publish through another
-// store.
+// stepStore is a store that runs the steps of beforeCommit: a store of this
+// package, or an adapter that embeds CommitSteps. A Host does not publish
+// through another store.
 type stepStore interface{ runsCommitSteps() }
 
 // runSteps runs the steps in their order. A panic in a step is an error.
