@@ -1,5 +1,7 @@
 # Verify a record offline
 
+This page describes the v1.2.0 release.
+
 Verify the signature and the record bytes with a trusted public key set.
 
 ## Before you start

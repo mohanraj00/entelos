@@ -1,5 +1,7 @@
 # `approval`
 
+This page describes the v1.2.0 release.
+
 Read the verdict state of one candidate (`current`, `stale`, `rejected` or `unknown`).
 The read shows that the content has an accept that satisfies the verdict requirement.
 For `approved: true`, one snapshot needs a current accept that satisfies the requirement. The counts of that snapshot must also meet `verdict_policy`.

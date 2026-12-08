@@ -1,5 +1,7 @@
 # Rebase a layer
 
+This page describes the v1.2.0 release.
+
 Move an approved notes candidate to a new menu head and inspect only its conflicting items.
 
 ## Before you start

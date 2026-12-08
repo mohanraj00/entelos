@@ -1,6 +1,6 @@
 # Diagrams
 
-This page describes the v1.1.0 release.
+This page describes the v1.2.0 release.
 
 ## Decision path
 

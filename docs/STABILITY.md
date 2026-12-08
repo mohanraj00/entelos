@@ -261,6 +261,33 @@ Experimental in v1.1.0, and not part of the promise:
 
 The lifecycle build identity changes in v1.1.0, as it does when the core Go source files change. This is not a break of the promise: each report and receipt of v1.0.0 stays readable. The Host refuses their use until you qualify again, as the [record readability](#record-readability-and-execution-compatibility) section says.
 
+### What v1.2.0 keeps stable
+
+This section states the effect of v1.2.0 under the 1.x promise. It does not change the promise text above. The [CHANGELOG](../CHANGELOG.md) gives the upgrade steps.
+
+Stable in v1.2.0:
+
+- The Go API of v1.1.0 in `src/lifecycle-core`, `src/lifecycle-core/protocol` and `src/cel-handoff`. `api.txt` removes and changes no line of v1.1.0.
+- The store adapter declarations in `lifecycle` (#284). They are new in v1.2.0, as the [PostgreSQL store adapter](#postgresql-store-adapter) section says.
+- The module `src/lifecycle-core/pgstore` (#284), new in v1.2.0: its stable lines in `api.txt`, the database schema version 1, and the fault codes that the [PostgreSQL store adapter](#postgresql-store-adapter) section lists. It has its own tag, `src/lifecycle-core/pgstore/v1.2.0`.
+- The wire protocol versions 1.0 to 1.4. In `src/protocol/schema/`, only `envelope.schema.json` changes, to accept `1.5`. The files in `src/protocol/approval/schema/` for the versions up to 1.4 have the same bytes as in v1.1.0. A v1.1.0 client works without a change.
+- The wire protocol version 1.5 (#285). It is new in v1.2.0, and the pin checks its schemas in `src/protocol/approval/schema/1.5/` and the vector file `session-policy.json`. The envelope accepts the versions 1.0 to 1.5. The first unsupported minor version is now 1.6.
+- The record format `entelos.record/1`, the storage port vectors, the ingest vectors and the layout of the Git store. The vector files in `src/cel-lifecycle/conformance/` have the same bytes as in v1.1.0. A Git store of v1.1.0 needs no migration. Each stored record keeps its bytes and its Git object ID. The credentials file keeps the format `entelos.credentials/1`.
+
+Record formats. v1.2.0 adds no record kind and no field to a stored record. These formats stay experimental, as the [list of experimental surfaces](#experimental-surfaces) says: `entelos.content/1`, `entelos.rebase/1`, `entelos.policy/1`, `entelos.evidence/1`, `entelos.measure/1`, the signature domain `entelos.signature/1`, the key set format `entelos.keyset/1`, the signing key file format `entelos.signing-key/1` and the issuer file format `entelos.issuer/1`.
+
+A behavior change in an experimental surface (#310, #313): the Host applies the stored kind of a decision to the verdict requirement, and the decision that `activate` names must satisfy the requirement itself. An accept that activated an item in v1.1.0 can give `human_verdict_required` in v1.2.0. The `approval` read follows the requirement, and an added accept cannot change `approved` from `true` to `false`. `approval` can give `true` while `activate` refuses, because the named decision must also have a valid report. The CHANGELOG gives the upgrade steps.
+
+Experimental in v1.2.0, and not part of the promise:
+
+- The verdict kinds and the verdict requirement ([KINDS.md](../src/protocol/verdict/KINDS.md), [POLICY.md](../src/protocol/policy/POLICY.md)).
+- The time limit of the check calls of one rebase request (#268): the code `rebase_timeout`, `Host.SetRebaseTimeout` and `DefaultRebaseTimeout`.
+- The SQLite store adapter and the `storetest` package.
+- The commands and their flags, which include `entelos-migrate` and `entelos-pgcheck`.
+- The examples, which include `examples/content-service` and `examples/approval-dashboard`.
+
+The lifecycle build identity changes in v1.2.0, because the core Go source files changed. This is not a break of the promise: each report and receipt of v1.1.0 stays readable. The Host refuses their use until you qualify again, as the [record readability](#record-readability-and-execution-compatibility) section says.
+
 ## Deprecation path
 
 1. Change the first word of the line in `api.txt` from `stable` to `deprecated`.

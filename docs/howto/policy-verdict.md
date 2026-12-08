@@ -1,5 +1,7 @@
 # Get a policy verdict
 
+This page describes the v1.2.0 release.
+
 Qualify and activate a CEL policy, then use it to judge a content candidate.
 
 ## Before you start

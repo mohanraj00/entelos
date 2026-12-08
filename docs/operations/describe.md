@@ -1,6 +1,6 @@
 # `describe`
 
-This page describes the v1.1.0 release.
+This page describes the v1.2.0 release.
 
 Give the caller contract of a function for a date: the input schema, the exact bundle reference and the store cursor.
 

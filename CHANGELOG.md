@@ -2,14 +2,66 @@
 
 This file lists the changes for each snapshot tag. A tag is a stable snapshot to cite and copy. It is not a package release. Up to v0.3.0, a tag does not promise a stable API or record format. From v0.4.0, [STABILITY.md](docs/STABILITY.md) gives the promise for the surfaces that it names.
 
-## Unreleased
+## v1.2.0 (2026-12-08)
+
+This release adds a stable PostgreSQL store adapter (#284), wire protocol 1.5 for the policy verdict (#285), an example content service (#285) and how-to guides for the content workflow (#286). The Host now applies the kind of the actor to the verdict requirement (#310), so an accept of a `model` or `policy` actor no longer counts as a person. The decision that `activate` names must satisfy the requirement itself (#313). One `rebase` request has a time limit (#268). `entelos-migrate` accepts a store with a policy decision (#307). The upgrade steps below and [STABILITY.md](docs/STABILITY.md#what-v120-keeps-stable) give the details.
 
 ### Reference code
 
+- A PostgreSQL store adapter in the separate Go module `src/lifecycle-core/pgstore`, a stable surface (#284). It keeps many stores in one database, and the caller owns the connection pool. A writer that loses the race gets `stale_revision`. `HeadCursor` reads the head, and the optional `AcquireWriterTurn` puts the writers of one store in a queue. A write callback gets an empty `requests` map, while reads and retries use each stored request. `Migrate` makes the schema version 1, and `Check` checks a store after a restore. The experimental command `entelos-pgcheck` runs that check. The lifecycle module does not import the driver `github.com/jackc/pgx/v5`. [SUPPORT.md](docs/SUPPORT.md#postgresql-store) gives the tested version, the backup and restore procedure and the measured range.
+- The store adapter declarations in `lifecycle`, a stable surface: `NewStoreView`, `ObjectReader`, `View.Staged`, `View.RunCommitSteps`, `CommitSteps`, `CheckRequestKey`, `RequestDigest`, `DiffState`, `RebuildState`, `StateChanges` and `StateChanges.Apply` (#284). The publisher works with each store that runs the commit steps (#303).
+- The experimental storage port test kit `src/lifecycle-core/storetest`: vectors, port cases, Host cases and a volume harness (#284).
+- Wire protocol 1.5 carries the write `policy_decide` and the read `policy_replay` of [POLICY.md](src/protocol/policy/POLICY.md) on the socket and on the HTTP binding (#285). A remote caller with the role `reviewer` gets a policy verdict. The schemas are in `src/protocol/approval/schema/1.5/`. Versions 1.0 to 1.4 refuse the two operations, and each other operation keeps its earlier schema.
+  - Pinned stable files change by the rule for the first unsupported minor version: the envelope accepts `1.5`, and the cases of the first unsupported minor version now use `1.6`. The pin adds the 1.5 schemas and the vector file `session-policy.json`.
+- The Host applies the stored kind of a decision to the verdict requirement (#310). A `model` accept satisfies neither requirement. A `policy` accept satisfies only `policy`. The `approval` read and `rebase` follow the requirement, and an added accept cannot change `approved` from `true` to `false`. The validity of the report has no effect on the requirement check of `approval`. Thus `approval` can give `true` while `activate` refuses. [KINDS.md](src/protocol/verdict/KINDS.md#changes-to-the-approval-read) gives the rules.
+- The decision that `activate` names must satisfy the verdict requirement of the head and have a valid report (#313). If it does not satisfy the requirement, the code is `human_verdict_required`, also when a different accept on the snapshot satisfies it. In v1.1.0, a request could name a `decide` accept of a `model` or `policy` actor on a head with the requirement `human`. The same request now gives `human_verdict_required`. The activation event thus records an accept that satisfies the requirement. A reject, the counts of `verdict_policy` and the events of earlier versions do not change. One step of the kind vector `one-actor-on-two-snapshots-of-the-same-content` changes for this rule. [KINDS.md](src/protocol/verdict/KINDS.md#changes-to-activate) gives the rule and the reason.
+- `entelos-migrate` gives the action `current` for a store with a policy decision (#307). The command of v0.8.0 to v1.1.0 gives `index_incomplete` for such a store and writes nothing.
+- The experimental SQLite adapter: [SUPPORT.md](docs/SUPPORT.md#experimental-sqlite-store) states the publish lock limit, the stability exemption names only the adapter files, and a failed random read of a store ID gives `store_error` (#274).
+
+### Security fixes
+
+- The check calls of one `rebase` or `rebase_replay` request have a time limit, 30 seconds by default (#268). Over the limit, the result is `rebase_timeout`, and a `rebase` writes nothing. The Host does not stop a call that already started. `Host.SetRebaseTimeout` sets a different limit. The code and the declarations are experimental.
+- The activation check and the `proposal` and `resolve` reads of a candidate with prerequisites read the event list of the store one time for each request (#272). Before, they read it again for each entry of `requires` and each examined date.
+
+### Examples and docs
+
+- `examples/content-service`: a service that embeds the Host for a content workflow (#285). It serves the HTTP binding with signed claims and an optional Unix socket, uses the Git store or the SQLite store, signs each record, and has a stub publisher, a health read, an image with no shell and a sample deployment. CI tests the service and starts the image.
+- A concepts page for the content workflow, 12 how-to guides in [docs/howto/](docs/howto/README.md), the operation pages of `rebase` and `rebase_replay`, and the content fields in the other operation pages (#286). [INTEGRATION.md](docs/INTEGRATION.md) lists what the application supplies.
+- The approval dashboard shows the kind of each verdict from its decision record (#302). Before, it showed a policy verdict and a model verdict as a human verdict.
+- The approval dashboard uses the mugham UI kit `v1.1.0`. Each fill keeps the contract version `1.0.0`, and the page does not change for this. The dashboard is optional, and the approval API is the contract.
 - The optional kind seam test of `examples/agent-step-koodam` uses koodam v0.7.3. The adapter does not change, and it still needs koodam v0.7.0 or later.
 - The groundgate seam test uses groundgate 1.1.0. The evidence import does not change.
 - The nookku seam test uses nookku 1.1.0. The finding import does not change.
-- The approval dashboard moves from the mugham UI kit `v1.0.0` to `v1.1.0`. Each fill keeps the contract version `1.0.0`, and the page does not change otherwise. The dashboard is optional, and the approval API is the contract.
+
+### Project checks
+
+- The project uses the shared gates v2026.12.0. The Claude review count comes from the structured output of the CLI, so a count line in the review text no longer makes a count (#242). The gate rerun workflow does not hold a runner for a queued gate run.
+- A Dependabot change of the action SHAs in `.github/workflows/` no longer fails the checksum inventory check, because `checksums.json` no longer lists the workflow files (#280).
+
+### Upgrade steps
+
+From v1.0.0: do the [v1.1.0 upgrade steps](#v110-2026-12-01) first.
+
+These steps are for a store and a caller of v1.1.0.
+
+1. Stop each Host of the store. Keep the v1.1.0 build if you need an exact replay of a v1.1.0 receipt.
+2. Install the new build. A Git store needs no migration. Use the `entelos-migrate` of the new build: `entelos-migrate --repo <store.git> --dry-run` gives the action `current`, and it writes nothing. The command of v1.1.0 gives `index_incomplete` for a store with a policy decision (#307).
+3. Verdict requirement (#310, #313): check the Host context and the callers of `activate` before you start the Hosts.
+   - Name each actor that is not a person in `actor_kinds`. An actor with no kind still satisfies `human`.
+   - If your application runs its own policy check and calls `decide`, set the requirement `policy` for that head, and give the service actor the kind `policy`.
+   - If your caller names an accept that does not satisfy the requirement in `activate`, change it to name a satisfying accept with a valid report (#313). On a head with the requirement `human`, name the accept of a person. An accept of a `model` actor does not satisfy the requirement `policy`.
+4. Start the Hosts. Each stored record keeps its bytes and its Git object ID.
+5. Qualify again. The lifecycle build of this release is different from that of v1.1.0, because the core Go source files changed ([RUNNER.md](src/lifecycle-core/RUNNER.md#lifecycle-build)). The Host refuses `decide`, `activate`, `load`, `invoke` and `replay` for a report or a receipt of the v1.1.0 build with `implementation_unavailable`, until you do these steps. [The upgrade guide](docs/howto/upgrade-store.md) gives the order for policies, conflict checks and layers.
+   - For each active function: run `qualify` with the snapshot and its plan, accept the new report with `decide`, and run `activate` with `supersedes` for the old activation. Then run `load`.
+   - For each open proposal that has a report: run `qualify` again, then `decide` on the new report.
+   - Do not use `approved: true` of the `approval` read as proof that `activate` will succeed. After the new build, the read can give `true` for an accept on a report of the v1.1.0 build.
+   - On a head with the requirement `human`, get an accept from a person for each open item or layer that only a `model` or `policy` actor accepted. Active items stay active.
+   - If a person accepted a report that is no longer valid, record a human accept on the new report. The same person cannot give a second verdict on the same snapshot (`duplicate_verdict`). Use a different person, or propose the item again.
+6. Wire protocol 1.5 (#285): a client that does not use `policy_decide` or `policy_replay` can stay on its protocol version, because the versions 1.0 to 1.4 stay accepted. To use the two operations, send the protocol version `1.5`. A client that tests the first unsupported minor version must now use `1.6`.
+7. Rebase time limit (#268): if a `rebase` or `rebase_replay` gives `rebase_timeout`, set a higher limit with `Host.SetRebaseTimeout`. The default is 30 seconds.
+8. PostgreSQL adapter (#284): it is an option, and you can skip it. It is in its own Go module, `github.com/mohanraj00/entelos/src/lifecycle-core/pgstore`, with the tag `src/lifecycle-core/pgstore/v1.2.0`. There is no import from a Git or SQLite store ([#287](https://github.com/mohanraj00/entelos/issues/287)). A new PostgreSQL store starts a new history. Keep the old store for replay. See [Select a store](docs/howto/select-store.md).
+9. Approval dashboard (#302): if you copied `view.js` from the example, copy the new file.
+10. Each stable Go declaration of v1.1.0 stays, so a caller of the Go API needs no change for a signature.
 
 ## v1.1.0 (2026-12-01)
 

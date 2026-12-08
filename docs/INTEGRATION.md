@@ -1,5 +1,7 @@
 # What the application supplies
 
+This page describes the v1.2.0 release.
+
 Use the [content-service example](../examples/content-service/README.md) to see where these parts fit.
 The application owns these interfaces and the decisions that cross them.
 

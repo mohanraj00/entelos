@@ -1,6 +1,6 @@
 # `proposal`
 
-This page covers the Host and wire protocol through 1.5.
+This page describes the v1.2.0 release.
 
 Read one proposal with its reports, verdicts and evidence.
 

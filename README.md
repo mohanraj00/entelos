@@ -7,7 +7,7 @@
 
 # Entelos
 
-This README describes the v1.1.0 release. [STATUS.md](docs/STATUS.md) gives the current work.
+This README describes the v1.2.0 release. The tags of this release are `v1.2.0`, `src/lifecycle-core/v1.2.0` and `src/lifecycle-core/pgstore/v1.2.0`. [STATUS.md](docs/STATUS.md) gives the current work.
 
 Entelos is an approval workflow for versioned content. An author proposes a change. The application qualifies the exact content. A reviewer approves it. An activation makes it effective on a date. Each version keeps its proposal, checks and approval. Rule hosting is one use: each answer has a receipt with its exact rule version and inputs. Replay uses that earlier version. A correction adds a new record and preserves the earlier answer.
 

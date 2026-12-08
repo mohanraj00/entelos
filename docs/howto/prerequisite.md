@@ -1,5 +1,7 @@
 # Activate with a prerequisite
 
+This page describes the v1.2.0 release.
+
 Activate a notes candidate only after the named menu candidate covers its full interval.
 
 ## Before you start

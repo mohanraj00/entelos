@@ -1,5 +1,7 @@
 # Select a store
 
+This page describes the v1.2.0 release.
+
 Choose the storage adapter for your content service and start a new history.
 
 ## Before you start

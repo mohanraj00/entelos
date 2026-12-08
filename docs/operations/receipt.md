@@ -1,6 +1,6 @@
 # `receipt`
 
-This page describes the v1.1.0 release.
+This page describes the v1.2.0 release.
 
 Read one receipt: the snapshot, the input, the build, the answer and the stale state.
 

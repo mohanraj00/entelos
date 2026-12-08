@@ -1,5 +1,7 @@
 # Embed the Host
 
+This page describes the v1.2.0 release.
+
 Install the Entelos Host with a runner that checks your content.
 
 ## Before you start

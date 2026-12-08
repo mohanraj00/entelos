@@ -1,6 +1,6 @@
 # Support scope
 
-This page describes the v1.1.0 release.
+This page describes the v1.2.0 release. The tags of this release are `v1.2.0`, `src/lifecycle-core/v1.2.0` and `src/lifecycle-core/pgstore/v1.2.0`.
 
 I maintain this as a source reference and a Go dependency, not a hosted product or package-registry release. [STABILITY.md](STABILITY.md) names the stable surfaces. There is no support SLA or promised upgrade schedule.
 

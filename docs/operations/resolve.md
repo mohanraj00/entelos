@@ -1,6 +1,6 @@
 # `resolve`
 
-This page covers the Host and wire protocol through 1.5.
+This page describes the v1.2.0 release.
 
 Select the active snapshot of a function for a date, at the current cursor or at an earlier `cursor`.
 
