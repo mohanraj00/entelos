@@ -101,7 +101,7 @@
   "examples/agent-step-koodam/kubectl.go": "93108cc694f1d3a65742fbd667dbc4e617bf7ebfd73c42b668464696b369354c",
   "examples/agent-step-koodam/kubectl_test.go": "958b05c07cc3679bb251f7e7081dae803886e451123b681d0ab6d15b005a7709",
   "examples/agent-step-koodam/workflow_test.go": "4e498b84682e5032de9f81e8338d1e8aa91c9c84e467c14403e28776105b3ca5",
-  "examples/approval-dashboard/README.md": "f3c439d877174d8af67bb2e66a913422332b0f374dc4b95ba0ece77fdbf910d3",
+  "examples/approval-dashboard/README.md": "03b70f77e216be300e2a9f13c02a680f6ec78fdeede6bd41ae88795814ba6ae0",
   "examples/approval-dashboard/mugham.json": "1b3e76da7cf9d224feef4455fcfd194f83e74795ef16972c9ea7c4b86427ce3e",
   "examples/approval-dashboard/run.py": "49f51d9fb2e74a0ebd40977cdc2b3539f0b9f6c3982f9b2b40e36fa573e47aff",
   "examples/approval-dashboard/site/api.js": "d4391409b3ecaeb47b71ae7af79cf56d06809ec10018b571e16d38d3cf99c38d",

@@ -44,7 +44,7 @@ The `proposal` read gives decision records. Each card shows the disposition, kin
 
 - The card uses `kind` from the record. A missing kind shows `not stated`. An unknown kind shows as text with a limit of 200 characters.
 - The Host writes a policy decision record when an active policy accepts or refuses through `policy_decide`. A `policy_verdict_ref` identifies a policy verdict and takes precedence over `kind`. A policy verdict does not count as a human verdict. A policy accept can approve a head with the `policy` requirement. See [POLICY.md](../../src/protocol/policy/POLICY.md).
-- The list and evidence cards show the proposal status. A proposal that awaits a verdict shows `Waits for a verdict`. A superseded snapshot or a report with the refusal `stale_qualification` shows a status that starts with `Stale:`.
+- The list cards and the proposal card in the evidence view show the proposal status. A proposal that awaits a verdict shows `Waits for a verdict`. A superseded snapshot or a proposal with the refusal `stale_qualification` shows a status that starts with `Stale:`.
 
 ## Run it
 
@@ -55,7 +55,7 @@ python3 -B examples/approval-dashboard/run.py --work <new directory> --sidecar <
   --cel-binary <cel-handoff> --record-bundle <record-bundle> --serve
 ```
 
-The script clones the kit at the pin, starts a sidecar on `127.0.0.1` and adds three synthetic proposals. It writes one line with the URL and the path of a private file (mode 0600) with the tokens of `reviewer-a` and `reviewer-b`. Both reviewers have kind `human`. Open the URL and give one token. Stop the script with Ctrl-C.
+The script uses a clean pinned checkout supplied via `--mugham` or clones the kit at the pin. With `--serve`, it starts a sidecar on `127.0.0.1`, adds three synthetic proposals and sets the kind of both `reviewer-a` and `reviewer-b` to `human` in the Host context. It prints the URL and the path of a private file (mode 0600) containing both tokens. Open the URL and enter either token. Stop the script with Ctrl-C.
 
 ## Browser test
 
@@ -71,7 +71,9 @@ Without `--serve`, `run.py` runs [test/harness.html](test/harness.html) in headl
 
 The unit cases of the harness also show that the pinned kit refuses a fill with an `actions` key, a fill with no authorship slot, and a fill whose author is not the bound actor.
 
-The test also reads a separate proposal through the API. The Host gives it a human verdict, a model verdict, a policy verdict and a verdict with no kind. The seed uses wire 1.5 for `policy_decide` and activates the proposal with that decision. The harness checks the text and author of all four cards. Unit cases cover an unknown kind with markup characters and a policy reference that conflicts with the kind.
+The test uses its own Host context. It leaves `reviewer-b` without a kind and adds the model reviewer `checker-m`, the `dashboard.policy` policy function and the `record.verdicts` head with the `policy` verdict requirement. This gives the test one stored verdict of each kind (`human`, `model`, `policy`) and one with no kind.
+
+The seed uses wire 1.5 for `policy_decide` and uses the returned decision reference to activate the bundle for `record.verdicts`. The harness reads that proposal through the API and checks the text and author of all four verdict cards. Unit cases cover an unknown kind with markup characters and a policy reference that conflicts with the kind.
 
 The expected values come from APPROVAL.md, issue #302 and the seed steps. After the browser exits, `run.py` reads the proposal as `reviewer-b` through the API. It checks that the verdict record exists and that its reference is the reference that the page showed.
 
@@ -82,6 +84,6 @@ The harness gets its job file from the site directory. That file holds a test to
 - The test runs in one browser: the Chromium of `ENTELOS_BROWSER` or a known path. The kit needs Chrome 123, Safari 17.2 or Firefox 138 or later.
 - The page does not show the case inputs or the case outputs of a report. It shows the pass count.
 - A bundle text longer than 10000 characters shows only its first 10000 characters, with the count of the omitted characters.
-- The list shows at most 100 proposals. The API has no pagination yet.
+- The list shows at most 100 proposals. The page uses protocol 1.1. The API supports pagination from 1.2.
 - The page does not refresh by itself. Press `Back to the list` to read the list again.
 - A local static token is for a local run only. For a remote reviewer, use signed claims and a TLS front proxy, as APPROVAL.md says.
