@@ -1,6 +1,6 @@
 package lifecycle
 
-// The migration of a v0.3.0 store to the review index of approval API 1.1.
+// Build or check the review index from the accepted history.
 // See "Migration from v0.3.0" in src/protocol/approval/APPROVAL.md.
 
 import (
@@ -13,9 +13,9 @@ import (
 // migrationKey is the request key of the commit that adds the review index.
 const migrationKey = "migrate-review-index"
 
-// MigrateReviewIndex builds the review index of approval API 1.1 from the
-// accepted history of a store. It adds only state.reviews and the request
-// entry of the key "migrate-review-index", in one new commit. It changes no record.
+// MigrateReviewIndex builds the review index from the accepted history of
+// a store. It adds only state.reviews and the request entry of the key
+// "migrate-review-index" in one new commit. It changes no record.
 //
 // The result field "action" has one of these values:
 //   - "empty": the store has no history. The Host makes the index on the first write.
@@ -78,9 +78,8 @@ func migrationError(r any) error {
 	return recovered(r)
 }
 
-// rebuildReviewIndex gives the index that a 1.1 Host would have written
-// for each accepted qualify and decide request, in commit order. counts
-// gives the number of reports and of decisions.
+// rebuildReviewIndex adds reports and decisions in commit order.
+// It also gives the number of reports and decisions.
 func rebuildReviewIndex(store Store, view *View) (Object, [2]int) {
 	history := must(store.History(view.Cursor))
 	index := Object{}
@@ -114,7 +113,9 @@ func rebuildReviewIndex(store Store, view *View) (Object, [2]int) {
 			appendEntry(reviewEntry(index, text(item(report, "snapshot_ref")), true), "reports", ref)
 			named[ref] = true
 			counts[0]++
-		case hasOnly(res, "decision_ref") || hasOnly(res, "decision_ref", "decision"):
+		case hasOnly(res, "decision_ref"),
+			hasOnly(res, "decision_ref", "decision"),
+			hasOnly(res, "decision_ref", "policy_verdict_ref", "verdict"):
 			ref := text(res["decision_ref"])
 			decision := get(at, ref, "decision")
 			report := get(at, item(decision, "report_ref"), "qualification")
@@ -125,6 +126,10 @@ func rebuildReviewIndex(store Store, view *View) (Object, [2]int) {
 			appendEntry(reviewEntry(index, snapshotRef, true), "decisions", ref)
 			named[ref] = true
 			counts[1]++
+		default:
+			if ref, has := res["decision_ref"]; has {
+				fail("index_incomplete", "unknown result shape for decision "+strings.TrimSpace(string(Encode(ref))), "store")
+			}
 		}
 	}
 	// Each report and each decision in the store must come from an accepted
@@ -137,7 +142,7 @@ func rebuildReviewIndex(store Store, view *View) (Object, [2]int) {
 		media, _, _ := bytes.Cut(body, []byte{0})
 		ref := "sha256:" + name[2:]
 		if (string(media) == Media("qualification") || string(media) == Media("decision")) && !named[ref] {
-			fail("index_incomplete", "no accepted qualify or decide request names record "+ref, "store")
+			fail("index_incomplete", "no recognized request result names record "+ref, "store")
 		}
 	}
 	return index, counts

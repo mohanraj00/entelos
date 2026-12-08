@@ -1,7 +1,7 @@
 package lifecycle
 
-// Tests of MigrateReviewIndex. They start from testdata/migration/v030-store.json.
-// The v0.3.0 Host made that store. testdata/migration/make_fixture.sh states how.
+// Tests of MigrateReviewIndex on a store that the v0.3.0 Host made.
+// See testdata/migration/README.md.
 
 import (
 	"bytes"
@@ -12,16 +12,21 @@ import (
 	"testing"
 )
 
-type v030Fixture struct {
+type migrationFixture struct {
 	store *GitStore
 	refs  Object
 }
 
-// loadV030Store makes a Git store with the commits and blobs of the fixture.
-// Each blob must get the object ID that the fixture states.
-func loadV030Store(t *testing.T) v030Fixture {
+func loadV030Store(t *testing.T) migrationFixture {
 	t.Helper()
-	raw, err := os.ReadFile("testdata/migration/v030-store.json")
+	return loadMigrationStore(t, "v030-store.json", "v0.3.0")
+}
+
+// loadMigrationStore makes a Git store with the commits and blobs of a fixture.
+// Each blob must get the object ID that the fixture states.
+func loadMigrationStore(t *testing.T, file, tag string) migrationFixture {
+	t.Helper()
+	raw, err := os.ReadFile("testdata/migration/" + file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +35,7 @@ func loadV030Store(t *testing.T) v030Fixture {
 		t.Fatal(err)
 	}
 	fixture := value.(Object)
-	if fixture["format"] != "entelos.migration-fixture/1" || fixture["made_by"].(Object)["tag"] != "v0.3.0" {
+	if fixture["format"] != "entelos.migration-fixture/1" || fixture["made_by"].(Object)["tag"] != tag {
 		t.Fatalf("unexpected fixture header %v", fixture["made_by"])
 	}
 	store, err := OpenGitStore(t.TempDir() + "/state.git")
@@ -58,7 +63,7 @@ func loadV030Store(t *testing.T) v030Fixture {
 	if _, err := store.Git(nil, "update-ref", RootRef, parent); err != nil {
 		t.Fatal(err)
 	}
-	return v030Fixture{store: store, refs: fixture["refs"].(Object)}
+	return migrationFixture{store: store, refs: fixture["refs"].(Object)}
 }
 
 func gitWrite(t *testing.T, store *GitStore, data []byte, args ...string) string {
@@ -321,31 +326,31 @@ func TestMigrationRefusals(t *testing.T) {
 	cases := []struct {
 		name, code string
 		migrated   bool
-		mutate     func(f v030Fixture, state Object, put func(string, Object) string)
+		mutate     func(f migrationFixture, state Object, put func(string, Object) string)
 	}{
-		{"index-differs", "index_inconsistent", true, func(f v030Fixture, state Object, _ func(string, Object) string) {
+		{"index-differs", "index_inconsistent", true, func(f migrationFixture, state Object, _ func(string, Object) string) {
 			state["reviews"].(Object)[f.refs["activated_snapshot"].(string)].(Object)["decisions"] = Array{}
 			state["requests"].(Object)["crafted"] = Object{"payload_ref": "x", "result": Object{}}
 		}},
-		{"index-not-an-object", "index_inconsistent", false, func(_ v030Fixture, state Object, _ func(string, Object) string) {
+		{"index-not-an-object", "index_inconsistent", false, func(_ migrationFixture, state Object, _ func(string, Object) string) {
 			state["reviews"] = Array{}
 			state["requests"].(Object)["crafted"] = Object{"payload_ref": "x", "result": Object{}}
 		}},
-		{"key-without-index", "index_inconsistent", false, func(_ v030Fixture, state Object, _ func(string, Object) string) {
+		{"key-without-index", "index_inconsistent", false, func(_ migrationFixture, state Object, _ func(string, Object) string) {
 			state["requests"].(Object)[migrationKey] = Object{"payload_ref": "x", "result": Object{}}
 		}},
-		{"record-without-request", "index_incomplete", false, func(f v030Fixture, state Object, put func(string, Object) string) {
+		{"record-without-request", "index_incomplete", false, func(f migrationFixture, state Object, put func(string, Object) string) {
 			v := must(f.store.Read(nil))
 			d := copyObject(get(v, f.refs["activated_decision"], "decision"))
 			d["reason"] = "a decision that no request names"
 			put("decision", d)
 			state["requests"].(Object)["crafted"] = Object{"payload_ref": "x", "result": Object{}}
 		}},
-		{"two-keys-in-one-commit", "unexpected_history", false, func(_ v030Fixture, state Object, _ func(string, Object) string) {
+		{"two-keys-in-one-commit", "unexpected_history", false, func(_ migrationFixture, state Object, _ func(string, Object) string) {
 			state["requests"].(Object)["crafted-1"] = Object{"payload_ref": "x", "result": Object{}}
 			state["requests"].(Object)["crafted-2"] = Object{"payload_ref": "x", "result": Object{}}
 		}},
-		{"key-removed", "unexpected_history", false, func(_ v030Fixture, state Object, _ func(string, Object) string) {
+		{"key-removed", "unexpected_history", false, func(_ migrationFixture, state Object, _ func(string, Object) string) {
 			requests := state["requests"].(Object)
 			for key := range requests {
 				delete(requests, key)
@@ -353,7 +358,7 @@ func TestMigrationRefusals(t *testing.T) {
 			}
 			requests["crafted"] = Object{"payload_ref": "x", "result": Object{}}
 		}},
-		{"newer-record-format", "unsupported_record_format", false, func(f v030Fixture, state Object, put func(string, Object) string) {
+		{"newer-record-format", "unsupported_record_format", false, func(f migrationFixture, state Object, put func(string, Object) string) {
 			v := must(f.store.Read(nil))
 			d := copyObject(get(v, f.refs["activated_decision"], "decision"))
 			d["reason"] = "a decision of a later format"
@@ -361,14 +366,14 @@ func TestMigrationRefusals(t *testing.T) {
 			ref := put("decision", d)
 			state["requests"].(Object)["crafted"] = Object{"payload_ref": "x", "result": Object{"decision_ref": ref}}
 		}},
-		{"decision-snapshot-differs", "invalid_record", false, func(f v030Fixture, state Object, put func(string, Object) string) {
+		{"decision-snapshot-differs", "invalid_record", false, func(f migrationFixture, state Object, put func(string, Object) string) {
 			v := must(f.store.Read(nil))
 			d := copyObject(get(v, f.refs["activated_decision"], "decision"))
 			d["snapshot_ref"] = f.refs["open_snapshot"]
 			ref := put("decision", d)
 			state["requests"].(Object)["crafted"] = Object{"payload_ref": "x", "result": Object{"decision_ref": ref}}
 		}},
-		{"unknown-state-schema", "invalid_store", false, func(_ v030Fixture, state Object, _ func(string, Object) string) {
+		{"unknown-state-schema", "invalid_store", false, func(_ migrationFixture, state Object, _ func(string, Object) string) {
 			state["schema"] = "other-lifecycle/v9"
 		}},
 	}
