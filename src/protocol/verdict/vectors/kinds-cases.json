@@ -225,6 +225,25 @@
       ]
     },
     {
+      "name": "requirement-and-counts-need-the-same-snapshot",
+      "context": {"actor_kinds": {"model-a": "model", "human-a": "human"}, "verdict_policy": {"model": 1}},
+      "steps": [
+        {"propose": "p1", "content": "a"},
+        {"qualify": "p1"},
+        {"decide": "d1", "proposal": "p1", "actor": "unlisted"},
+        {"propose": "p2", "content": "b"},
+        {"propose": "p3", "content": "a", "stale_mode": "continue_stale"},
+        {"qualify": "p3"},
+        {"decide": "d2", "proposal": "p3", "actor": "model-a"},
+        {"approval": "a", "expect": {"approved": false, "state": "current", "verdicts": [["d1", "current"], ["d2", "current"]], "counts": {"human": 0, "model": 1, "policy": 0}, "required": {"human": 0, "model": 1, "policy": 0}}},
+        {"activate": "d1", "expect": {"error": "verdicts_required"}},
+        {"activate": "d2", "expect": {"error": "human_verdict_required"}},
+        {"decide": "d3", "proposal": "p3", "actor": "human-a"},
+        {"approval": "a", "expect": {"approved": true, "state": "current", "verdicts": [["d1", "current"], ["d2", "current"], ["d3", "current"]], "counts": {"human": 1, "model": 1, "policy": 0}, "required": {"human": 0, "model": 1, "policy": 0}}},
+        {"activate": "d2"}
+      ]
+    },
+    {
       "name": "no-kind-then-a-kind",
       "context": {"actor_kinds": {"model-a": "model", "model-b": "model", "policy-a": "policy", "human-a": "human"}, "verdict_policy": {"human": 1, "model": 1}},
       "steps": [
@@ -286,6 +305,32 @@
         {"propose": "p1", "content": "a"},
         {"qualify": "p1"},
         {"decide": "d1", "proposal": "p1", "actor": "author", "expect": {"error": "separation_required"}}
+      ]
+    },
+    {
+      "name": "stale-human-accept",
+      "context": {"actor_kinds": {"human-a": "human", "human-b": "human", "model-a": "model"}},
+      "steps": [
+        {"propose": "p1", "content": "a"},
+        {"qualify": "p1"},
+        {"decide": "d1", "proposal": "p1", "actor": "human-a"},
+        {"approval": "a", "expect": {"approved": true, "state": "current", "verdicts": [["d1", "current"]], "counts": {"human": 1, "model": 0, "policy": 0}}},
+        {"replace_plan": true},
+        {"approval": "a", "expect": {"approved": true, "state": "current", "verdicts": [["d1", "current"]], "counts": {"human": 0, "model": 0, "policy": 0}}},
+        {"activate": "d1", "expect": {"error": "stale_qualification"}},
+        {"qualify": "p1"},
+        {"approval": "a", "expect": {"approved": true, "state": "current", "verdicts": [["d1", "current"]], "counts": {"human": 0, "model": 0, "policy": 0}}},
+        {"activate": "d1", "expect": {"error": "stale_qualification"}},
+        {"decide": "d2", "proposal": "p1", "actor": "model-a"},
+        {"approval": "a", "expect": {"approved": false, "state": "current", "verdicts": [["d1", "current"], ["d2", "current"]], "counts": {"human": 0, "model": 1, "policy": 0}}},
+        {"activate": "d2", "expect": {"error": "human_verdict_required"}},
+        {"decide": "duplicate", "proposal": "p1", "actor": "human-a", "expect": {"error": "duplicate_verdict"}},
+        {"decide": "d3", "proposal": "p1", "actor": "human-b"},
+        {"approval": "a", "expect": {"approved": true, "state": "current", "verdicts": [["d1", "current"], ["d2", "current"], ["d3", "current"]], "counts": {"human": 1, "model": 1, "policy": 0}}},
+        {"activate": "d2"},
+        {"propose": "p2", "content": "a"},
+        {"qualify": "p2"},
+        {"decide": "d4", "proposal": "p2", "actor": "human-a"}
       ]
     },
     {

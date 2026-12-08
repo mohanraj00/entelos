@@ -58,8 +58,15 @@ Check that the new report passed on the new build.
 If the CEL engine identity changed, build a bundle with the new `implementation_ref`.
 Propose it and qualify that snapshot with its plan.
 Use the [policy bundle procedure](policy-verdict.md) for a typed policy or conflict check.
-Use a reviewer who has given no verdict on that snapshot.
-Record a human accept with `decide`.
+An accept of kind `model` satisfies neither requirement. An accept of kind `policy` satisfies only `policy`. If no accept satisfies the requirement, `activate` can give `human_verdict_required`. On a human head, it can also give this code when a person accepted a report that is no longer valid and only a model or policy actor accepted the new report.
+
+Record a human accept on the new report with `decide`.
+If a person already gave a verdict on that snapshot, a second verdict from that person gives `duplicate_verdict`.
+Use a different person who has given no verdict on that snapshot, or ask the author to propose the item again.
+For a CEL rule, the author can use the same bundle and set `base_snapshot` to the current head.
+For a content item, keep the content and set the manifest's `base` to the current head's `candidate.ref`.
+If the author proposes the item again, qualify the new snapshot before the person accepts it.
+If the same person accepts the same candidate reference again, their actor kind must agree with the earlier verdict.
 
 ```json
 {"report_ref":"<new report_ref>","reason":"new lifecycle build"}
@@ -90,6 +97,7 @@ Earlier accepted cursors still give the earlier selection.
 |---|---|
 | `implementation_unavailable` | The installed build differs from the build the report or receipt requires. |
 | `duplicate_verdict` | The actor already gave a verdict on the same snapshot, or the snapshot already has a policy decision. |
+| `human_verdict_required` | No accept on a valid report satisfies the head's verdict requirement, or the request names a `policy_decide` record on a human head. |
 | `stale_verdict` | The report's candidate differs from the proposal head. To keep the active content, re-propose it on the current head and qualify the new snapshot before you send `decide`. |
 | `invalid_store` | The Git path is missing or the database has a later store schema version. |
 

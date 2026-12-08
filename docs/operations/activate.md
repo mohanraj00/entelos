@@ -49,6 +49,10 @@ On the socket, put the fields without `op` in `body`, and the name in `operation
 Send the `decision_ref` of an accept on the exact snapshot and report.
 For a head that permits a policy verdict, this can come from [policy_decide](policy_decide.md).
 The Host checks the head's requirement and the counts in `verdict_policy`.
+One accept on the same snapshot must satisfy the requirement.
+Its report must still be valid, and its decision bindings must agree with the report.
+The request can name a different `decide` accept of that snapshot.
+See [POLICY.md](../../src/protocol/policy/POLICY.md#verdict-requirement).
 A policy accept counts only as `policy` for those counts.
 A rebased snapshot needs its own qualification and verdict.
 
@@ -85,7 +89,7 @@ Each error has a `status` and a `diagnostic` with a `code`. The tests show these
 - `invalid_supersession` means an earlier event fails a supersession rule.
 - `invalid_decision` means the supplied decision fails the accept or report binding checks.
 - `stale_verdict` means the candidate differs from the current head.
-- `human_verdict_required` means the head requires a human verdict.
+- `human_verdict_required` means no accept satisfies the requirement, or the request names a `policy_decide` record on a human head.
 - `verdicts_required` means the current verdicts fail the configured count.
 - `applicability_mismatch` means the request differs from the snapshot's applicability values.
 - `prerequisite_not_active` means a required head fails to select the named candidate for the full interval.

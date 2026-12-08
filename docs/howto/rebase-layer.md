@@ -17,9 +17,14 @@ Use the bundle steps in [Get a policy verdict](policy-verdict.md) with function 
 Use `check.cel` as the source file and `["changed","removed"]` as `caller_variables`.
 Use `check/cases.json` for the independent plan and `policy/limits.json` for the limits.
 Qualify, accept and activate the check as shown in [Record a human verdict](human-verdict.md).
+Use the actor of kind `human` from the example context.
 Include the Host's UTC date in the check activation interval.
 
 ## Rebase the notes
+
+Check `approval` for the layer. The result must give `approved: true`.
+If only a model accepted the layer, get an accept that satisfies the layer head's requirement.
+On a human head, a policy actor's accept also needs a qualifying accept from a person.
 
 Add `expected_revision` and `request_key` to each write as in [Serve HTTP](serve-http.md).
 Prepare a new menu manifest with the old menu candidate reference in `base`.

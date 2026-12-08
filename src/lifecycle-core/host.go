@@ -1346,9 +1346,8 @@ func (h *Host) apply(v *View, op string, q Object) any {
 		case verdictStale:
 			fail("stale_verdict", "the head of this subject has other content than the verdict judged", "admission")
 		}
-		// POLICY.md, Verdict requirement.
-		h.checkRequirement(v, index, decision, snapshot)
-		h.checkVerdictPolicy(v, index, text(report["snapshot_ref"]), snapshot)
+		// POLICY.md and KINDS.md: the verdict requirement and counts.
+		h.checkActivationVerdicts(v, index, decision, snapshot)
 		confirmed := confirmApplicability(q, snapshot)
 		// Prerequisites and appendEvent check the same pre-activation history.
 		request := h.withEventList(v)

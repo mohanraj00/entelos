@@ -60,8 +60,15 @@ A separate human accept can also satisfy the `policy` requirement.
 The policy and conflict check functions need human verdicts.
 
 A head with no explicit requirement defaults to `human`.
-A context can also set separate verdict counts with `verdict_policy`.
-Use [KINDS.md](../../src/protocol/verdict/KINDS.md) for those counts.
+An actor with no kind still satisfies `human` through `decide`.
+Name each actor that is not a person in `actor_kinds`.
+The Host uses the kind stored at the time of the verdict.
+A model accept satisfies neither requirement.
+A policy accept satisfies only `policy`.
+
+A `verdict_policy` with `"human": 1` also refuses an accept with no kind when there is no counted human accept.
+It applies to each head of the Host, including the notes head.
+See [KINDS.md](../../src/protocol/verdict/KINDS.md).
 
 ## Common refusals
 
@@ -69,7 +76,7 @@ Use [KINDS.md](../../src/protocol/verdict/KINDS.md) for those counts.
 |---|---|
 | `configuration_error` | A required context field is missing, or two entries name the same head. |
 | `out_of_scope` | The requested subject is absent from the installed functions. |
-| `human_verdict_required` | The activation uses a policy decision for a human head. |
+| `human_verdict_required` | No accept satisfies the requirement, or the request names a `policy_decide` record on a human head. |
 | `verdicts_required` | The current verdicts do not meet the configured counts. |
 
 See [Concepts](../CONCEPTS.md), [policy_decide](../operations/policy_decide.md),

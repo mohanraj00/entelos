@@ -120,9 +120,16 @@ def replay(verdict,case):
 def satisfy(case):
     """Apply the verdict requirement rules of POLICY.md."""
     need='human' if case['changes_policy'] else case['requirement']
-    verdicts=[v for v in case['verdicts'] if v['kind']=='human' or need=='policy']
-    if any(v.get('disposition')=='reject' or v.get('outcome')=='refuse' for v in verdicts):return 'rejected'
-    if any(v.get('disposition')=='accept' or v.get('outcome')=='accept' for v in verdicts):return 'satisfied'
+    verdicts = [v for v in case['verdicts'] if 'outcome' not in v or need == 'policy']
+    if any(v.get('disposition') == 'reject' or v.get('outcome') == 'refuse' for v in verdicts):
+        return 'rejected'
+    for v in verdicts:
+        if v.get('outcome') == 'accept':
+            return 'satisfied'
+        if v.get('disposition') == 'accept':
+            kind = v.get('kind')
+            if kind in (None, 'human') or (kind == 'policy' and need == 'policy'):
+                return 'satisfied'
     return 'awaiting_human'
 
 def run(doc):

@@ -61,6 +61,8 @@ The Host permits a reviewer to reject a failed or stale report.
 Separation and duplicate verdict checks apply to both dispositions.
 
 The optional `actor_kinds` context maps the reviewer to a record `kind`.
+The stored kind controls which verdict requirement an accept satisfies.
+See [KINDS.md](../../src/protocol/verdict/KINDS.md#relation-to-the-policy-verdict).
 The Host checks roles and uses the installed actor identity for separation.
 For a policy decision from an active CEL policy, use [policy_decide](policy_decide.md).
 The head requirement and the verdict counts apply at [activate](activate.md).

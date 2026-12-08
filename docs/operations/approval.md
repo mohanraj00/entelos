@@ -1,8 +1,8 @@
 # `approval`
 
-This page describes the v1.1.0 release.
-
 Read the verdict state of one candidate: `current`, `stale`, `rejected` or `unknown`.
+For `approved: true`, one snapshot needs a current accept that satisfies the verdict requirement. The counts of that snapshot must also meet `verdict_policy`.
+For each snapshot, the Host uses the current accepts that `activate` can use as its own verdict. If there are none, the Host uses all current accepts of that snapshot for the requirement check. See [KINDS.md](../../src/protocol/verdict/KINDS.md#changes-to-the-approval-read).
 
 | | |
 |---|---|

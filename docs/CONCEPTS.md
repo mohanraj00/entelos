@@ -86,7 +86,9 @@ A **policy** is a CEL rule that decides a proposal. A person approves and activa
 
 The **policy inputs** are the values that a policy can read: the result of the report, the `change_class`, the review state of the evidence and the measured error bound. The Host builds each value from its records. A producer, a reviewer or a caller cannot supply one. If a policy needs an input that has no value, the proposal goes to a person.
 
-The **verdict requirement** of a head is `human` or `policy`. The default is `human`. A policy verdict never satisfies the requirement `human`. In the example, the menu needs a person, and the policy can accept the notes.
+The **verdict requirement** of a head is `human` or `policy`. The default is `human`. A policy function and a conflict check function also have the requirement `human`. The Host uses the kind in the stored decision. An accept from `decide` with kind `human` or no kind satisfies either requirement. An accept from `decide` with kind `policy` or from `policy_decide` satisfies only `policy`. An accept of kind `model` satisfies neither requirement.
+
+An actor with no kind still satisfies `human` through `decide`. Name each actor that is not a person in `actor_kinds`. A `verdict_policy` with `"human": 1` also refuses an accept with no kind when there is no counted human accept. It applies to each head of the Host.
 
 To stop the policy, suspend it. Then each proposal goes to a person.
 
