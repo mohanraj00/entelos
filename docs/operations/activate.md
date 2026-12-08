@@ -1,6 +1,6 @@
 # `activate`
 
-This page describes the v1.1.0 release.
+This page covers the Host and wire protocol through 1.5.
 
 Make an approved decision effective for its date interval. `targets` names the earlier events that the activation replaces.
 
@@ -44,6 +44,35 @@ The step `initial-activate` of [scenario.py](../../src/lifecycle-core/client/sce
 
 On the socket, put the fields without `op` in `body`, and the name in `operation`. [README.md](README.md#two-forms-of-a-request) shows the two forms.
 
+## Admission and dates
+
+Send the `decision_ref` of an accept on the exact snapshot and report.
+For a head that permits a policy verdict, this can come from [policy_decide](policy_decide.md).
+The Host checks the head's requirement and the counts in `verdict_policy`.
+A policy accept counts only as `policy` for those counts.
+A rebased snapshot needs its own qualification and verdict.
+
+The interval comes from the snapshot.
+Use `targets` to mask earlier events within that interval.
+Use `supersedes` to replace earlier activations from the new start date onward.
+Wire protocol 1.2 adds `supersedes`.
+See [SUPERSESSION.md](../../src/protocol/supersession/SUPERSESSION.md).
+
+Wire protocol 1.3 adds `applicability`.
+For a snapshot with these values, send the same item IDs, names and ordered levels.
+For a snapshot with no values, omit the field or send `{}`.
+See [CONTENT.md](../../src/protocol/content/CONTENT.md#qualification-and-activation).
+
+The Host checks `requires` from the snapshot at the write cursor.
+Each prerequisite head must select the exact named candidate for the full activation interval.
+The event and a signed activation record retain the `requires` entries.
+This check applies at all wire versions.
+See [PREREQUISITE.md](../../src/protocol/content/PREREQUISITE.md#activation-check).
+
+A successful write gives `event_ref`.
+If a publisher is installed, it receives the signed activation before the store commits.
+See [ACTIVATION.md](../../src/protocol/activation/ACTIVATION.md#publisher).
+
 ## Errors
 
 Each error has a `status` and a `diagnostic` with a `code`. The tests show these codes for this operation:
@@ -51,6 +80,20 @@ Each error has a `status` and a `diagnostic` with a `code`. The tests show these
 - `forbidden`: the actor is not a reviewer.
 - `ambiguous_activation`: the activation leaves two live events for one date, because `targets` does not name the earlier event.
 - `idempotency_conflict`: the `request_key` was used for a different request.
-- `proposal_rejected`: a reviewer rejected the proposal.
+- `proposal_rejected` means a verdict rejects the snapshot.
+- `invalid_targets` means a mask target is duplicated, absent or outside the allowed interval or scope.
+- `invalid_supersession` means an earlier event fails a supersession rule.
+- `invalid_decision` means the supplied decision fails the accept or report binding checks.
+- `stale_verdict` means the candidate differs from the current head.
+- `human_verdict_required` means the head requires a human verdict.
+- `verdicts_required` means the current verdicts fail the configured count.
+- `applicability_mismatch` means the request differs from the snapshot's applicability values.
+- `prerequisite_not_active` means a required head fails to select the named candidate for the full interval.
+- `implementation_unavailable` means the report requires a different installed build.
+- `evidence_missing`, `evidence_mismatch` and `invalid_evidence` can refuse a content activation.
+- `record_too_large` and `unsignable_record` can refuse an activation when a signer is installed.
+- `publish_unsigned`, `publish_unsupported`, `publish_refused` and `publish_timeout` stop the commit.
+
+A store with no review index gives `index_unavailable`.
 
 Each write can also give `stale_revision`, `idempotency_conflict` and `forbidden`. [PROTOCOL.md](../../src/protocol/PROTOCOL.md#diagnostics) gives the stages of the codes.

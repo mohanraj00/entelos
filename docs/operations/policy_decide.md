@@ -1,19 +1,17 @@
 # `policy_decide`
 
-This page describes the v1.1.0 release.
-
-Write the policy verdict on one report: accept, refuse or route to a person.
+Write the active policy's verdict on a qualification report.
 
 | | |
 |---|---|
-| Kind | Write. It takes `expected_revision` and `request_key`. |
+| Kind | Write |
 | Role | `reviewer` |
-| Protocol | Host only: the Go `Handle` call of an embedding application. The wire protocol does not have it |
-| Contract | [POLICY.md](../../src/protocol/policy/POLICY.md) |
+| Protocol | Wire protocol 1.5 on the socket and HTTP. Also available through the Go Host and JSONL Host. |
+| Contract | [POLICY.md](../../src/protocol/policy/POLICY.md#policy_decide) |
 
 ## Example
 
-The Host request:
+The Host request uses `op`.
 
 ```json
 {
@@ -24,14 +22,44 @@ The Host request:
 }
 ```
 
-The result has the fields `policy_verdict_ref`.
+Use `operation` and `body` on the wire, as in [Operations](README.md#two-forms-of-a-request).
+The Host selects the active policy on its current UTC date.
+It reads the policy's input fields from stored records.
+The caller sends only the report reference and the write controls.
+[POLICY.md](../../src/protocol/policy/POLICY.md#policy-inputs) gives the input fields.
 
-The Go test `TestPolicyDecideAcceptActivates` in [policy_test.go](../../src/lifecycle-core/policy_test.go) sends this request. A value in angle brackets comes from an earlier step of the test. The test helper adds the current cursor as `expected_revision` and a `request_key`, as each write needs.
+The write result contains `policy_verdict_ref` and `verdict`.
+Read the stored record with [record](record.md) and kind `policy_verdict`.
+
+| `verdict.outcome` | Result |
+|---|---|
+| `accept` | The write includes `decision_ref`. The decision can go to [activate](activate.md) if its admission checks pass. |
+| `refuse` | The write includes `decision_ref` for a rejection of the snapshot. |
+| `route` | The write stores the route and its reason. A ready proposal stays open for a person. |
+
+For example, `human_required` and `policy_change` route to a person.
+`no_policy`, `policy_suspended`, `invalid_policy`, `unknown_field`,
+`missing_input`, `policy_error` and `invalid_output` are also route reasons.
+Check the inner outcome even when the outer status is `ok`.
+
+`TestPolicyDecideAcceptActivates` exercises the Host request in [policy_test.go](../../src/lifecycle-core/policy_test.go).
+[session-policy.json](../../src/protocol/vectors/session-policy.json) has the request shapes and refusal cases.
 
 ## Errors
 
-Each error has a `status` and a `diagnostic` with a `code`. The tests show these codes for this operation:
+| Code | Cause |
+|---|---|
+| `invalid_request` | An unsupported body field, or a request through wire protocol 1.0 to 1.4. |
+| `artifact_unavailable` | The report or its snapshot is absent. |
+| `invalid_record` | The reference names another record kind. |
+| `out_of_scope` | The report or snapshot is outside the installed scope or subjects. |
+| `stale_verdict` | The subject's head has different content. |
+| `proposal_rejected` | A verdict already rejects the snapshot. |
+| `duplicate_verdict` | The snapshot already has a policy accept or refuse. A route can run again. |
+| `separation_required` | The policy actor already gave a different kind of verdict on that content. |
+| `forbidden` | The principal lacks the reviewer role. |
+| `stale_revision` | The store revision moved before the write. |
+| `idempotency_conflict` | The request key belongs to a different payload. |
 
-- `duplicate_verdict`: the report already has a policy verdict.
-
-Each write can also give `stale_revision`, `idempotency_conflict` and `forbidden`. [PROTOCOL.md](../../src/protocol/PROTOCOL.md#diagnostics) gives the stages of the codes.
+See [Get a policy verdict](../howto/policy-verdict.md) and
+[Protocol 1.5](../../src/protocol/PROTOCOL.md#version-15).
