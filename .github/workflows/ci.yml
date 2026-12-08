@@ -182,9 +182,48 @@ jobs:
         env:
           CONTENT_SERVICE_IMAGE: content-service:ci
         run: go test -mod=readonly -count=1 -v -run TestImageStart .
+  # The PostgreSQL adapter tests. Only the Linux runners have service containers.
+  # The service listens only on the runner, so it uses trust authentication and no password.
+  postgres:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: entelos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d entelos"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.2
+          cache: false
+      - name: Run the adapter tests against PostgreSQL 18.7
+        working-directory: src/lifecycle-core/pgstore
+        env:
+          ENTELOS_PG_DSN: postgres://postgres@localhost:5432/entelos?sslmode=disable
+          ENTELOS_PG_REQUIRED: "1"
+          ENTELOS_PG_TOOLS_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          go vet -mod=readonly ./...
+          go test -mod=readonly -count=1 -v ./...
   # The required check. Add each project job to needs. A skipped job passes. A failed or cancelled job fails.
   ci-ok:
-    needs: [changes, shared-project, actionlint, standalone, content-service, content-service-image]
+    needs: [changes, shared-project, actionlint, standalone, content-service, content-service-image, postgres]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2

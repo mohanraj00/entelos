@@ -27,7 +27,7 @@ This module is the lifecycle core. It is the only lifecycle Host. The specs, the
 
 ## Dependencies
 
-The module uses only the Go standard library. It does not import `cel-go`, because CEL evaluation stays in the pinned `cel-handoff` executable. Thus this module adds no dependency and no licence. It needs Go 1.27.2 and `git` on the `PATH`.
+The module uses only the Go standard library. The PostgreSQL adapter in `pgstore/` is a separate module with its own dependencies (see [licenses/THIRD_PARTY.md](../../licenses/THIRD_PARTY.md)). It does not import `cel-go`, because CEL evaluation stays in the pinned `cel-handoff` executable. Thus this module adds no dependency and no licence. It needs Go 1.27.2 and `git` on the `PATH`.
 
 ## Verification
 
@@ -42,7 +42,7 @@ The Host tests in `host_test.go` start from a copy of the Git repository that th
 
 `compat_v080_test.go` opens the store fixture `testdata/migration/v080-store.json` on the current Host. The v0.8.0 Host made that store and the expected answers. The test compares each read with the answer of v0.8.0, writes a new verdict, and checks that each record keeps its Git object ID. It also does the upgrade steps for a Host with a later lifecycle build, and it verifies each signed record of v0.8.0. [STABILITY.md](../../docs/STABILITY.md#compatibility-fixtures) lists the fixture tests.
 
-`store_kit_test.go` runs the storage port test kit `storetest` on a new Git store and a new in-memory store: each storage port vector in `src/cel-lifecycle/conformance/storage/`, the store-neutral port cases and the Host cases. `sqlite_store_kit_test.go` runs the same kit on the SQLite store with `entelos_sqlite`. `ingest_test.go` runs each ingest vector in `src/cel-lifecycle/conformance/ingest/` on both adapters. It also has the negative ingest tests.
+`store_kit_test.go` runs the storage port test kit `storetest` on a new Git store and a new in-memory store: each storage port vector in `src/cel-lifecycle/conformance/storage/`, the store-neutral port cases and the Host cases. `sqlite_store_kit_test.go` runs the same kit on the SQLite store with `entelos_sqlite`. The separate module `pgstore/` is the PostgreSQL adapter. Its tests run the same kit when `ENTELOS_PG_DSN` names a database, and they skip without it. The `postgres` job of CI runs them with `ENTELOS_PG_REQUIRED=1`, so a skip fails. `ingest_test.go` runs each ingest vector in `src/cel-lifecycle/conformance/ingest/` on both adapters. It also has the negative ingest tests.
 
 The `go test` step also runs the `protocol/` tests:
 

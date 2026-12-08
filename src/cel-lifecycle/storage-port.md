@@ -24,7 +24,7 @@ High-volume services are outside the scope of the Git and SQLite adapters. The c
 
 ## Adapter interface
 
-A store adapter in another package implements `Store` with these declarations of `lifecycle`. Each one is experimental until a release names it stable.
+A store adapter in another package implements `Store` with these [stable declarations](../../docs/STABILITY.md#postgresql-store-adapter) of `lifecycle`.
 
 - `NewStoreView` gives a view at a cursor, from a state and a map from object name to store handle. The view keeps its own copy of both. `ObjectReader` reads an object body by its handle, and reads the objects of a scope scan in one call.
 - `CheckRequestKey` checks the request key. `RequestDigest` gives the identity of a payload. The adapter keeps the digest and the result for each key, and gives the original result for a retry with the same digest.
@@ -33,6 +33,8 @@ A store adapter in another package implements `Store` with these declarations of
 - `DiffState` gives the changed state rows of a write, and `RebuildState` makes a state from its rows. `StateChanges.Apply` gives a copy of a cached state, changed by the rows of later revisions, so an adapter does not rebuild the full state after a write of another handle. A row is a path and a value. The paths in byte order put each parent before its children. Thus an adapter can store only the changed rows, as the SQLite adapter does.
 
 The test kit `storetest` ([storetest/](../lifecycle-core/storetest/)) has the vector runner, the store-neutral port cases, the Host cases and a volume harness. It uses only the standard library. An adapter runs it in its own tests.
+
+The PostgreSQL adapter [pgstore](../lifecycle-core/pgstore/) uses these declarations. [SUPPORT.md](../../docs/SUPPORT.md#postgresql-store) gives its operating limits and restore procedure.
 
 The Git adapter evaluates deterministic CEL outside a held write lock, then publishes only if the captured root still matches. A DB adapter may prepare work from an immutable snapshot and validate its exact dependencies inside the final transaction. It must not run a slow external process under an unbounded row lock or silently drop the final version check.
 

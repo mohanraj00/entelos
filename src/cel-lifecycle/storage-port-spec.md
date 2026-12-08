@@ -5,7 +5,7 @@ This file specifies the storage port that the Host uses. [storage-port.md](stora
 - `GitStore` in [gitstore.go](../lifecycle-core/gitstore.go), one local bare Git repository.
 - `MemoryStore` in [memstore.go](../lifecycle-core/memstore.go), process memory only.
 
-With `entelos_sqlite`, [sqlite_store_kit_test.go](../lifecycle-core/sqlite_store_kit_test.go) also runs the same vectors against the experimental [SQLiteStore](../lifecycle-core/sqlite_store.go). A store adapter in another package runs the same kit.
+With `entelos_sqlite`, [sqlite_store_kit_test.go](../lifecycle-core/sqlite_store_kit_test.go) also runs the same vectors against the experimental [SQLiteStore](../lifecycle-core/sqlite_store.go). The PostgreSQL adapter [pgstore](../lifecycle-core/pgstore/pgstore_test.go) runs them in its CI job. A store adapter in another package runs the same kit.
 
 The vectors are language-neutral. A harness in a different language can run the same files.
 
@@ -70,6 +70,8 @@ The store does these steps in this sequence:
 
 Step 3 occurs before step 4. Thus a retry with an old cursor still gets its original success.
 
+The store owns the `requests` map and may give `apply` an empty map, so `apply` must leave it unread and unchanged. PostgreSQL refuses edits, replacement or removal of the map, and SQLite refuses changes to its value, with `invalid_store`.
+
 ### `history(cursor)`
 
 - Input: a cursor that `read` or `transact` returned.
@@ -85,6 +87,7 @@ Step 3 occurs before step 4. Thus a retry with an old cursor still gets its orig
 | `unknown_cursor` | `read` | The cursor is not in accepted history. |
 | `invalid_reference`, `artifact_unavailable`, `artifact_mismatch`, `invalid_record`, `unsupported_record_format` | view reads | See the table in the read view section. |
 | `invalid_store`, `store_error` | all | The adapter or its storage failed. The vectors do not cause these codes or `artifact_mismatch`. |
+| `writer_turn_timeout` | `AcquireWriterTurn` (PostgreSQL adapter only, outside the port) | The deadline expired while acquiring the writer turn. |
 
 ## Invariants
 

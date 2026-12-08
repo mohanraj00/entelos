@@ -60,8 +60,9 @@ def errors():
                 errs.append('deprecated %s has no "- Deprecated: `%s`" line in CHANGELOG.md'%(line,name_of(line)))
         for name,value in pins['constants'].items():
             path,_,const=name.rpartition('.')
-            if 'const %s = "%s"'%(const,value) not in {l.split(' ',1)[1] for l in lines if l.startswith(path+' ')}:
-                errs.append('constant %s is not "%s"'%(name,value))
+            literal=json.dumps(value)
+            if '%s const %s = %s'%(path,const,literal) not in lines:
+                errs.append('constant %s is not %s'%(name,literal))
     got=stable_files(pins)
     for name in sorted(set(pins['sha256'])|set(got)):
         if pins['sha256'].get(name)!=got.get(name):errs.append('stable file added, removed or changed: '+name)

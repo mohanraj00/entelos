@@ -29,7 +29,17 @@ func newSQLite(t *testing.T) lifecycle.Store {
 
 func TestSQLiteStoragePortVectors(t *testing.T) { storetest.RunVectors(t, vectorDir, newSQLite) }
 
-func TestSQLiteStoragePortCases(t *testing.T) { storetest.RunPort(t, newSQLite) }
+func TestSQLiteStoragePortCases(t *testing.T) {
+	storetest.RunPort(t, func(t *testing.T) (lifecycle.Store, func() lifecycle.Store) {
+		path := filepath.Join(t.TempDir(), "state.db")
+		reopen := func() lifecycle.Store { return openSQLite(t, path) }
+		return reopen(), reopen
+	})
+}
+
+func TestSQLiteStoreRefusesRequestMapChanges(t *testing.T) {
+	storetest.RunRequestMapRefusals(t, newSQLite(t))
+}
 
 func TestSQLiteActivationRace(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "state.db")

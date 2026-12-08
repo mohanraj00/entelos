@@ -115,8 +115,10 @@ func RebuildState(each func(add func(path, value string) error) error) (Object, 
 // the result. state has no "requests" field. Apply does not change state:
 // it changes a copy. c holds the rows that changed between two
 // revisions. A path whose row was closed has a nil value, unless a new row
-// of the path is valid at the later revision. A row that StateChanges
-// cannot hold gives invalid_store.
+// of the path is valid at the later revision. Apply ignores a deletion
+// below a path that c also changes, because that change replaces or
+// removes the full value. A row that StateChanges cannot hold gives
+// invalid_store.
 func (c StateChanges) Apply(state Object) (Object, error) {
 	paths := make([]string, 0, len(c))
 	for path := range c {
@@ -128,7 +130,7 @@ func (c StateChanges) Apply(state Object) (Object, error) {
 	// Children sort after their parent, so the reverse order closes each
 	// child first and shortens an array from its end.
 	for i := len(paths) - 1; i >= 0; i-- {
-		if c[paths[i]] == nil {
+		if c[paths[i]] == nil && !c.changesAncestor(paths[i]) {
 			if root, err = applyRow(root, paths[i], nil); err != nil {
 				return nil, err
 			}
@@ -142,6 +144,16 @@ func (c StateChanges) Apply(state Object) (Object, error) {
 		}
 	}
 	return root.(Object), nil
+}
+
+// changesAncestor says if c has a row for an ancestor of path.
+func (c StateChanges) changesAncestor(path string) bool {
+	for i := strings.LastIndex(path, statePathSeparator); i > 0; i = strings.LastIndex(path[:i], statePathSeparator) {
+		if _, changed := c[path[:i]]; changed {
+			return true
+		}
+	}
+	return false
 }
 
 // applyRow sets (value not nil) or removes the node at path. A removal of

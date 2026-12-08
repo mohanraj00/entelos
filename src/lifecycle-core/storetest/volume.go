@@ -28,6 +28,9 @@ type VolumeConfig struct {
 	// name gives an empty store. Each later call for the name gives another
 	// handle of the same store. The caller closes each handle.
 	Open func(t testing.TB, name string) lifecycle.Store
+	// AcquireWrite gives the cursor and a release function for one attempt.
+	// Nil uses Read(nil) to get the cursor.
+	AcquireWrite func(lifecycle.Store) (cursor string, release func(), err error)
 	// Size gives the size in bytes of the named store. Nil records zero.
 	Size func(t testing.TB, name string) int64
 	// Limit is the bound of a write p95 and of the first-request retry. A
@@ -44,8 +47,8 @@ type VolumePoint struct {
 	Writers int `json:"writers"`
 	Records int `json:"records"`
 	// The write times since the previous point. A write time starts at the
-	// first attempt and ends at the success, so it includes each retry
-	// after stale_revision and its backoff.
+	// start of the first attempt and includes each wait, stale_revision
+	// retry and backoff.
 	WriteP50 float64 `json:"write_p50_ms"`
 	WriteP95 float64 `json:"write_p95_ms"`
 	WriteMax float64 `json:"write_max_ms"`
@@ -57,6 +60,7 @@ type VolumePoint struct {
 	// its original key, payload and expected revision.
 	FirstRetry   float64 `json:"first_retry_ms"`
 	InspectHead  float64 `json:"inspect_head_ms"`
+	ReadHead     float64 `json:"read_head_ms"`
 	InspectEarly float64 `json:"inspect_early_ms"`
 	Events       float64 `json:"decision_events_ms"`
 	Bytes        int64   `json:"store_bytes"`
@@ -183,12 +187,7 @@ func (v *volumeStore) invoke(h *lifecycle.Host, i, n int) (time.Duration, int, e
 	begin := time.Now()
 	backoff := time.Millisecond
 	for retries := 0; ; retries++ {
-		root, err := h.Store.Read(nil)
-		if err != nil {
-			return 0, retries, err
-		}
-		q["expected_revision"] = root.Cursor
-		_, err = h.Handle(q)
+		err := v.invokeAttempt(h, q)
 		var f *lifecycle.Fault
 		if err == nil || !errors.As(err, &f) || f.Code != "stale_revision" {
 			return time.Since(begin), retries, err
@@ -196,6 +195,25 @@ func (v *volumeStore) invoke(h *lifecycle.Host, i, n int) (time.Duration, int, e
 		time.Sleep(backoff/2 + rand.N(backoff))
 		backoff = min(2*backoff, 64*time.Millisecond)
 	}
+}
+
+func (v *volumeStore) invokeAttempt(h *lifecycle.Host, q object) error {
+	if v.c.AcquireWrite == nil {
+		root, err := h.Store.Read(nil)
+		if err != nil {
+			return err
+		}
+		q["expected_revision"] = root.Cursor
+	} else {
+		cursor, release, err := v.c.AcquireWrite(h.Store)
+		if err != nil {
+			return err
+		}
+		defer release()
+		q["expected_revision"] = cursor
+	}
+	_, err := h.Handle(q)
+	return err
 }
 
 func (v *volumeStore) measurePoint(t *testing.T, point *VolumePoint) {
@@ -220,6 +238,13 @@ func (v *volumeStore) measurePoint(t *testing.T, point *VolumePoint) {
 	})
 	reviewer := v.w.host(v.measure, "reviewer", "reviewer")
 	point.InspectHead = timed(reviewer, object{"op": "inspect"}, nil)
+	// Inspect warmed this handle at the head.
+	begin := time.Now()
+	_, err := v.measure.Read(nil)
+	point.ReadHead = float64(time.Since(begin).Microseconds()) / 1000
+	if err != nil {
+		t.Errorf("read head at %d records: %v", point.Records, err)
+	}
 	point.InspectEarly = timed(reviewer, object{"op": "inspect", "cursor": v.early}, nil)
 	events := v.w.host(v.measure, "events", "event_reader")
 	point.Events = timed(events, object{"op": "decision_events", "limit": lifecycle.Int{Text: "256"}}, nil)
