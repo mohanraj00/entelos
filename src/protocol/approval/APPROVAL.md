@@ -180,7 +180,7 @@ entelos-migrate --repo <store.git> --dry-run
 entelos-migrate --repo <store.git>
 ```
 
-The command reads each accepted commit, the oldest first. Each commit adds one request key. If the result of that request is a `qualify` result (`report_ref` and `report`), the command appends the report to the entry of its snapshot. If the result is a `decide` result (`decision_ref`, with or without `decision`), the command appends the decision to the entry of the snapshot of its report. This is the index that a 1.1 Host writes for the same requests.
+The command reads each accepted commit, the oldest first. Each commit adds one request key. A `qualify` result has `report_ref` and `report`. The command appends the report to the entry of its snapshot. A `decide` result has `decision_ref` alone or with `decision`. A `policy_decide` accept or refuse has `decision_ref`, `policy_verdict_ref` and `verdict`. The command appends each decision to the entry of the snapshot of its report. A `policy_decide` route has `policy_verdict_ref` and `verdict` and adds no index entry.
 
 - The command adds one commit. That commit adds `state.reviews` and the request entry `migrate-review-index`. It adds no record and changes no record or other state field.
 - `--dry-run` gives the index and the two writes. It writes nothing.
@@ -193,7 +193,7 @@ The command refuses, and writes nothing, in these cases:
 | Code | Cause |
 |---|---|
 | `index_inconsistent` | The store has `state.reviews`, and it differs from the index that the history gives. Or the request key `migrate-review-index` is in the history, but `state.reviews` is missing. |
-| `index_incomplete` | A report or a decision is in the store, but no accepted `qualify` or `decide` request names it. |
+| `index_incomplete` | The store contains a report or decision that no recognized request result names. This fault also occurs if a result has `decision_ref` with an unknown set of fields. |
 | `unexpected_history` | An accepted commit adds more or less than one request key, or removes a request key. |
 | `unsupported_record_format` | A named record has a format other than `entelos.record/1`. |
 | `invalid_record` | A named record is malformed, or a decision names a snapshot that differs from the snapshot of its report. |
@@ -369,7 +369,7 @@ The scope of a request is the `scope` of the Host context. A request body cannot
 
 `inspect` gives a copy of the stored state without `decision_stream`. The Host keeps the stored state unchanged. Use `decision_events` to read the stream. The state names the records of each scope in the store. Thus the Host gives the state only if each record object at that cursor has the Host scope. A record object is an object with a `application/vnd.cel-lifecycle.<kind>+json` media type. If one record has another scope, or no scope, the result is `scope_mismatch`. The Host does not filter the state by scope, because the request results in `state.requests` do not name their scope. On a shared store, `inspect` is refused in each scope. Use one store for each scope if a reviewer needs `inspect`.
 
-The scope check of `inspect` reads each object at the cursor. The Git store reads the objects with one `git cat-file --batch` process and keeps one object body in memory at a time. An object larger than 16 MiB, or more than 256 MiB of objects in total, gives `store_error` with stage `store`, and `inspect` gives no state. Both stores have these limits. Use one store for each scope, and keep the store below these limits.
+The scope check of `inspect` reads each object at the cursor. The Git store reads the objects with one `git cat-file --batch` process and keeps one object body in memory at a time. An object larger than 16 MiB, or more than 256 MiB of objects in total, gives `store_error` with stage `store`, and `inspect` gives no state. Each store has these limits. Use one store for each scope, and keep the store below these limits.
 
 On 2026-11-13, the owner accepted the scope check as a security fix for protocol 1.0 and 1.1, with no protocol 1.2 gate. A 1.0 or 1.1 client that read a record of another scope, or called `inspect` on a shared store, now gets `scope_mismatch`. A client that uses one store for each scope sees no change.
 

@@ -74,7 +74,7 @@ For each entry of `requires`, in the order of the entries, these conditions must
 
 If a condition is false, `activate` refuses with `prerequisite_not_active` at the stage `admission`. It writes no event, no activation record and no other record. The root does not change.
 
-The interval of the activation has each date from `from` to the day before `until`. The subject selects a `ref` at a date if, at the root of the write, an enable event of the subject is active at that date and the `resolve` selection of that event has that `ref` as its `candidate.ref`. A date with no enabled revision, a date that a `suspend` event covers and a date with a different candidate do not select the `ref`. A stale selection that `resolve` gives in the mode `continue_stale` for an expired or revoked activation does not select a `ref`.
+The interval of the activation has each date from `from` to the day before `until`. The subject selects a `ref` at a date if, at the root of the write, an enable event of the subject is active at that date and the `resolve` selection of that event has that `ref` as its `candidate.ref`. A date with no enabled revision, a date that a `suspend` event covers and a date with a different candidate do not select the `ref`. An expired or revoked activation does not select a `ref`, also if its revision has the stale mode `continue_stale`.
 
 The dated selection of a subject changes only at the `from` date and the `until` date of an event of that subject. Thus the Host examines the `from` date of the activation and each such event date in the interval.
 

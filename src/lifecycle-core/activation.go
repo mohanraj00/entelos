@@ -79,9 +79,9 @@ func (h *Host) SetPublishTimeout(limit time.Duration) { h.publishTimeout = limit
 
 // SetPublisher installs the publisher of the Host. Nil removes it. A Host
 // with a publisher and no signing key refuses each activate and each
-// suspend with publish_unsigned. A Host with a publisher and a store of
-// another package refuses them with publish_unsupported. A Host that As
-// gives has the publisher of its source at that time.
+// suspend with publish_unsigned. A Host with a publisher and a store
+// without the CommitSteps mark refuses them with publish_unsupported. A
+// Host that As gives has the publisher of its source at that time.
 func (h *Host) SetPublisher(p Publisher) { h.publisher = p }
 
 // activationRecord maps one enable event and the records that it names to

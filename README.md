@@ -177,7 +177,7 @@ The `inspect` and `record` reads refuse records from another scope with `scope_m
 
 The sidecar serves local Unix sockets and requires a token for each request. A credentials file can give each reviewer a separate actor and roles. The HTTP approval binding accepts signed claims or local static tokens. It needs a TLS front proxy for remote use. An ingested receipt is the statement of the executor: the Host does not run the rule again, and a content reference is not a signature. The Host signs approval and event records only when the embedding application installs a signing key. The browser executor keeps its receipt log in one browser profile. The example does not test storage eviction, private windows or more than one tab. The application must supply the expected module reference and the pin from a source that it trusts.
 
-The complete source-to-correction workflow is reproducible here. Production adapters and operations remain separate work. Ordinary code plus Git is appropriate when these explicit contracts and histories are unnecessary.
+The complete source-to-correction workflow is reproducible here. Production operations remain separate work. [SUPPORT.md](docs/SUPPORT.md#postgresql-store) gives the limits of the PostgreSQL store. Ordinary code plus Git is appropriate when these explicit contracts and histories are unnecessary.
 
 ## Run all checks
 
