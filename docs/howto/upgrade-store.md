@@ -13,7 +13,8 @@ Use the work directory from [Embed the Host](embed-host.md).
 ## Check the store and install the build
 
 Stop the Hosts that write to the store.
-For a Git store, build the migration check from the repository root.
+For a Git store, build `entelos-migrate` from the source of the new build.
+Run these commands from its repository root.
 Set `STORE_PATH` to the path of the existing bare store.
 
 ```sh
@@ -23,7 +24,12 @@ go -C src/lifecycle-core build -o "$GUIDE_WORK/entelos-migrate" ./cmd/entelos-mi
 
 For a Git history with the current review index, the action is `current`.
 The dry run writes nothing.
-For PostgreSQL, apply the release's [schema migration rules](../STABILITY.md#postgresql-store-adapter).
+The command from v0.8.0 through v1.1.0 gives `index_incomplete` on a store with a policy decision and writes nothing.
+
+For PostgreSQL, run the new adapter's `pgstore.Migrate` as specified in the [schema migration rules](../STABILITY.md#postgresql-store-adapter).
+This step comes from `TestLifecyclePath` and `TestOpenRefusesABadNameAndAnotherVersion` in the [`postgres` CI job](../../.github/workflows/ci.yml#L187) and was not run by hand.
+Those tests cover schema setup and refusal of a later schema version. There is no CI test for a forward schema upgrade from an earlier version.
+
 For SQLite, use the [adapter and backup notes](../SUPPORT.md#experimental-sqlite-store).
 Install the new binaries.
 Update consumers that must verify signed records with `requires`.
@@ -31,6 +37,10 @@ Update consumers that must verify signed records with `requires`.
 ## Qualify and activate again
 
 Use the new Host to read the old proposals.
+First, qualify and activate the policy and the conflict check.
+Then qualify and activate the upstream heads, then the layers that depend on them.
+If the policy still needs its old build, `policy_decide` gives `verdict.outcome: route`, `verdict.reason: policy_error` and `verdict.receipt.error: implementation_unavailable`.
+
 For each open proposal with a report, qualify again with its snapshot and plan.
 For each active candidate that is still the proposal head, send `qualify`.
 

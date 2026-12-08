@@ -5,7 +5,7 @@ Set the content heads and their verdict requirements in the trusted Host context
 ## Before you start
 
 Use the [content-service example](../../examples/content-service/README.md).
-Set up the work directory in [Embed the Host](embed-host.md).
+First, create `GUIDE_WORK` in [Embed the Host](embed-host.md).
 Choose the application scope and the identity of the qualification runner.
 
 ## Install the context

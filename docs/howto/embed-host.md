@@ -7,17 +7,20 @@ Install the Entelos Host with a runner that checks your content.
 Use Go 1.27.2 or later and Git.
 Start at the repository root.
 Use the synthetic files in [content-service](../../examples/content-service/README.md).
-Prepare a trusted [context](configure-heads.md) and a [store](select-store.md).
 
 ## Build the example
 
 Keep the binaries and runtime files in a new work directory.
 
 ```sh
-export GUIDE_WORK="$(mktemp -d "${TMPDIR%/}/entelos-guide.XXXXXXXX")"
+GUIDE_WORK="$(mktemp -d "${TMPDIR:-/tmp}/entelos-guide.XXXXXXXX")" || exit 1
+[ -n "$GUIDE_WORK" ] || exit 1
+export GUIDE_WORK
 go -C src/cel-handoff build -o "$GUIDE_WORK/cel-handoff" ./cmd/cel-handoff
 go -C examples/content-service build -o "$GUIDE_WORK/content-service" .
 ```
+
+Use this work directory to [configure the heads](configure-heads.md) and [select a store](select-store.md).
 
 ## Install the runner
 

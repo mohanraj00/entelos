@@ -16,8 +16,9 @@ Set `schema` to the absolute path of `src/protocol/schema`.
 Set `items` to the path of `examples/content-service/items`.
 Set the work, store and publish paths inside the work directory.
 Use `127.0.0.1:8080` for `http_listen` if the proxy runs on the same machine.
-If the proxy needs a remote upstream, set `http_allow_remote` to `true`.
-Restrict access to that upstream to the proxy.
+Keep the connection from the proxy to the service on loopback or on a private, encrypted network.
+For a remote connection, set `http_allow_remote` to `true` and permit access only from the proxy.
+The service uses plain HTTP and each API request carries a bearer credential.
 
 Set `issuer_file`, `credentials_file` and `signing_key` to private files.
 Use mode 0600 and the operating system user of the service.
@@ -87,13 +88,13 @@ kit, _ = fetch_kit(work, Path(sys.argv[2]))
 build_site(work, kit, None)
 PYTHON
 ```
-Serve those files at the TLS origin of `/v1/request`.
-The example content-service command has no static site option.
-In your copy of [site/api.js](../../examples/approval-dashboard/site/api.js), set the request protocol to `1.5`.
-The shipped dashboard sends 1.1, which gives `unsupported_subject` on a content proposal detail read.
-Render decisions with `policy_verdict_ref` as policy decisions in your copy.
-Read that reference with `record` and kind `policy_verdict` to display the verdict details.
+For content proposals, edit `$GUIDE_WORK/site/api.js` and change `protocol: '1.1'` to `protocol: '1.5'`.
+The shipped dashboard uses 1.1, which gives `unsupported_subject` on a content proposal detail read.
+Serve `$GUIDE_WORK/site` at the TLS origin of `/v1/request`.
+Never serve `$GUIDE_WORK`. It contains private files.
 Use the reviewer's signed claim in the dashboard credential field.
+The dashboard shows the kind of each verdict.
+A passed content report shows `Cases passed 0 of 0` because this counter reads only the CEL case results.
 For prerequisite and conflict details, use the `proposal` JSON fields.
 
 ## Expected result

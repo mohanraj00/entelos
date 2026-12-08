@@ -29,21 +29,24 @@ Exit 2 gives a usage error.
 
 Import `github.com/mohanraj00/entelos/src/lifecycle-core` as `lifecycle`.
 Read the public key set and signed record into byte slices.
-Pass those bytes to this function.
+For an activation, pass those bytes to this function.
 
 ```go
-func verifyRecord(rawKeys, signed []byte) (lifecycle.Object, error) {
+func verifyActivation(rawKeys, signed []byte) (lifecycle.Object, error) {
     keys, err := lifecycle.ParseKeySet(rawKeys)
     if err != nil {
         return nil, err
     }
-    return lifecycle.VerifySigned(signed, keys)
+    return lifecycle.VerifyActivation(signed, keys)
 }
 ```
 
+Use `VerifySuspension` for a suspension.
+Both functions check the signature and the record shape.
+`VerifySigned` verifies the signed document and its record bytes without checking the record shape.
 Check the error before you use the record.
-Check the record kind, scope, subject and expected revision for your use.
-For an activation, check the snapshot and candidate references.
+Check the record kind, scope and subject for your use.
+For an activation, check the snapshot and candidate references, `base`, the `from` and `until` interval, `applicability` and `requires` when present.
 If you need the current selection, read `resolve` from the Host for the intended date.
 Check each item against its digest and size before you serve the item bytes.
 

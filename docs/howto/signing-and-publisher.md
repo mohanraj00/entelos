@@ -10,31 +10,17 @@ Use your own key store for a deployment.
 
 ## Make a test key
 
-Put this function in your Go setup code.
-Import `crypto/rand`, `os`, `path/filepath` and the lifecycle package as `lifecycle`.
-Pass the new work directory as `dir`.
+From the repository root, build `entelos-keygen` and give `--out` the path of a new private file.
 
-```go
-func writeTestSigningFiles(dir string) error {
-    raw, err := lifecycle.NewSigningKey(rand.Reader)
-    if err != nil {
-        return err
-    }
-    signer, err := lifecycle.NewSigner(raw)
-    if err != nil {
-        return err
-    }
-    if err := os.WriteFile(filepath.Join(dir, "signing-key.json"), raw, 0o600); err != nil {
-        return err
-    }
-    keys := lifecycle.Object{
-        "format": lifecycle.KeySetFormat,
-        "signer": "content-service",
-        "keys":   lifecycle.Array{signer.PublicKey()},
-    }
-    return os.WriteFile(filepath.Join(dir, "keyset.json"), lifecycle.Encode(keys), 0o600)
-}
+```sh
+go -C src/lifecycle-core build -o "$GUIDE_WORK/entelos-keygen" ./cmd/entelos-keygen
+"$GUIDE_WORK/entelos-keygen" --out "$GUIDE_WORK/signing-key.json"
 ```
+
+The command creates the file with mode 0600 and refuses an existing file.
+It prints the public key set entry in `data.key`.
+In `$GUIDE_WORK/keyset.json`, set `format` to `entelos.keyset/1` and `signer` to `content-service`.
+Put the entry in the `keys` array.
 
 Set `signing_key` in the content-service configuration to the private file's path.
 Set `publish_dir` to the directory for published records.
@@ -71,7 +57,7 @@ Revocation also refuses earlier signatures from that key.
 
 ## Expected result
 
-The Host signs reviewer decisions and the records of activations and suspensions.
+The Host signs reviewer and policy decision records, event records, activation records and suspension records.
 The example publisher writes signed activation and suspension files.
 Their names are the SHA-256 of the unsigned record bytes with suffix `.json`.
 With a retired key still in the set, consumers can verify its earlier records.

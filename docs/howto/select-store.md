@@ -4,7 +4,7 @@ Choose the storage adapter for your content service and start a new history.
 
 ## Before you start
 
-Use a private work directory from [Embed the Host](embed-host.md).
+First, create the private `GUIDE_WORK` directory in [Embed the Host](embed-host.md).
 Read the adapter limits in [SUPPORT.md](../SUPPORT.md#operating-limits).
 Plan backups and keep the history needed for replay.
 
@@ -67,13 +67,17 @@ Use the returned cursor for the write and defer the returned release function.
 Follow the [PostgreSQL writer turn and pool rules](../SUPPORT.md#postgresql-store).
 Follow the [backup and restore procedure](../SUPPORT.md#back-up-and-restore-a-postgresql-store).
 
+These steps come from `TestLifecyclePath`, `TestWriterTurnSerializesWrites` and `TestBackupRestoreAndCheck` in the [`postgres` CI job](../../.github/workflows/ci.yml#L187) and were not run by hand.
+
 ## Start a new history
 
 Use a fresh path for Git or SQLite.
 Use an unused name for PostgreSQL.
-Keep the old store read-only for replay.
+Stop new work on the old store.
+Keep write access to it for `replay`, which writes a receipt.
 Keep the build needed to replay its recorded answers.
 Author and qualify the initial candidates in the new store.
+For PostgreSQL, the `postgres` CI job tests separate histories in `TestStoresAreIsolated`. There is no CI test for the full change from one adapter to another.
 
 ## Expected result
 

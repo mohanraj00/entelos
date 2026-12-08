@@ -57,10 +57,22 @@ Replay with the same stored check and engine gives `replay: same`.
 
 The rebase creates a new proposal and leaves the dated selection in place.
 Qualify the new candidate before you accept it.
+If `rebase.conflicts` has entries, have a person review the conflicts and use `decide`.
+The example policy reads only `report_passed` and does not check the conflicts.
 A verdict covers the whole candidate.
 If you must release the clean items first, propose them as a separate candidate.
-Check `requires` again before activation.
+
+## Update the prerequisite
+
+Check `requires` before activation.
 A rebase copies the old `requires` values even when it changes `upstream.ref`.
+After a new menu activation supersedes the old one, `activate` gives `prerequisite_not_active` for notes that still require the old menu on those dates.
+
+1. Copy the rebased notes manifest from `bundle.content` in the `proposal` result.
+2. Set `base` to the rebased notes `candidate.ref`. In `requires`, set `requires[].ref` for `menu/main` to the new menu `candidate.ref`. Keep `upstream.ref` on the new menu.
+3. Send `propose` with `candidate.kind` set to `content` and `candidate.manifest` set to the changed manifest as a JSON string. Use the notes `source_ref`, `from` and `until`. Give a `reason`.
+4. Send `qualify` with the new `snapshot_ref` and the `plan_ref` for the changed manifest. Have a person review the conflicts. To accept a passed report, use `decide` with the new `report_ref`, `disposition` set to `accept` and a `reason`.
+5. Check that the new menu is active for the full notes interval. Send `activate` with the new `decision_ref`, `targets: []` and `supersedes: ["<old notes event_ref>"]`. Confirm `applicability` if the manifest has applicability values.
 
 ## Common refusals
 
