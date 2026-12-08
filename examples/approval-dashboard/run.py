@@ -4,8 +4,8 @@
 The script fetches the mugham kit at the pin of mugham.json, builds the site directory, starts a
 sidecar with the HTTP binding, local static tokens and --http-static, and puts three synthetic
 proposals in the store through the API. The browser test then loads test/harness.html. The harness
-drives the dashboard in a frame: the list, the evidence view, one accept and one API refusal. The
-expected values are hand-written from APPROVAL.md and the seed steps below. No page output made them.
+drives the dashboard in a frame. It also checks cards from four stored verdicts. The expected values
+come from APPROVAL.md and the seed steps below.
 With --serve, the script keeps the sidecar open for a person and writes the tokens to a private file.
 """
 import argparse
@@ -34,6 +34,9 @@ INTERVAL = {'from': '2026-10-01', 'until': '2026-12-01'}
 PRINCIPALS = {'curator': ['reviewer'], 'author': ['author'], 'fixture-runner': ['runner'],
               'reviewer-a': ['reviewer'], 'reviewer-b': ['reviewer']}
 FUNCTIONS = ['record.visible', 'record.export', 'record.archive']
+POLICY_FUNCTION = 'dashboard.policy'
+VERDICT_FUNCTION = 'record.verdicts'
+POLICY_FIXTURE = HERE.parent / 'content-service' / 'policy'
 READ_CLOCK = '2026-11-23T09:00:00Z'
 MARKUP_REASON = 'Initial proposal. <b>This stays text</b>.'
 
@@ -70,16 +73,15 @@ def fetch_kit(work, given):
     return kit, {'tag': PIN['tag'], 'commit': head}
 
 
-def build_site(work, kit, job):
+def build_site(work, kit, test):
     """The served directory: the dashboard, the kit under mugham/ and, for a test, the harness."""
     site = work / 'site'
     shutil.copytree(HERE / 'site', site)
     for name in PIN['paths']:
         source = kit / name
         (shutil.copytree if source.is_dir() else shutil.copyfile)(source, site / 'mugham' / name)
-    if job is not None:
+    if test:
         shutil.copytree(HERE / 'test', site / 'test')
-        (site / 'test/job.json').write_text(json.dumps(job, indent=1) + '\n')
     return site
 
 
@@ -88,18 +90,29 @@ def private(path, text):
         f.write(text)
 
 
-def credentials(work):
+def credentials(work, principals):
     """Random tokens and the credentials file of APPROVAL.md. The file has only the digests."""
-    tokens = {actor: secrets.token_hex(32) for actor in PRINCIPALS}
-    principals = [{'token_sha256': hashlib.sha256(tokens[actor].encode()).hexdigest(), 'actor': actor, 'roles': roles}
-                  for actor, roles in PRINCIPALS.items()]
-    private(work / 'credentials.json', json.dumps({'format': 'entelos.credentials/1', 'principals': principals}))
+    tokens = {actor: secrets.token_hex(32) for actor in principals}
+    entries = [{'token_sha256': hashlib.sha256(tokens[actor].encode()).hexdigest(), 'actor': actor, 'roles': roles}
+               for actor, roles in principals.items()]
+    private(work / 'credentials.json', json.dumps({'format': 'entelos.credentials/1', 'principals': entries}))
     return tokens
 
 
 class Sidecar:
-    def __init__(self, binary, runtime, work, site):
-        context = {'scope': 'demo', 'runner_actor': 'fixture-runner', 'worker': 'local-worker', 'functions': FUNCTIONS}
+    def __init__(self, binary, runtime, work, site, test_verdicts):
+        context = {'scope': 'demo', 'runner_actor': 'fixture-runner', 'worker': 'local-worker', 'functions': FUNCTIONS,
+                   'actor_kinds': {'reviewer-a': 'human'}}
+        if test_verdicts:
+            # The stored verdict test needs reviewer-b's verdict to have no kind.
+            context['actor_kinds']['checker-m'] = 'model'
+            context['functions'] = FUNCTIONS + [POLICY_FUNCTION, VERDICT_FUNCTION]
+            context['policy_functions'] = [POLICY_FUNCTION]
+            context['requirements'] = [
+                {'head': {'kind': 'cel-bundle', 'function': VERDICT_FUNCTION, 'scope': 'demo'}, 'requirement': 'policy'},
+            ]
+        else:
+            context['actor_kinds']['reviewer-b'] = 'human'
         (work / 'context.json').write_bytes(sidecar_client.encode(context))
         self.clock = work / 'clock'
         self.clock.write_text('2026-11-20T09:00:00Z\n')
@@ -135,11 +148,11 @@ class Api:
     def __init__(self, base, tokens):
         self.base, self.tokens, self.counter, self.cursor, self.steps = base, tokens, 0, '', []
 
-    def call(self, actor, operation, body, write=False):
+    def call(self, actor, operation, body, write=False, *, protocol='1.1'):
         self.counter += 1
         if write:
             body = dict(body, expected_revision=self.cursor, request_key='seed-%d' % self.counter)
-        request = {'protocol': '1.1', 'request_id': 'seed-%d' % self.counter, 'operation': operation, 'body': body}
+        request = {'protocol': protocol, 'request_id': 'seed-%d' % self.counter, 'operation': operation, 'body': body}
         http = urllib.request.Request(self.base + '/v1/request', data=json.dumps(request).encode(), method='POST',
                                       headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.tokens[actor]})
         try:
@@ -167,18 +180,42 @@ def function_bundle(record_bundle, function, state):
     return files
 
 
+def policy_bundle(record_bundle):
+    files = {'source': (POLICY_FIXTURE / 'policy.cel').read_bytes()}
+    for name in ('environment', 'fixed'):
+        files[name] = sidecar_client.encode(json.loads((POLICY_FIXTURE / (name + '.json')).read_text()))
+    manifest = {
+        'function_id': POLICY_FUNCTION, 'profile': 'cel-typed/v1', 'caller_variables': ['report_passed'],
+        'implementation_ref': json.loads((record_bundle / 'manifest.json').read_text())['implementation_ref'],
+        'limits': json.loads((POLICY_FIXTURE / 'limits.json').read_text()),
+    }
+    for name, data in files.items():
+        manifest[name + '_ref'] = sidecar_client.content_ref(sidecar_client.MIMES[name], data)
+    files['manifest'] = sidecar_client.encode(manifest)
+    return {name: data.decode() for name, data in files.items()}
+
+
+def record_cases(state):
+    return [{'case': 'visible', 'inputs': {'state': state, 'archived': False}, 'status': 'ok', 'value': True},
+            {'case': 'archived', 'inputs': {'state': state, 'archived': True}, 'status': 'ok', 'value': False}]
+
+
+def source_plan(api, function, text, cases):
+    source = api.call('curator', 'source', dict(INTERVAL, function=function, supersedes=[], reason='initial requirement',
+                      text=text), True)
+    plan = api.call('curator', 'plan', {'source_ref': source['source_ref'], 'cases': cases, 'supersedes': [],
+                                        'origin': 'Hand-written cases from the invented source table'}, True)
+    return source['source_ref'], plan['plan_ref']
+
+
 def seed(api, sidecar, record_bundle):
     """Three open proposals: one ready for a verdict, one with a stale report and one with no report."""
     refs = {}
     for index, function in enumerate(FUNCTIONS):
         state = ['ready', 'open', 'closed'][index]
-        source = api.call('curator', 'source', dict(INTERVAL, function=function, supersedes=[], reason='initial requirement',
-                          text='Invented source table: visible state %s; archived records are invisible.' % state), True)
-        cases = [{'case': 'visible', 'inputs': {'state': state, 'archived': False}, 'status': 'ok', 'value': True},
-                 {'case': 'archived', 'inputs': {'state': state, 'archived': True}, 'status': 'ok', 'value': False}]
-        plan = api.call('curator', 'plan', {'source_ref': source['source_ref'], 'cases': cases, 'supersedes': [],
-                                            'origin': 'Hand-written cases from the invented source table'}, True)
-        refs[function] = {'source_ref': source['source_ref'], 'plan_ref': plan['plan_ref'], 'cases': cases, 'state': state}
+        cases = record_cases(state)
+        source, plan = source_plan(api, function, 'Invented source table: visible state %s; archived records are invisible.' % state, cases)
+        refs[function] = {'source_ref': source, 'plan_ref': plan, 'cases': cases, 'state': state}
     for index, function in enumerate(FUNCTIONS):
         sidecar.at('2026-11-%02dT09:00:00Z' % (20 + index))
         reason = MARKUP_REASON if index == 0 else 'Initial proposal.'
@@ -194,6 +231,34 @@ def seed(api, sidecar, record_bundle):
                                  'supersedes': [refs[function]['plan_ref']], 'origin': 'Hand-written cases, second edition'}, True)
     sidecar.at(READ_CLOCK)
     return refs
+
+
+def seed_verdicts(api, record_bundle):
+    """Activate a policy and record four verdicts on a separate qualified proposal."""
+    def qualified(function, text, bundle, cases):
+        source, plan = source_plan(api, function, text, cases)
+        proposal = api.call('author', 'propose', dict(INTERVAL, function=function, base_snapshot='', source_ref=source,
+                            bundle=bundle, reason='Initial proposal.'), True)
+        snapshot = proposal['snapshot_ref']
+        report = api.call('fixture-runner', 'qualify', {'snapshot_ref': snapshot, 'plan_ref': plan}, True)
+        return snapshot, report['report_ref']
+
+    policy_cases = json.loads((POLICY_FIXTURE / 'cases.json').read_text())
+    _, report = qualified(POLICY_FUNCTION, 'Accept a passed report. Refuse a failed report.',
+                          policy_bundle(record_bundle), policy_cases)
+    approved = api.call('reviewer-a', 'decide', {'report_ref': report, 'reason': 'Reviewed the policy.'}, True)
+    api.call('reviewer-a', 'activate', {'decision_ref': approved['decision_ref'], 'targets': []}, True)
+
+    snapshot, report = qualified(VERDICT_FUNCTION, 'Ready records are visible unless archived.',
+                                 function_bundle(record_bundle, VERDICT_FUNCTION, 'ready'), record_cases('ready'))
+    policy = api.call('reviewer-a', 'policy_decide', {'report_ref': report}, True, protocol='1.5')
+    if policy['verdict']['outcome'] != 'accept':
+        raise RuntimeError('the active policy did not accept: %s' % policy['verdict'])
+    api.call('reviewer-a', 'activate', {'decision_ref': policy['decision_ref'], 'targets': []}, True)
+    for actor, reason in [('reviewer-a', 'Reviewed the evidence.'), ('checker-m', 'Checked the cases.'),
+                          ('reviewer-b', 'Checked the source.')]:
+        api.call(actor, 'decide', {'report_ref': report, 'reason': reason}, True)
+    return snapshot
 
 
 # The expected list, hand-written from APPROVAL.md and the seed steps: the oldest first, the wait from
@@ -283,7 +348,8 @@ def main():
 
     try:
         kit, record['mugham'] = fetch_kit(w, a.mugham)
-        tokens = credentials(w)
+        principals = PRINCIPALS if a.serve else PRINCIPALS | {'checker-m': ['reviewer']}
+        tokens = credentials(w, principals)
         browser = None if a.serve else browser_check.find_browser(a.browser)
         if not a.serve and not browser:
             raise RuntimeError('no Chromium browser found; set ENTELOS_BROWSER')
@@ -293,8 +359,8 @@ def main():
             job = {'token': tokens['reviewer-a'], 'unknown_token': secrets.token_hex(32), 'reviewer': 'reviewer-a',
                    'result_url': 'http://127.0.0.1:%d/result' % server.server_address[1],
                    'expected_list': EXPECTED_LIST, 'markup_reason': MARKUP_REASON, 'verdict_reason': 'Reviewed the evidence and the passed report.'}
-        site = build_site(w, kit, job)
-        sidecar = Sidecar(a.sidecar.resolve(), a.cel_binary.resolve(), w, site)
+        site = build_site(w, kit, test=not a.serve)
+        sidecar = Sidecar(a.sidecar.resolve(), a.cel_binary.resolve(), w, site, test_verdicts=not a.serve)
         api = Api(sidecar.base, tokens)
         refs = seed(api, sidecar, a.record_bundle.resolve())
         record['refs'] = refs
@@ -307,6 +373,8 @@ def main():
             except KeyboardInterrupt:
                 pass
             return 0
+        job['verdict_snapshot'] = seed_verdicts(api, a.record_bundle.resolve())
+        (site / 'test/job.json').write_text(json.dumps(job, indent=1) + '\n')
         record['browser'] = run_browser(browser, sidecar.base + '/test/harness.html', w, received, a.timeout)
         result = received.get('result')
         record['page'] = result
@@ -317,7 +385,8 @@ def main():
         visible = refs[FUNCTIONS[0]]['snapshot_ref']
         detail = api.call('reviewer-b', 'proposal', {'snapshot_ref': visible})
         decisions = [entry['decision'] for entry in detail['decisions']]
-        expected = [{'actor': 'reviewer-a', 'disposition': 'accept', 'reason': job['verdict_reason'], 'decided_at': READ_CLOCK}]
+        expected = [{'actor': 'reviewer-a', 'kind': 'human', 'disposition': 'accept', 'reason': job['verdict_reason'],
+                     'decided_at': READ_CLOCK}]
         check('api-verdict-record', [{k: d.get(k) for k in expected[0]} for d in decisions] == expected
               and detail['proposal']['state'] == 'accepted', {'decisions': decisions, 'state': detail['proposal']['state']})
         page_ref = ((result or {}).get('receipt') or {}).get('reference')
