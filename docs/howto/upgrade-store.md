@@ -28,8 +28,8 @@ The dry run writes nothing.
 The command from v0.8.0 through v1.1.0 gives `index_incomplete` on a store with a policy decision and writes nothing.
 
 For PostgreSQL, run the new adapter's `pgstore.Migrate` as specified in the [schema migration rules](../STABILITY.md#postgresql-store-adapter).
-This step comes from `TestLifecyclePath` and `TestOpenRefusesABadNameAndAnotherVersion` in the [`postgres` CI job](../../.github/workflows/ci.yml) and was not run by hand.
-Those tests cover schema setup and refusal of a later schema version. There is no CI test for a forward schema upgrade from an earlier version.
+The [`postgres` CI job](../../.github/workflows/ci.yml) tests schema setup and refusal of a later schema version in `TestLifecyclePath` and `TestOpenRefusesABadNameAndAnotherVersion`.
+There is no CI test for a forward schema upgrade from an earlier version. The adapter has only schema version 1, so this release has no forward schema upgrade. See [`SchemaVersion`](../../src/lifecycle-core/pgstore/schema.go).
 
 For SQLite, use the [adapter and backup notes](../SUPPORT.md#experimental-sqlite-store).
 Install the new binaries.
