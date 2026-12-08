@@ -73,3 +73,31 @@ entelos-verify --keys <keys.json> <signed.json>
 ```
 
 The test engine gives `true` for each execution, and the runner is a test fixture. Thus the fixtures show the records, the reads, the verdict write and the signatures. They do not show a CEL result.
+
+## v1.1.0 policy store
+
+`v110-store.json` has the same export format as `v030-store.json`. The v1.1.0
+Host makes a Git store with two qualified snapshots. A person accepts and
+activates the policy. The policy accepts the second snapshot. The test uses a
+fixture runner and a test engine that gives the policy output `accept`.
+
+The export uses the Git trees and blobs from the v1.1.0 Host. The generator
+runs in the archived source tree. Run these commands from the repository
+root with `fixture_work` set to a new directory outside the checkout.
+
+```sh
+set -eu
+mkdir "$fixture_work"
+git archive v1.1.0 src/lifecycle-core | tar -x -C "$fixture_work"
+cp src/lifecycle-core/testdata/migration/make_v110_store_test.go "$fixture_work/src/lifecycle-core/"
+fixture_commit=$(git rev-parse 'v1.1.0^{commit}')
+(
+  cd "$fixture_work/src/lifecycle-core"
+  GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local V110_COMMIT="$fixture_commit" V110_FIXTURE_OUT="$fixture_work/v110-store.json" \
+    go test -p 2 -parallel 2 -count=1 -run '^TestMakeV110Store$' .
+)
+cp "$fixture_work/v110-store.json" src/lifecycle-core/testdata/migration/
+```
+
+The policy accept stores a random audit nonce. A new run gives different
+bytes. The test states the expected reports and decisions in write order.
