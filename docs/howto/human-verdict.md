@@ -8,6 +8,7 @@ Use the example [head configuration](configure-heads.md).
 Get a qualified report for `content:menu/main`.
 Use the independent plan and the separate author, runner and reviewer identities.
 Give the reviewer access to the proposal evidence.
+Use the actor of kind `human` from the example context.
 
 Use [HTTP](serve-http.md) with protocol 1.5, or call the embedded Host.
 Add the current `expected_revision` and a new `request_key` to each write.
@@ -72,6 +73,7 @@ A reject closes this snapshot to a later accept.
 | `duplicate_verdict` | This actor already gave a verdict on the snapshot. |
 | `stale_verdict` | The report's candidate differs from the current head. |
 | `proposal_rejected` | An earlier verdict rejects this snapshot. |
+| `human_verdict_required` | No accept satisfies the verdict requirement. |
 
 See [Concepts](../CONCEPTS.md), [proposal](../operations/proposal.md),
 [decide](../operations/decide.md), [policy_decide](../operations/policy_decide.md)

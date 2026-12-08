@@ -90,7 +90,7 @@ The snapshot must be in the scope of the Host. Else the result is `out_of_scope`
 | 2 | The manifest of the snapshot has `upstream`. | `not_layered` |
 | 3 | No verdict on the candidate is a reject. | `proposal_rejected` |
 | 4 | The head of the layer has the candidate of the snapshot. | `stale_verdict` |
-| 5 | The candidate has each accept verdict that the verdict policy of the Host needs. | `verdicts_required` |
+| 5 | The candidate has a current accept that satisfies the verdict requirement. Its snapshot meets the verdict policy. | `verdicts_required` |
 | 6 | The `upstream` of the request is the candidate `ref` of the current head of the upstream subject. | `stale_upstream` |
 | 7 | The `upstream` of the request is not the `upstream.ref` of the manifest. | `already_current` |
 

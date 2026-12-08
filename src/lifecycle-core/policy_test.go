@@ -76,11 +76,24 @@ func TestPolicyVectors(t *testing.T) {
 	}
 	for _, raw := range vectors["requirements"].(Array) {
 		r := raw.(Object)
-		var verdicts []Object
+		var decisions []Object
 		for _, x := range r["verdicts"].(Array) {
-			verdicts = append(verdicts, x.(Object))
+			v := x.(Object)
+			switch v["outcome"] {
+			case "route":
+				continue
+			case "accept":
+				v = Object{"kind": "policy", "disposition": "accept", "policy_verdict_ref": "fixture"}
+			case "refuse":
+				v = Object{"kind": "policy", "disposition": "reject", "policy_verdict_ref": "fixture"}
+			}
+			decisions = append(decisions, v)
 		}
-		if got := verdictRequirement(text(r["requirement"]), r["changes_policy"] == true, verdicts); got != r["expect"] {
+		requirement := text(r["requirement"])
+		if r["changes_policy"] == true {
+			requirement = "human"
+		}
+		if got := verdictRequirement(requirement, decisions); got != r["expect"] {
 			t.Errorf("%s: requirement %s, want %s", r["name"], got, r["expect"])
 		}
 	}

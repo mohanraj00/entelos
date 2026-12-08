@@ -56,13 +56,22 @@ Use [Rebase a layer](rebase-layer.md) to install the conflict check.
 The Host serves both content subjects in scope `kitchen`.
 For a qualified menu report, `policy_decide` gives `route` with reason `human_required`.
 For a passed notes report and an active example policy, it gives `accept`.
-An `accept` through `decide` satisfies both the `human` and `policy` requirements.
-An `accept` through `policy_decide` satisfies only the `policy` requirement.
-A policy function or a conflict check function always has the `human` requirement.
 
 A head with no explicit requirement defaults to `human`.
-A context can also set separate verdict counts with `verdict_policy`.
-Use [KINDS.md](../../src/protocol/verdict/KINDS.md) for those counts.
+A policy function and a conflict check function always have the `human` requirement.
+The Host uses the kind in the stored decision.
+
+| Accept record | Satisfies `human` | Satisfies `policy` |
+|---|---|---|
+| `decide` with kind `human` or no kind | Yes | Yes |
+| `decide` with kind `model` | No | No |
+| `decide` with kind `policy` | No | Yes |
+| `policy_decide` | No | Yes |
+
+Name each actor that is not a person in `actor_kinds`.
+A `verdict_policy` with `"human": 1` also refuses an accept with no kind when there is no counted human accept.
+It applies to each head of the Host, including the notes head.
+See [KINDS.md](../../src/protocol/verdict/KINDS.md).
 
 ## Common refusals
 
@@ -70,7 +79,7 @@ Use [KINDS.md](../../src/protocol/verdict/KINDS.md) for those counts.
 |---|---|
 | `configuration_error` | A required context field is missing, or two entries name the same head. |
 | `out_of_scope` | The requested subject is absent from the installed functions. |
-| `human_verdict_required` | The activation uses a policy decision for a human head. |
+| `human_verdict_required` | No accept satisfies the requirement, or the request names a `policy_decide` record on a human head. |
 | `verdicts_required` | The current verdicts do not meet the configured counts. |
 
 See [Concepts](../CONCEPTS.md), [policy_decide](../operations/policy_decide.md),

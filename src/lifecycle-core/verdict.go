@@ -82,21 +82,35 @@ func (h *Host) approval(v *View, q Object) Object {
 	// first snapshot that meets the verdict policy, else of the last snapshot
 	// with a counted verdict.
 	counts, met := countKinds(nil), false
+	approved := false
 	for _, p := range h.sameCandidate(v, index, function, asked) {
+		requirement := h.requirementOf(p.snapshot)
+		currentSatisfies := false
+		var activatable []Object
 		for _, decisionRef := range elements(reviewEntry(index, p.ref, false)["decisions"]) {
 			decision := get(v, decisionRef, "decision")
 			// POLICY.md: the Host ignores a policy verdict on a head that
 			// needs a human verdict.
-			if h.ignored(v, decision) {
+			if requirement == "human" && isPolicyDecision(decision) {
 				continue
 			}
 			state := h.verdictState(v, index, decision, p.snapshot)
 			found[state] = true
 			items = append(items, Object{"decision_ref": decisionRef, "decision": decision, "state": state})
+			if state != verdictCurrent {
+				continue
+			}
+			currentSatisfies = currentSatisfies || acceptSatisfiesRequirement(requirement, decision)
+			if h.activatable(v, decision) {
+				activatable = append(activatable, decision)
+			}
 		}
-		if c := h.snapshotCounts(v, index, p); !met && counted(c) {
-			counts, met = c, len(lacking(c, required)) == 0
+		c := countKinds(activatable)
+		countsMet := len(lacking(c, required)) == 0
+		if !met && counted(c) {
+			counts, met = c, countsMet
 		}
+		approved = approved || (currentSatisfies && countsMet)
 	}
 	state := verdictUnknown
 	for _, s := range []string{verdictCurrent, verdictRejected, verdictStale} {
@@ -105,7 +119,5 @@ func (h *Host) approval(v *View, q Object) Object {
 			break
 		}
 	}
-	// KINDS.md: approved needs each count of the verdict policy.
-	approved := state == verdictCurrent && len(lacking(counts, required)) == 0
 	return Object{"cursor": v.Cursor, "approved": approved, "state": state, "counts": counts, "required": required, "verdicts": items}
 }

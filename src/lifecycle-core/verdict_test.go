@@ -92,6 +92,8 @@ func (r *verdictRun) step(step Object) Object {
 		// new plan qualifies the later proposals.
 		r.source = w.must("reviewer", "reviewer", "source", with(window, Object{"text": "visible rule", "reason": "supersede", "supersedes": Array{r.source}}))["source_ref"].(string)
 		r.plan = w.must("reviewer", "reviewer", "plan", Object{"source_ref": r.source, "cases": Array{Object{"name": "one"}}, "origin": "independent", "supersedes": Array{}})["plan_ref"].(string)
+	case step["replace_plan"] == true:
+		r.plan = w.must("reviewer", "reviewer", "plan", Object{"source_ref": r.source, "cases": Array{Object{"name": "two"}}, "origin": "independent", "supersedes": Array{r.plan}})["plan_ref"].(string)
 	case step["kinds"] != nil:
 		// The application changes the kind of an actor (KINDS.md, Separation).
 		w.context["actor_kinds"] = step["kinds"]

@@ -1,6 +1,6 @@
 # Verdict kinds
 
-This file specifies how the Host keeps human, model and policy verdicts apart. Issue [#128](https://github.com/mohanraj00/entelos/issues/128) tracks it. Each verdict has a kind and the identity of its actor. A Host policy can require a count of each kind before `activate`. The `approval` read of [VERDICT.md](VERDICT.md) reports the count of each kind.
+This file specifies how the Host keeps human, model and policy verdicts apart. Issue [#128](https://github.com/mohanraj00/entelos/issues/128) tracks it. Each verdict has the identity of its actor and can have a kind. A Host policy can require a count of each kind before `activate`. The `approval` read of [VERDICT.md](VERDICT.md) reports the count of each kind.
 
 Status: **implemented** in the Go lifecycle Host. The vectors are in [vectors/kinds-cases.json](vectors/kinds-cases.json), and `TestKindVectors` runs them. They cover each combination of the table in [Combinations](#combinations).
 
@@ -22,7 +22,7 @@ Status: **implemented** in the Go lifecycle Host. The vectors are in [vectors/ki
 3. A verdict counts only for its own kind. A `policy` verdict and a `model` verdict never count as a `human` verdict. A verdict without a `kind` field counts for no kind.
 4. The Host context can have the field `verdict_policy`: `{"human": n, "model": n, "policy": n}`. Each value is an integer from 0 to 16. A missing kind is 0.
 5. `activate` refuses a current verdict when a count is less than the verdict policy. The code is `verdicts_required`.
-6. The `approval` read reports the count of each kind and the verdict policy. `approved` is `true` only when the state is `current` and each count meets the policy.
+6. The `approval` read reports the count of each kind and the verdict policy. `approved` also needs an accept that satisfies the verdict requirement.
 
 The reason for decision 1: the kind is a statement about the actor. The application authenticates the actor, so the application also states the kind. A kind in the request body would let a model declare that it is a person. The credentials file `entelos.credentials/1` is a stable surface with a closed set of roles ([STABILITY.md](../../../docs/STABILITY.md)). A Host context field states the kind and does not change that file.
 
@@ -30,14 +30,23 @@ The reason for decision 3: a policy that requires a person must not pass with a 
 
 ### Relation to the policy verdict
 
-[POLICY.md](../policy/POLICY.md) (proposed, #154) defines a policy verdict as a record of format `entelos.policy/1` that the Host writes. This file changes its decision 1 in one point: a `decide` record is a human verdict only when `actor_kinds` names its actor as `human`. Its decision 7 stays: a policy verdict never counts as a human verdict.
+[POLICY.md](../policy/POLICY.md) defines the verdict requirement of a head. Use `human` for a policy function, a conflict check function or a head with no entry. For each other head, use its entry. The Host reads the kind from the stored decision record. A change to `actor_kinds` does not change the kind of a stored record.
+
+| Accept record | Satisfies `human` | Satisfies `policy` |
+|---|---|---|
+| `decide` with kind `human` or no kind | Yes | Yes |
+| `decide` with kind `model` | No | No |
+| `decide` with kind `policy` | No | Yes |
+| `policy_decide` | No | Yes |
+
+An actor with no kind still satisfies `human` through `decide`. Name each actor that is not a person in `actor_kinds`. Use `verdict_policy` with `"human": 1` to require a counted human accept. This count check also refuses an accept with no kind when there is no counted human accept. It applies to each head of the Host.
 
 The kind `policy` has two sources:
 
 - a `decide` record of an actor that `actor_kinds` names as `policy`, for a policy check that the application runs and that calls `decide` with its own credential;
 - an `accept` policy verdict of POLICY.md. `policy_decide` writes it as a decision record with the kind `policy` and the field `policy_verdict_ref`. Its identity is the policy function.
 
-If the verdict requirement of POLICY.md for the head is `human`, the Host ignores a policy verdict of the second source. It does not count for a kind.
+If the requirement is `human`, the Host ignores decisions with `policy_verdict_ref`. A `decide` reject of any kind stays final.
 
 ## Host context
 
@@ -88,7 +97,9 @@ The `decide` result schema does not close the fields of the decision record, so 
 
 After the checks of VERDICT.md, `activate` finds the counts of the snapshot of the verdict at the current root. If a count is less than the verdict policy, the code is `verdicts_required`. The message names each kind that has too few verdicts.
 
-Without `verdict_policy`, `activate` needs one `current` verdict, as before. A verdict without a kind can then activate.
+The Host checks the verdict requirement and the counts on the snapshot. For the requirement, one accept must satisfy the requirement and pass step 3 of [Counts](#counts). If the counts pass and there is no such accept, the code is `human_verdict_required`. A reject stays final even if its report is no longer valid.
+
+The request can name a different `decide` accept of the same snapshot, including a `model` accept. The activation event records the decision that the request names. The other accepts stay in the store. The `approval` read gives them in `verdicts` under the rules for that read. Match `decision.snapshot_ref` to the snapshot. If the application needs a person's accept in the event, name that decision in `activate`.
 
 ## Changes to the `approval` read
 
@@ -101,7 +112,11 @@ The result gets two fields:
  "verdicts":[…]}
 ```
 
-The read asks for a candidate reference, and the counts are of one snapshot of that reference. They are the counts of the first snapshot in the order of the proposals list that meets the verdict policy. If no snapshot meets the policy, they are the counts of the last snapshot with a counted verdict. If no verdict counts, each count is 0. `counts` has the three kinds, also when a count is 0. `required` is the verdict policy of the Host, with 0 for a missing kind. `approved` is `true` only when `state` is `current` and each count is at least its required value.
+The read asks for a candidate reference, and the counts are of one snapshot of that reference. They are the counts of the first snapshot in the order of the proposals list that meets the verdict policy. If no snapshot meets the policy, they are the counts of the last snapshot with a counted verdict. If no verdict counts, each count is 0. `counts` has the three kinds, also when a count is 0. `required` is the verdict policy of the Host, with 0 for a missing kind.
+
+`approval` shows that the content has an accept that satisfies the verdict requirement. For `approved: true`, one snapshot must have a current accept that satisfies the requirement, and its counts must meet the verdict policy. The validity of the report has no effect on the requirement check. The [count rules](#counts) still apply, so only accepts on valid reports count. `activate` also needs a satisfying accept on a valid report. Thus `approval` can give `true` while `activate` refuses. `rebase` uses the result of `approval`.
+
+A `model` accept cannot satisfy the verdict requirement. It can meet a required `model` count. Adding an accept of any kind cannot change `approved` from `true` to `false`. A reject still changes `approved` to `false` if the [verdict state rules](VERDICT.md#verdict-state) leave no snapshot that meets the requirement and the counts.
 
 ## Combinations
 
@@ -119,6 +134,8 @@ The vectors of the Host code cover these combinations, with the policy `{"human"
 | One actor as `model`, then the same actor as `human` | 0, 1, 0 | `false` | `decide`: `separation_required` |
 
 More vectors cover verdicts on two snapshots of the same content, a verdict without a kind, a body with a `kind` field, an invalid `actor_kinds` and an invalid `verdict_policy`.
+
+The step `{"replace_plan": true}` writes a new plan for the same source and supersedes the current plan. A later `qualify` step can use the new plan on the same snapshot. A later `decide` step uses the last report for that snapshot.
 
 ## Refusal codes
 

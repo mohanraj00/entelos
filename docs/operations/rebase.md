@@ -12,6 +12,7 @@ Move an approved content layer to the new head of its upstream. The Host writes 
 | Contract | [REBASE.md](../../src/protocol/content/REBASE.md), [rebase.schema.json](../../src/protocol/approval/schema/1.4/rebase.schema.json) |
 
 `snapshot_ref` is the approved layer candidate. `upstream` is the candidate `ref` of the current upstream head. [CONCEPTS.md](../CONCEPTS.md#layer-and-rebase) explains a layer and its upstream.
+The [approval](approval.md) read must give `approved: true` for the layer.
 
 ## Example
 

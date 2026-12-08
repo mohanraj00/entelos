@@ -19,21 +19,21 @@ Status: **implemented** in the Go lifecycle Host ([#210](https://github.com/moha
 
 ## Decision
 
-1. A verdict has a kind. A `decide` record is a human verdict. A record of format `entelos.policy/1` is a policy verdict.
+1. A `decide` record can have a kind. `policy_decide` writes a policy verdict of format `entelos.policy/1`.
 2. The outcome of a policy verdict is `accept`, `refuse` or `route`.
 3. The Host builds the policy inputs from the evidence document, the qualification report and the change class. The producer of the item does not give them.
 4. The Host fails closed. An error, a missing input, an unknown input field or an invalid value routes the item to a person.
-5. A change to a policy function always needs a human verdict. A policy cannot decide its own change.
+5. A change to a policy function has the requirement `human`. A policy cannot decide its own change.
 6. A `suspend` of the policy activation is the stop control. While a suspend covers the date, each item routes to a person.
 7. A policy verdict never counts as a human verdict.
 8. The sample rate of the audit is a fixed value of the policy bundle. A person audits each accept that the draw selects.
 9. The verdict has a receipt with the policy version, the input digest and the build. A replay of the receipt gives the same outcome.
 
-[KINDS.md](../verdict/KINDS.md) (#128) changes decision 1: a `decide` record is a human verdict only when the Host context names its actor as `human`.
+[KINDS.md](../verdict/KINDS.md) gives the rules for verdict kinds and counts.
 
 ## Policy
 
-A policy is a typed rule ([typed-profile-spec.md](../../cel-lifecycle/typed-profile-spec.md)). Its environment declares each input that it reads and an output of type `string`. Its fixed values hold `audit_rate_ppm`. The approved bytes thus fix the inputs, the expression and the sample rate. A change to one of them is a new snapshot of the policy function, so it needs a human verdict (rule 1).
+A policy is a typed rule ([typed-profile-spec.md](../../cel-lifecycle/typed-profile-spec.md)). Its environment declares each input that it reads and an output of type `string`. Its fixed values hold `audit_rate_ppm`. The approved bytes thus fix the inputs, the expression and the sample rate. A change to one of them is a new snapshot of the policy function. The new snapshot has the requirement `human`.
 
 The Host reads these values of the policy activation that selects the date. [`schema/policy.schema.json`](schema/policy.schema.json) gives the fields.
 
@@ -145,13 +145,24 @@ An audit is a human verdict on the same snapshot. A `reject` from the auditor ma
 
 The Host applies these rules to the verdicts of one snapshot:
 
-1. If the item changes a policy function, the requirement is `human`. Else it is the requirement of the item head.
-2. If the requirement is `human`, the Host ignores each policy verdict.
-3. If a remaining verdict is a human `reject` or a policy `refuse`, the result is `rejected`.
-4. If a remaining verdict is a human `accept` or a policy `accept`, the result is `satisfied`.
+1. A policy function or conflict check function has the requirement `human`. For other items, use the entry for the head. If the head has no entry, use `human`.
+2. If the requirement is `human`, the Host ignores each decision with `policy_verdict_ref`.
+3. If a remaining decision is a `reject`, the result is `rejected`. This rule applies to a `decide` record of any kind.
+4. If one remaining accept satisfies the requirement, the result is `satisfied`.
 5. Else the result is `awaiting_human`.
 
-A policy verdict does not satisfy a human verdict requirement. A policy `route` is not a verdict for or against the item. A policy `refuse` is final for the snapshot, as a human `reject` is. To change the item, propose a new revision.
+The Host reads the kind from the stored decision record. A change to `actor_kinds` does not change the kind of a stored record.
+
+| Accept record | Satisfies `human` | Satisfies `policy` |
+|---|---|---|
+| `decide` with kind `human` or no kind | Yes | Yes |
+| `decide` with kind `model` | No | No |
+| `decide` with kind `policy` | No | Yes |
+| `policy_decide` | No | Yes |
+
+An actor with no kind still satisfies `human` through `decide`. Name each actor that is not a person in `actor_kinds`. Use `verdict_policy` with `"human": 1` to require a counted human accept. This count check also refuses an accept with no kind when there is no counted human accept. It applies to each head of the Host.
+
+A policy `route` writes no decision. A policy `refuse` that the Host uses is final for the snapshot. To change a rejected item, propose a new revision.
 
 ## Replay
 
@@ -189,15 +200,20 @@ The result is `{"policy_verdict_ref", "verdict"}`, and `decision_ref` for an acc
 
 ### Verdict requirement in the Host
 
-The requirement rules use these verdicts: a `decide` record is a human verdict, and a decision record with `policy_verdict_ref` is a policy verdict. A `decide` record of an actor of the kind `model` or `policy` stays a human verdict for these rules. The counts of KINDS.md still count it for its own kind only.
-
-If the requirement of a snapshot is `human`, the Host ignores each policy verdict on it: in the verdict states, the `approval` read, the counts, the `proposals` read and `decide`. `activate` applies the requirement rules after the checks of VERDICT.md:
+On a snapshot with the requirement `human`, the Host ignores decisions with `policy_verdict_ref` in the verdict states, the `approval` read, the counts, the `proposals` read and `decide`. `activate` applies the requirement rules after the checks of VERDICT.md.
 
 - `rejected` gives `proposal_rejected`.
-- `awaiting_human` gives `human_verdict_required`.
-- An activated decision of a policy verdict that the Host ignores gives `human_verdict_required`.
+- A request that names an ignored decision gives `human_verdict_required`.
+- If the counts fail the verdict policy of KINDS.md, the result is `verdicts_required`.
+- If no accept satisfies the requirement, the result is `human_verdict_required`. This code also applies to a head with requirement `policy`.
 
-After these checks, the verdict policy of KINDS.md applies. A policy accept counts only for the kind `policy`, so a verdict policy with `"human": 1` refuses it with `verdicts_required`.
+The Host checks the requirement and the counts on the snapshot. For the requirement, one accept must satisfy the requirement, its report must still be valid, and its decision bindings must agree with the report. A reject stays final even if its report is no longer valid.
+
+The request can name a different `decide` accept of the same snapshot, including a `model` accept. The activation event records the decision that the request names. The other accepts stay in the store. The `approval` read gives them in `verdicts` under the rules for that read. Match `decision.snapshot_ref` to the snapshot. If the application needs a person's accept in the event, name that decision in `activate`.
+
+`approval` shows that the content has an accept that satisfies the verdict requirement. For `approved: true`, one snapshot must have a current accept that satisfies the requirement, and its counts must meet the verdict policy. The validity of the report has no effect on the requirement check. The count rules still apply. `activate` also needs a satisfying accept on a valid report. Thus `approval` can give `true` while `activate` refuses. `rebase` uses the result of `approval`.
+
+A `model` accept cannot satisfy the verdict requirement. It can meet a required `model` count. Adding an accept of any kind cannot change `approved` from `true` to `false`. See [KINDS.md](../verdict/KINDS.md#changes-to-the-approval-read).
 
 ### `policy_replay`
 
@@ -225,7 +241,7 @@ Each item of `cases` has a `name`, an optional `note`, and an `expect` with the 
 
 Each item of `replays` has `of`, the name of the case that has the stored verdict, `inputs`, `store_policy` (`{"snapshot_ref", "bundle_ref"}` or `null`), `build`, an optional `call` and `expect`: `{"replay": "same"}`, `{"replay": "differs", "outcome": …}` or `{"replay": "refused", "code": …}`.
 
-Each item of `requirements` has `requirement`, `changes_policy`, `verdicts` and `expect`: `satisfied`, `rejected` or `awaiting_human`. A verdict is `{"kind": "human", "disposition"}` or `{"kind": "policy", "outcome"}`.
+Each item of `requirements` has `requirement`, `changes_policy`, `verdicts` and `expect`. The result is `satisfied`, `rejected` or `awaiting_human`. A `decide` verdict has `disposition` and can have `kind`. A `policy_decide` verdict has `kind: policy` and `outcome`.
 
 The expected `inputs_ref` values were calculated with `printf` and `shasum -a 256` on the envelope bytes. The checker calculates them again with Python `hashlib`.
 

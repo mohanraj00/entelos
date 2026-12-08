@@ -1149,6 +1149,76 @@
    "changes_policy": false,
    "verdicts": [],
    "expect": "awaiting_human"
+  },
+  {
+   "name": "no-kind-on-human-head",
+   "requirement": "human",
+   "changes_policy": false,
+   "verdicts": [{"disposition": "accept"}],
+   "expect": "satisfied"
+  },
+  {
+   "name": "no-kind-on-policy-head",
+   "requirement": "policy",
+   "changes_policy": false,
+   "verdicts": [{"disposition": "accept"}],
+   "expect": "satisfied"
+  },
+  {
+   "name": "human-decide-on-policy-head",
+   "requirement": "policy",
+   "changes_policy": false,
+   "verdicts": [{"kind": "human", "disposition": "accept"}],
+   "expect": "satisfied"
+  },
+  {
+   "name": "model-decide-on-human-head",
+   "requirement": "human",
+   "changes_policy": false,
+   "verdicts": [{"kind": "model", "disposition": "accept"}],
+   "expect": "awaiting_human"
+  },
+  {
+   "name": "model-decide-on-policy-head",
+   "requirement": "policy",
+   "changes_policy": false,
+   "verdicts": [{"kind": "model", "disposition": "accept"}],
+   "expect": "awaiting_human"
+  },
+  {
+   "name": "policy-decide-record-on-human-head",
+   "requirement": "human",
+   "changes_policy": false,
+   "verdicts": [{"kind": "policy", "disposition": "accept"}],
+   "expect": "awaiting_human"
+  },
+  {
+   "name": "policy-decide-record-on-policy-head",
+   "requirement": "policy",
+   "changes_policy": false,
+   "verdicts": [{"kind": "policy", "disposition": "accept"}],
+   "expect": "satisfied"
+  },
+  {
+   "name": "model-and-human-decide-on-human-head",
+   "requirement": "human",
+   "changes_policy": false,
+   "verdicts": [{"kind": "model", "disposition": "accept"}, {"kind": "human", "disposition": "accept"}],
+   "expect": "satisfied"
+  },
+  {
+   "name": "model-reject-on-human-head",
+   "requirement": "human",
+   "changes_policy": false,
+   "verdicts": [{"kind": "human", "disposition": "accept"}, {"kind": "model", "disposition": "reject"}],
+   "expect": "rejected"
+  },
+  {
+   "name": "policy-actor-reject-on-human-head",
+   "requirement": "human",
+   "changes_policy": false,
+   "verdicts": [{"kind": "human", "disposition": "accept"}, {"kind": "policy", "disposition": "reject"}],
+   "expect": "rejected"
   }
  ]
 }
