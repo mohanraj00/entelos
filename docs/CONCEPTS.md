@@ -19,6 +19,23 @@ The [content service example](../examples/content-service/README.md) is a runnab
 
 The notes are a layer on the menu. They also require that the menu is active. The sections below use these names.
 
+## Host, context and roles
+
+The **Host** is the Go library that checks and records each operation. The application embeds it.
+
+The **Host context** is the configuration that the application gives to the Host. A request cannot change it. It has these parts, with others:
+
+| Term | Meaning | In the example |
+|---|---|---|
+| **Scope** | The owner name of the records. A request can use only records of the same scope. | `kitchen` |
+| **Subjects** | The functions and content heads that the Host accepts, in `functions`. | `content:menu/main`, `content:notes/main` and two rule functions |
+| **Actor** | The identity that makes a request, for example a person or a service. | `runner-a` is the runner |
+| **Role** | What an actor can do. Each operation needs one role, for example `author` for `propose`, `runner` for `qualify` and `reviewer` for `decide`. | From the signed claims of the caller |
+
+The application authenticates each caller. Then it gives the actor and the roles to the Host. The request body never gives them.
+
+Specs: [APPROVAL.md](../src/protocol/approval/APPROVAL.md#principals-and-authentication), [KINDS.md](../src/protocol/verdict/KINDS.md#host-context). [INTEGRATION.md](INTEGRATION.md) lists what the application supplies.
+
 ## Candidate, item and manifest
 
 A **candidate** is the object that a `propose` request gives for review. It has the kind `cel-bundle` or `content`.
@@ -41,9 +58,11 @@ Spec: [CONTENT.md](../src/protocol/content/CONTENT.md#host-behavior).
 
 The application gives the **runner** that checks its content. `qualify` calls the runner with the plan cases, and the Host writes a report. The report is bound to one exact snapshot. It never moves to changed bytes.
 
+The runner can also give a **`change_class`**, a short name for the type of the change. The application selects the names. The Host keeps the value in the report, and a policy can read it.
+
 A passed report is not an approval.
 
-Spec: [CONTENT.md](../src/protocol/content/CONTENT.md#qualification-and-activation).
+Specs: [CONTENT.md](../src/protocol/content/CONTENT.md#qualification-and-activation), [POLICY.md](../src/protocol/policy/POLICY.md#policy-inputs).
 
 ## Verdict
 
@@ -55,19 +74,23 @@ A **verdict** is a decision on one candidate. The Host calculates its state from
 | `stale` | The head has other content. If the head returns to the same content, the verdict is current again. |
 | `rejected` | A verdict on the candidate is a reject. |
 
-The actor of a verdict must differ from the producer and from the runner. The Host context can also set how many verdicts of the kinds `human`, `model` and `policy` a candidate needs.
+A verdict can have a **kind**: `human`, `model` or `policy`. The Host context maps each actor to its kind. It can also set how many verdicts of each kind a candidate needs.
 
-Specs: [VERDICT.md](../src/protocol/verdict/VERDICT.md), [KINDS.md](../src/protocol/verdict/KINDS.md).
+The actor of a verdict must differ from the producer and from the runner. One actor also cannot give verdicts of two kinds on the same content. If a verdict breaks one of these rules, `decide` refuses with **`separation_required`**.
+
+Specs: [VERDICT.md](../src/protocol/verdict/VERDICT.md), [KINDS.md](../src/protocol/verdict/KINDS.md#separation).
 
 ## Policy verdict
 
 A **policy** is a CEL rule that decides a proposal. A person approves and activates the policy first, as for each other rule. The answer of the policy is `accept`, `refuse` or `route`. `route` sends the proposal to a person. If the Host cannot get a valid answer, the result is also `route`.
 
+The **policy inputs** are the values that a policy can read: the result of the report, the `change_class`, the review state of the evidence and the measured error bound. The Host builds each value from its records. A producer, a reviewer or a caller cannot supply one. If a policy needs an input that has no value, the proposal goes to a person.
+
 The **verdict requirement** of a head is `human` or `policy`. The default is `human`. A policy verdict never satisfies the requirement `human`. In the example, the menu needs a person, and the policy can accept the notes.
 
 To stop the policy, suspend it. Then each proposal goes to a person.
 
-Spec: [POLICY.md](../src/protocol/policy/POLICY.md).
+Spec: [POLICY.md](../src/protocol/policy/POLICY.md), with the [policy inputs](../src/protocol/policy/POLICY.md#policy-inputs).
 
 ## Activation, supersession and suspension
 
