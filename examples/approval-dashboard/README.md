@@ -55,7 +55,7 @@ python3 -B examples/approval-dashboard/run.py --work <new directory> --sidecar <
   --cel-binary <cel-handoff> --record-bundle <record-bundle> --serve
 ```
 
-The script clones the kit at the pin, starts a sidecar on `127.0.0.1` and adds three synthetic proposals. It writes one line with the URL and the path of a private file (mode 0600) with the tokens of `reviewer-a` and `reviewer-b`. Open the URL and give one token. Stop the script with Ctrl-C.
+The script clones the kit at the pin, starts a sidecar on `127.0.0.1` and adds three synthetic proposals. It writes one line with the URL and the path of a private file (mode 0600) with the tokens of `reviewer-a` and `reviewer-b`. Both reviewers have kind `human`. Open the URL and give one token. Stop the script with Ctrl-C.
 
 ## Browser test
 

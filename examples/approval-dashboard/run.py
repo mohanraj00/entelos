@@ -104,12 +104,15 @@ class Sidecar:
         context = {'scope': 'demo', 'runner_actor': 'fixture-runner', 'worker': 'local-worker', 'functions': FUNCTIONS,
                    'actor_kinds': {'reviewer-a': 'human'}}
         if test_verdicts:
+            # The stored verdict test needs reviewer-b's verdict to have no kind.
             context['actor_kinds']['checker-m'] = 'model'
             context['functions'] = FUNCTIONS + [POLICY_FUNCTION, VERDICT_FUNCTION]
             context['policy_functions'] = [POLICY_FUNCTION]
             context['requirements'] = [
                 {'head': {'kind': 'cel-bundle', 'function': VERDICT_FUNCTION, 'scope': 'demo'}, 'requirement': 'policy'},
             ]
+        else:
+            context['actor_kinds']['reviewer-b'] = 'human'
         (work / 'context.json').write_bytes(sidecar_client.encode(context))
         self.clock = work / 'clock'
         self.clock.write_text('2026-11-20T09:00:00Z\n')
