@@ -58,7 +58,7 @@ After the credential check, the Host checks the role of the principal (stage `au
 | `policy_decide` | 1.5 | write | `reviewer` |
 | `policy_replay` | 1.5 | read | `reviewer` |
 
-A `write` operation can publish state. A `read` operation publishes no state. The Host-only operations, for example `policy_decide` and `policy_replay`, have no wire schema. The sidecar refuses them with `invalid_request` at the stage `protocol`, after the credential check.
+A `write` operation can publish state. A `read` operation publishes no state. The Host-only operations `import_finding` and `decide_case` have no wire schema. `policy_decide` and `policy_replay` have a wire schema only in 1.5. If an operation has no schema in the version of the request, the sidecar refuses it after the credential check. The refusal has the code `invalid_request` and the stage `protocol`.
 
 ## Test
 
