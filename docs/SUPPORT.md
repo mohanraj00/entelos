@@ -23,7 +23,7 @@ The reviewed local run uses Go 1.27.2, Python 3.14.6 and Git 2.54.0 on macOS arm
 
 CEL Go is pinned to v0.32.0 and the author CLI source to commit 5eac36c53cd8971fa1e5548374238183e0d8b302. The module lockfiles select the dependency closure. A pin or runtime-source change requires new build identity, fresh qualification and the relevant checks. Keep the old build/inputs/artifacts for exact replay. The Git store does not archive executable toolchains for you.
 
-[STABILITY.md](STABILITY.md) is the compatibility statement for the Go packages, the wire protocol and the record format. It names the stable surfaces and the experimental surfaces, the promise for 0.x releases and the deprecation path. A surface that the stability pin does not check can change in any release. Content hashes are not signatures or source authority.
+[STABILITY.md](STABILITY.md) gives the compatibility promises, the stable and experimental surfaces, and the deprecation path. A surface that the stability pin does not check can change in any release. The exceptions are the promises for [record readability](STABILITY.md#record-readability-and-execution-compatibility) and the [PostgreSQL schema and fault codes](STABILITY.md#postgresql-store-adapter). Content hashes are not signatures or source authority.
 
 Each stored record has a `format` field. The current value is `entelos.record/1`. The number after the slash is the major version. A reader reads only the major version that it knows. If a record has no `format` field or an unknown major version, the read fails closed with the diagnostic `unsupported_record_format`. If the `format` value has a different shape, the read fails with `invalid_record`. The storage port spec and the `record-format` storage vector define this rule.
 
@@ -36,6 +36,12 @@ Stores from v0.1.0 are not migrated. The v0.1.0 snapshot declared the records un
 The implementation is for modest local histories and trusted host adapters. Each receipt commits through the same root. Backups, retention, filesystem durability, sensitive-data access and cleanup of unreachable objects are operator responsibilities.
 
 High-volume services are outside the scope of the Git and SQLite adapters. For a shared database, use the [PostgreSQL store](#postgresql-store).
+
+### Inspect limits
+
+`inspect` reads each stored object at the cursor for its scope check. Every adapter gives `store_error` from this scan if one object exceeds 16 MiB or the total exceeds 256 MiB. The limit depends on bytes. Writes, retries and other reads continue. Use another read or run `inspect` at an earlier cursor below the limit.
+
+On the memory store with the Host, one `invoke` record of the volume workload added 1,517 bytes of objects, so that workload reaches the limit at about 177,000 records. One run of [content-update](../examples/content-update/) stored 5,318 bytes of objects across 7 writes with a 2-item manifest. Larger manifests in each proposal reach the limit earlier. [#298](https://github.com/mohanraj00/entelos/issues/298) tracks a scope index.
 
 ### Git store volume
 
@@ -103,7 +109,7 @@ The offered-rate and concurrency tests used a separate 2,000-receipt run of the 
 
 ### PostgreSQL store
 
-The separate Go module `src/lifecycle-core/pgstore` is a PostgreSQL adapter of the storage port. It is experimental until a release adds it to [STABILITY.md](STABILITY.md). Its build does not link the SQLite driver, and the lifecycle module does not import it. It uses the pure Go driver `github.com/jackc/pgx/v5` and needs no CGO.
+The separate Go module `src/lifecycle-core/pgstore` is a [stable adapter](STABILITY.md#postgresql-store-adapter) of the storage port. Its build does not link the SQLite driver, and the lifecycle module does not import it. It uses the pure Go driver `github.com/jackc/pgx/v5` and needs no CGO.
 
 The caller makes a `pgxpool.Pool` and owns it. The adapter never reads a connection string or a password. Call `pgstore.Migrate` one time for each database, then call `pgstore.Open(ctx, pool, name)` for each store. One database holds many stores. A read or a write of one store never sees another store. Give the database account only the privileges on the `entelos` schema that the adapter needs.
 
@@ -113,17 +119,42 @@ A write keeps the changed state rows, the new objects and the request key in one
 
 `Transact` locks the store row with `FOR UPDATE NOWAIT` and checks the request key again under the lock. Thus two writers with the same request key make one record. A writer that loses the compare-and-swap gets `stale_revision`. To retry, capture the current root, re-evaluate the write and use backoff with jitter. The row lock stays held while the Host waits for the publisher (`DefaultPublishTimeout`). The transaction sets `idle_in_transaction_session_timeout` to 60 seconds.
 
-An embedded Host can call `AcquireWriterTurn(ctx, maxWait)` before a write. It waits for that store's advisory lock, then reads the current cursor. For the measured volume range with more than one writer on a store, the operator must have every writer use `AcquireWriterTurn`. Defer the returned release function around the write. Repeated calls to release are safe. The deadline covers getting a connection, waiting for the turn and reading the cursor. Expiry gives `writer_turn_timeout`. Once acquired, the turn ends on release, connection loss or after 60 seconds of database inactivity. The turn is optional for correctness. Every write goes through the same compare-and-swap.
+An embedded Host can call `AcquireWriterTurn(ctx, maxWait)` before a write. It waits for that store's advisory lock, then reads the current cursor. For the measured volume range with more than one writer on a store, the operator must have every writer use `AcquireWriterTurn`. Defer the returned release function around the write. Repeated calls to release are safe. The deadline covers getting a connection, waiting for the turn and reading the cursor. If the deadline expires, the call gives `writer_turn_timeout`. Once acquired, the turn ends on release, connection loss or after 60 seconds of database inactivity. The turn is optional for correctness. Every write goes through the same compare-and-swap.
 
 Each waiting writer and each holder occupies one connection. `Transact` needs a second connection while the turn is held. Use at least two connections for one caller, and leave at least one connection free beyond the maximum number of simultaneous turn calls. A pool filled by holders and waiters can deadlock because the holder needs a connection to finish. With a pooler in transaction mode, budget backend connections the same way and use a driver query mode the pooler supports. The pooler must keep each transaction on one backend until it ends. The database tests cover writer ordering, lock and pool wait timeouts, release after backend termination, store isolation, repeated release and compare-and-swap with a writer outside the queue. They use direct database connections. Pooler operation and the 60-second idle expiry are untested.
 
-A store cursor is `pg:<store uid>:<revision>`. A new store gets a new random uid. There is no import from another adapter. To change adapters, start a new store with a new history, and keep the old store read-only for replay.
+A store cursor is `pg:<store uid>:<revision>`. A new store gets a new random uid. There is no import from another adapter. To change adapters, start a new store with a new history. Keep the old store read-only for replay.
 
-Schema changes: `SchemaVersion` is the schema version of the adapter. A later version only adds tables, nullable columns or indexes. It never writes an object body, a cursor, a state row or a request result again. `Migrate` takes an advisory lock, so concurrent calls are safe. An adapter that finds a later schema version gives `invalid_store` and changes nothing.
-
-Backups are an operator responsibility. Use `pg_dump` of the `entelos` schema, or a base backup with a WAL archive. After a restore, run `pgstore.Check(ctx, pool, name)` for each store before you serve it. `Check` holds no lock and changes nothing. It recomputes each object reference, compares the head with the history, checks the revision bounds of each row and rebuilds the state at the head. A problem gives `invalid_store`.
+`SchemaVersion` identifies the database schema that the adapter uses. A 1.x release can only add tables, nullable columns or indexes. It never rewrites an object body, a cursor, a state row or a request result. `Migrate` takes an advisory lock so concurrent calls are safe. An adapter that finds a later schema version gives `invalid_store` and changes nothing. See the [schema migration rules](STABILITY.md#postgresql-store-adapter).
 
 A database error gives `store_error` with only the SQLSTATE code, so no row value, host or user name goes to a caller.
+
+#### Back up and restore a PostgreSQL store
+
+Backups are an operator responsibility. Use a dump of the `entelos` schema or a base backup with a WAL archive. For a schema dump, use client tools of the server's major version. From the source checkout, install the check command into your Go binary directory and put it on `PATH`.
+
+```sh
+go -C src/lifecycle-core/pgstore install ./cmd/entelos-pgcheck
+```
+
+Set the PostgreSQL connection environment, including `PGHOST`, `PGPORT`, `PGUSER` and `PGPASSFILE` if needed. Replace the database and store names below. Restore into a new empty database and check every store.
+
+```sh
+pg_dump --dbname=entelos_live --schema=entelos --format=custom --file=entelos.dump &&
+createdb --maintenance-db=postgres --template=template0 entelos_restored &&
+pg_restore --dbname=entelos_restored --exit-on-error --single-transaction entelos.dump &&
+PGDATABASE=entelos_restored entelos-pgcheck store_one store_two
+```
+
+Serve only if `pg_dump`, `pg_restore` and `entelos-pgcheck` each exit 0. `pg_dump` reads one consistent snapshot. With `--exit-on-error --single-transaction`, `pg_restore` applies the entire restore or rolls it back. The check finds changed object bodies and compares the revision count and last revision with the head.
+
+`Check` hashes only the object rows that exist. Exit 0 from `entelos-pgcheck` alone does not prove that the restore is complete. The check can miss an absent object row. A later read of that object gives `artifact_unavailable`. [#300](https://github.com/mohanraj00/entelos/issues/300) tracks a check for an absent object row.
+
+The command calls `pgstore.Check` and prints one line per store in argument order. It prints `store N ok` or `store N failed: CODE`, where `N` is the argument number. The command prints only the fault code on failure. Pool configuration errors and errors without a lifecycle fault give `store_error`. It exits 0 if all checks pass, 1 if any check fails, and 2 for invalid arguments.
+
+`Check` runs read-only and takes no writer lock. It also checks row revision bounds and rebuilds state at the head. A missing store, an object hash mismatch, an inconsistent head or an invalid revision bound gives `invalid_store`.
+
+The restore test uses `pg_dump` and `pg_restore` on `PATH`. These tools read TLS options from the PostgreSQL environment because they do not parse `ENTELOS_PG_DSN`. Set `ENTELOS_PG_TOOLS_CONTAINER` to the server container to use its tools through `docker exec`. The test login needs permission to create two temporary databases.
 
 #### PostgreSQL volume run
 
@@ -139,7 +170,19 @@ The [PostgreSQL volume](../.github/workflows/pg-volume.yml) workflow runs `TestP
 | 20,000 | 434.7 | 862.2 | 528,266 | 29,111 | 867 | 0.55 | 1,065.1 | 2.6 | 97.3 | 79.8 |
 | 30,000 | 786.8 | 1401.1 | 561,262 | 29,953 | 707 | 0.62 | 1,562.7 | 6.0 | 291.4 | 119.8 |
 
-The new method drops the deep copy and comparison of old request records on each write. It uses the writer turn to avoid a full `Read(nil)` for each cursor and to reduce contention. Write time includes waiting for the turn, all attempts and backoff. Each point keeps `inspect` of the head and adds a full `Read(nil)` through the same warm handle.
+The same run also used one writer on `f2fd69c` on an `ubuntu-24.04` runner with an Azure kernel. Each measured point met both targets. The job hit its 5 h 45 min test time limit after the 50,000-record point and did not reach 100,000 records, so it did not pass.
+
+| Records | Write p50 (ms) | Write p95 (ms) | Write max (ms) | Stale retries | Most retries of one write | First retry (ms) | `inspect` head (ms) | `inspect` early (ms) | `decision_events` (ms) | Row bytes (MB) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 8.7 | 13.6 | 49.7 | 0 | 0 | 0.90 | 79.7 | 2.4 | 5.7 | 4.0 |
+| 5,000 | 37.0 | 63.5 | 98.7 | 0 | 0 | 0.58 | 260.2 | 2.0 | 27.4 | 19.9 |
+| 10,000 | 101.3 | 145.2 | 180.7 | 0 | 0 | 0.60 | 512.5 | 3.7 | 46.9 | 39.8 |
+| 20,000 | 214.9 | 304.0 | 355.1 | 0 | 0 | 0.62 | 992.5 | 2.1 | 166.7 | 79.8 |
+| 30,000 | 387.4 | 496.7 | 578.5 | 0 | 0 | 0.60 | 1,675.9 | 2.4 | 139.5 | 119.8 |
+| 40,000 | 560.8 | 701.1 | 816.5 | 0 | 0 | 0.66 | 2,239.8 | 3.3 | 268.3 | 159.8 |
+| 50,000 | 738.4 | 884.4 | 987.0 | 0 | 0 | 0.68 | 2,612.5 | 6.1 | 561.0 | 199.7 |
+
+The new method drops the deep copy and comparison of old request records on each write. It uses the writer turn to avoid a full `Read(nil)` for each cursor. The turn is meant to reduce contention. Write time includes waiting for the turn, all attempts and backoff. Each point keeps `inspect` of the head and adds a full `Read(nil)` through the same warm handle.
 
 Source commit `2f64fae` met both targets at every point through 100,000 records with 1 writer and with 4 writers that each used the writer turn. Write p95 and first-request retry were each at most 1 second. [Run 47746892042](https://github.com/mohanraj00/entelos/actions/runs/47746892042).
 

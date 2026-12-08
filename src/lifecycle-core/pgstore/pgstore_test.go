@@ -1,10 +1,8 @@
 package pgstore_test
 
-// The tests read ENTELOS_PG_DSN. Without it they skip. If
-// ENTELOS_PG_REQUIRED=1, a missing DSN is a failure, so that CI cannot skip
-// them. Each test uses new stores with random names in one database. The
-// tests do not run in parallel, because some of them change a table
-// trigger or the schema version for a short time.
+// The tests read ENTELOS_PG_DSN. Without it they skip, or fail if
+// ENTELOS_PG_REQUIRED=1. The tests that share a database do not run
+// in parallel, because some change a trigger or the schema version.
 
 import (
 	"context"
@@ -23,17 +21,53 @@ import (
 
 const vectorDir = "../../cel-lifecycle/conformance/storage"
 
-func testPool(t *testing.T) *pgxpool.Pool {
+func postgresRequired() bool {
+	return os.Getenv("ENTELOS_PG_REQUIRED") == "1"
+}
+
+func TestPostgresRequired(t *testing.T) {
+	const key = "ENTELOS_PG_REQUIRED"
+	for _, tc := range []struct {
+		name  string
+		value string
+		unset bool
+		want  bool
+	}{
+		{name: "one", value: "1", want: true},
+		{name: "zero", value: "0", want: false},
+		{name: "empty", value: "", want: false},
+		{name: "unset", unset: true, want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(key, tc.value)
+			if tc.unset {
+				if err := os.Unsetenv(key); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got := postgresRequired(); got != tc.want {
+				t.Errorf("postgresRequired() = %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
+
+func testDSN(t *testing.T) string {
 	t.Helper()
 	dsn := os.Getenv("ENTELOS_PG_DSN")
 	if dsn == "" {
-		if os.Getenv("ENTELOS_PG_REQUIRED") == "1" {
-			t.Fatal("ENTELOS_PG_REQUIRED=1 and ENTELOS_PG_DSN is not set")
+		if postgresRequired() {
+			t.Fatal("ENTELOS_PG_REQUIRED=1 but ENTELOS_PG_DSN is missing")
 		}
 		t.Skip("set ENTELOS_PG_DSN to run the PostgreSQL tests")
 	}
+	return dsn
+}
+
+func testPool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, dsn)
+	pool, err := pgxpool.New(ctx, testDSN(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -323,13 +357,38 @@ func TestOpenRefusesABadNameAndAnotherVersion(t *testing.T) {
 			t.Errorf("name %q: %v", name, err)
 		}
 	}
+	existingName, newStoreName := newName(t), newName(t)
+	open(t, pool, existingName)
+	later := pgstore.SchemaVersion + 1
 	t.Cleanup(func() { exec(t, pool, "UPDATE entelos.schema_version SET version = $1", pgstore.SchemaVersion) })
-	exec(t, pool, "UPDATE entelos.schema_version SET version = $1", pgstore.SchemaVersion+1)
-	if _, err := pgstore.Open(ctx, pool, newName(t)); storetest.Code(err) != "invalid_store" {
-		t.Fatalf("a later version: %v", err)
+	exec(t, pool, "UPDATE entelos.schema_version SET version = $1", later)
+
+	readState := func() (version int, stores int64, newExists bool) {
+		t.Helper()
+		err := pool.QueryRow(ctx, `SELECT version, (SELECT count(*) FROM entelos.stores),
+			EXISTS (SELECT 1 FROM entelos.stores WHERE name = $1) FROM entelos.schema_version`, newStoreName).
+			Scan(&version, &stores, &newExists)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return version, stores, newExists
+	}
+	beforeVersion, beforeStores, newExists := readState()
+	if beforeVersion != later || newExists {
+		t.Fatalf("test setup: schema version %d, want %d, new store exists %t", beforeVersion, later, newExists)
+	}
+	if err := pgstore.Check(ctx, pool, existingName); storetest.Code(err) != "invalid_store" {
+		t.Errorf("check of a later version: %v", err)
 	}
 	if err := pgstore.Migrate(ctx, pool); storetest.Code(err) != "invalid_store" {
-		t.Fatalf("migrate of a later version: %v", err)
+		t.Errorf("migrate of a later version: %v", err)
+	}
+	if _, err := pgstore.Open(ctx, pool, newStoreName); storetest.Code(err) != "invalid_store" {
+		t.Errorf("open with a later version: %v", err)
+	}
+	if version, stores, newExists := readState(); version != beforeVersion || stores != beforeStores || newExists {
+		t.Errorf("schema version %d, want %d, store count %d, want %d, new store exists %t",
+			version, beforeVersion, stores, beforeStores, newExists)
 	}
 }
 

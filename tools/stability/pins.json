@@ -3,10 +3,12 @@
   "packages": {
     "github.com/mohanraj00/entelos/src/cel-handoff": "src/cel-handoff",
     "github.com/mohanraj00/entelos/src/lifecycle-core": "src/lifecycle-core",
+    "github.com/mohanraj00/entelos/src/lifecycle-core/pgstore": "src/lifecycle-core/pgstore",
     "github.com/mohanraj00/entelos/src/lifecycle-core/protocol": "src/lifecycle-core/protocol"
   },
   "constants": {
     "github.com/mohanraj00/entelos/src/lifecycle-core.RecordFormat": "entelos.record/1",
+    "github.com/mohanraj00/entelos/src/lifecycle-core/pgstore.SchemaVersion": 1,
     "github.com/mohanraj00/entelos/src/lifecycle-core/protocol.Version": "1.0",
     "github.com/mohanraj00/entelos/src/lifecycle-core/protocol.CredentialsFormat": "entelos.credentials/1"
   },

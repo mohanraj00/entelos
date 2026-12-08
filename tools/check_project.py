@@ -5,10 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import shutil
 import sys
-import tempfile
-from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--write-checksums',action='store_true');a=p.parse_args()
@@ -74,29 +71,7 @@ if len(pins)!=1 or not re.fullmatch(r'[0-9a-f]{40}',next(iter(pins),'')):errors.
 # The stability pins of docs/STABILITY.md. A planned change updates them with --write.
 sys.path.insert(0,str(ROOT/'tools/stability'))
 import check_stability
-read_go_api=check_stability.go_api
-
-def default_go_api(pins):
-    # apidump reads source without applying build constraints. Give it only
-    # the source covered by the pins. Keep platform-specific API files.
-    with tempfile.TemporaryDirectory(prefix='entelos-api-') as directory:
-        root=Path(directory)
-        for relative in pins['packages'].values():
-            (root/relative).mkdir(parents=True)
-            for path in (ROOT/relative).glob('*.go'):
-                # Only the files of the experimental SQLite adapter leave the dump.
-                # A tagged file with a different name stays in the dump, so the
-                # stability check reports it and the exemption cannot grow silently.
-                if relative=='src/lifecycle-core' and path.match('sqlite_*.go'):
-                    with path.open('rb') as source:
-                        if source.readline().rstrip(b'\r\n')==b'//go:build entelos_sqlite':
-                            continue
-                shutil.copyfile(path,root/relative/path.name)
-        with patch.object(check_stability,'ROOT',root):
-            return read_go_api(pins)
-
-with patch.object(check_stability,'go_api',default_go_api):
-    errors+=['stability: '+x for x in check_stability.errors()]
+errors+=['stability: '+x for x in check_stability.errors()]
 checksum=ROOT/'checksums.json'
 if a.write_checksums:
     if errors:raise SystemExit(json.dumps({'passed':False,'errors':errors}))

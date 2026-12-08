@@ -24,7 +24,7 @@ High-volume services are outside the scope of the Git and SQLite adapters. The c
 
 ## Adapter interface
 
-A store adapter in another package implements `Store` with these declarations of `lifecycle`. Each one is experimental until a release names it stable.
+A store adapter in another package implements `Store` with these [stable declarations](../../docs/STABILITY.md#postgresql-store-adapter) of `lifecycle`.
 
 - `NewStoreView` gives a view at a cursor, from a state and a map from object name to store handle. The view keeps its own copy of both. `ObjectReader` reads an object body by its handle, and reads the objects of a scope scan in one call.
 - `CheckRequestKey` checks the request key. `RequestDigest` gives the identity of a payload. The adapter keeps the digest and the result for each key, and gives the original result for a retry with the same digest.
@@ -34,7 +34,7 @@ A store adapter in another package implements `Store` with these declarations of
 
 The test kit `storetest` ([storetest/](../lifecycle-core/storetest/)) has the vector runner, the store-neutral port cases, the Host cases and a volume harness. It uses only the standard library. An adapter runs it in its own tests.
 
-The PostgreSQL adapter [pgstore](../lifecycle-core/pgstore/) uses these declarations. It does the final version check under a row lock with `NOWAIT`, so a second writer gets `stale_revision` at once and must retry with backoff. Its tests add a terminated writer, two writers with the same request key, an incremental refresh that matches a full rebuild, and a restore check. See [docs/SUPPORT.md](../../docs/SUPPORT.md#postgresql-store).
+The PostgreSQL adapter [pgstore](../lifecycle-core/pgstore/) uses these declarations. [SUPPORT.md](../../docs/SUPPORT.md#postgresql-store) gives its operating limits and restore procedure.
 
 The Git adapter evaluates deterministic CEL outside a held write lock, then publishes only if the captured root still matches. A DB adapter may prepare work from an immutable snapshot and validate its exact dependencies inside the final transaction. It must not run a slow external process under an unbounded row lock or silently drop the final version check.
 

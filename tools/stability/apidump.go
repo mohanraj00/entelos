@@ -68,7 +68,18 @@ func dump(path, dir string) ([]string, error) {
 		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(fset, filepath.Join(dir, name), nil, parser.SkipObjectResolution)
+		filename := filepath.Join(dir, name)
+		source, err := os.ReadFile(filename)
+		if err != nil {
+			return nil, err
+		}
+		// Exempt only the experimental SQLite adapter from the default API.
+		first, _, _ := bytes.Cut(source, []byte("\n"))
+		if path == "github.com/mohanraj00/entelos/src/lifecycle-core" &&
+			strings.HasPrefix(name, "sqlite_") && string(bytes.TrimSuffix(first, []byte("\r"))) == "//go:build entelos_sqlite" {
+			continue
+		}
+		file, err := parser.ParseFile(fset, filename, source, parser.SkipObjectResolution)
 		if err != nil {
 			return nil, err
 		}
