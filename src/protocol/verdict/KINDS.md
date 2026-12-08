@@ -99,6 +99,8 @@ After the checks of VERDICT.md, `activate` finds the counts of the snapshot of t
 
 The decision that `activate` names must satisfy the verdict requirement and have a valid report and bindings. The activation event records this accept. If the counts pass and the named accept does not satisfy the requirement, the code is `human_verdict_required`. A reject stays final even if its report is no longer valid. The Host first checks for a reject that it uses, then for a named `policy_decide` record on a human head, then for the counts. See [POLICY.md](../policy/POLICY.md#verdict-requirement-in-the-host).
 
+The rule for the named decision starts in v1.2.0 (#313). In v1.1.0, `activate` could name a `decide` accept that did not satisfy the requirement. In v1.2.0, the same request gives `human_verdict_required`. Name an accept that satisfies the requirement and has a valid report. The verdict kinds are experimental and can change in a minor release. See [STABILITY.md](../../../docs/STABILITY.md#experimental-surfaces). An activation event from an earlier version stays active.
+
 ## Changes to the `approval` read
 
 The result gets two fields:
@@ -133,7 +135,7 @@ The vectors of the Host code cover these combinations, with the policy `{"human"
 
 More vectors cover verdicts on two snapshots of the same content, a verdict without a kind, a body with a `kind` field, an invalid `actor_kinds` and an invalid `verdict_policy`.
 
-In v1.1.0, `one-actor-on-two-snapshots-of-the-same-content` activated `d3`. In #313, `d3` still meets the `model` count, but its kind cannot satisfy the head's `human` requirement. The case now expects `human_verdict_required` for `d3` and activates `d2`, the human accept.
+In v1.1.0, `one-actor-on-two-snapshots-of-the-same-content` activated `d3`. In v1.2.0 (#313), `d3` still meets the `model` count, but its kind cannot satisfy the head's `human` requirement. The case now expects `human_verdict_required` for `d3` and activates `d2`, the human accept.
 
 The step `{"replace_plan": true}` writes a new plan for the same source and supersedes the current plan. A later `qualify` step can use the new plan on the same snapshot. A later `decide` step uses the last report for that snapshot.
 

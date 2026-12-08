@@ -311,7 +311,8 @@ func (h *Host) ignored(v *View, decision Object) bool {
 }
 
 // checkActivationVerdicts checks the snapshot counts and the named accept
-// after activate checks the report, decision bindings and verdict state.
+// after the activate case in host.go checks the report, the decision bindings
+// and the verdict state. The verdict state includes each applicable reject.
 func (h *Host) checkActivationVerdicts(v *View, index Object, decision, snapshot Object) {
 	requirement := h.requirementOf(snapshot)
 	if requirement == "human" && isPolicyDecision(decision) {

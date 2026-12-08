@@ -253,7 +253,7 @@ The expected `inputs_ref` values were calculated with `printf` and `shasum -a 25
 4. It checks that each reason of the rules table, each outcome, a selected and an unselected audit draw, each replay result and each requirement result has one or more cases. It checks that a case shows a policy accept on a human head as `awaiting_human`.
 5. A self-test changes a copy of the vectors and checks that the checker reports each change.
 
-The checker applies the rules of this file. `TestPolicyVectors` runs the cases and the replays on the Go functions `judgePolicy` and `replayPolicy`. It runs the requirement cases on the Host read `approval` for one snapshot with no required counts. The vectors state each call value, so this test does not run CEL. The Host tests in `policy_test.go` run `policy_decide`, `activate`, `policy_replay` and `replay` through `Handle` with a fake engine. `TestPolicyVerdictLifecycleOnCEL` runs the path `propose`, `qualify`, `policy_decide`, `activate`, `policy_replay` and `replay` with a typed policy on the CEL engine.
+The checker applies the rules of this file. `TestPolicyVectors` runs the cases and the replays on the Go functions `judgePolicy` and `replayPolicy`. It runs the requirement cases through `approval` and `activate` with no required counts. The test sends one `activate` request for each accept on a new store with the same verdicts. The vectors state each call value, so this test does not run CEL. The Host tests in `policy_test.go` run `policy_decide`, `activate`, `policy_replay` and `replay` through `Handle` with a fake engine. `TestPolicyVerdictLifecycleOnCEL` runs the path `propose`, `qualify`, `policy_decide`, `activate`, `policy_replay` and `replay` with a typed policy on the CEL engine.
 
 ## Limits
 

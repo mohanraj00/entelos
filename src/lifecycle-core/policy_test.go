@@ -1,8 +1,8 @@
 package lifecycle
 
 // The vectors of src/protocol/policy/vectors/policy-cases.json, run on the
-// policy rule functions and the approval read. A person wrote the expected
-// values from POLICY.md.
+// policy rule functions and the approval and activate paths. A person wrote
+// the expected values from POLICY.md.
 
 import (
 	"os"
@@ -73,17 +73,73 @@ func TestPolicyVectors(t *testing.T) {
 			t.Errorf("%s: replay %s, want %s", name, Encode(got), Encode(r["expect"]))
 		}
 	}
+	requests := map[string]int{}
 	for _, raw := range vectors["requirements"].(Array) {
 		r := raw.(Object)
-		t.Run(text(r["name"]), func(t *testing.T) { checkPolicyRequirementVector(t, r) })
+		t.Run(text(r["name"]), func(t *testing.T) {
+			requests[text(r["expect"])] += checkPolicyRequirementVector(t, r)
+		})
+	}
+	for _, want := range []string{"satisfied", "awaiting_human", "rejected"} {
+		t.Logf("%s: %d activate requests", want, requests[want])
+		if requests[want] == 0 {
+			t.Errorf("no activate requests for %s", want)
+		}
 	}
 }
 
-// checkPolicyRequirementVector runs a snapshot's verdicts through approval
-// with zero required counts. The vector gives the verdicts as stored records.
-func checkPolicyRequirementVector(t *testing.T, r Object) {
+// checkPolicyRequirementVector runs approval and names each accept in activate.
+// Both paths use zero required counts.
+func checkPolicyRequirementVector(t *testing.T, r Object) int {
 	t.Helper()
 	const function = "record.visible"
+	w, snapshot, accepts := policyRequirementWorld(t, function, r)
+	result := must(w.host("reader", "reader", w.runner).Handle(Object{
+		"op": "approval", "function": function, "candidate": requirementCandidate(w, snapshot)})).(Object)
+	want := r["expect"]
+	if result["approved"] != (want == "satisfied") || (result["state"] == "rejected") != (want == "rejected") {
+		t.Errorf("approval = %s, want requirement result %s", Encode(result), want)
+	}
+	if len(accepts) == 0 {
+		// A case with no accept has no activate request.
+		return 0
+	}
+
+	wantCode := "human_verdict_required"
+	if want == "rejected" {
+		wantCode = "proposal_rejected"
+	}
+	successes := 0
+	for i := range accepts {
+		w, _, named := policyRequirementWorld(t, function, r)
+		decision := named[i]
+		root := must(w.store.Read(nil)).Cursor
+		result, err := w.do("reviewer", "reviewer", w.runner, "activate", Object{"decision_ref": decision, "targets": Array{}})
+		if err == nil && want == "satisfied" {
+			successes++
+			if result["event_ref"] == nil {
+				t.Errorf("activate accept %d: no event in %s", i+1, Encode(result))
+			} else if event := must(Decode(w.stored(result["event_ref"], "event"))).(Object); event["decision_ref"] != decision {
+				t.Errorf("activate accept %d: event names %v, want %s", i+1, event["decision_ref"], decision)
+			}
+			continue
+		}
+		if fault, ok := err.(*Fault); !ok || fault.Code != wantCode {
+			t.Errorf("activate accept %d: result %v, error %v, want %s", i+1, result, err, wantCode)
+		}
+		if must(w.store.Read(nil)).Cursor != root {
+			t.Errorf("activate accept %d: refusal changed the store root", i+1)
+		}
+	}
+	if want == "satisfied" && successes == 0 {
+		t.Error("no named accept activated")
+	}
+	return len(accepts)
+}
+
+// policyRequirementWorld stores the verdicts from one vector on a fresh snapshot.
+func policyRequirementWorld(t *testing.T, function string, r Object) (*world, string, []string) {
+	t.Helper()
 	w := newWorld(t, rebaseRunner{})
 	w.context = Object{"requirements": Array{requirementHead(function, text(r["requirement"]))}}
 	if r["changes_policy"] == true {
@@ -91,11 +147,14 @@ func checkPolicyRequirementVector(t *testing.T, r Object) {
 	}
 	snapshot, _, report := requirementReport(w, function, bundle("pass"), "")
 	root := must(w.store.Read(nil)).Cursor
+	var accepts []string
 	must(w.store.Transact(root, "vector-decisions", Object{}, func(v *View) (any, error) {
 		entry := reviewEntry(reviews(v), snapshot, false)
+		bindings := with(pick(get(v, snapshot, "snapshot"), interval4...), Object{
+			"snapshot_ref": snapshot, "report_ref": report, "runner_policy": "fixture-runner"})
 		for i, raw := range r["verdicts"].(Array) {
-			decision := with(Object{"snapshot_ref": snapshot, "report_ref": report, "runner_policy": "fixture-runner",
-				"actor": "reviewer-" + string(rune('a'+i))}, raw.(Object))
+			decision := with(bindings, raw.(Object))
+			decision["actor"] = "reviewer-" + string(rune('a'+i))
 			switch decision["outcome"] {
 			case "route":
 				continue
@@ -107,16 +166,15 @@ func checkPolicyRequirementVector(t *testing.T, r Object) {
 				decision["policy_verdict_ref"] = "fixture"
 			}
 			delete(decision, "outcome")
-			appendEntry(entry, "decisions", v.Put("decision", decision))
+			ref := v.Put("decision", decision)
+			appendEntry(entry, "decisions", ref)
+			if decision["disposition"] == "accept" {
+				accepts = append(accepts, ref)
+			}
 		}
 		return Object{}, nil
 	}))
-	result := must(w.host("reader", "reader", w.runner).Handle(Object{
-		"op": "approval", "function": function, "candidate": requirementCandidate(w, snapshot)})).(Object)
-	want := r["expect"]
-	if result["approved"] != (want == "satisfied") || (result["state"] == "rejected") != (want == "rejected") {
-		t.Errorf("approval = %s, want requirement result %s", Encode(result), want)
-	}
+	return w, snapshot, accepts
 }
 
 // The rules do not call a policy that is not a typed rule with a string

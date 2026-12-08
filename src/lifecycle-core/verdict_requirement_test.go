@@ -90,7 +90,8 @@ func TestNamedActivationRequirement(t *testing.T) {
 				named = requirementDecision(w, c.actor, report, "accept")["decision_ref"]
 			}
 			w.context["requirements"] = Array{requirementHead("record.visible", c.requirement)}
-			if activated := activateRequirementDecision(t, w, named, c.code); c.code != "" && !activated {
+			activateRequirementDecision(t, w, named, c.code)
+			if c.code != "" {
 				activateRequirementDecision(t, w, person, "")
 			}
 		})
@@ -121,9 +122,8 @@ func TestNamedActivationVerdictOrder(t *testing.T) {
 				activateRequirementDecision(t, w, person, "")
 			default:
 				person := requirementDecision(w, "person", report, "accept")["decision_ref"]
-				if !activateRequirementDecision(t, w, model, c.code) {
-					activateRequirementDecision(t, w, person, "")
-				}
+				activateRequirementDecision(t, w, model, c.code)
+				activateRequirementDecision(t, w, person, "")
 			}
 		})
 	}
@@ -281,9 +281,8 @@ func TestStoredRequirementForRuleChanges(t *testing.T) {
 				w.context["verdict_policy"] = required
 			}
 			checkRequirementApproval(t, w, c.function, candidate, true, "current", with(c.counts, Object{"human": 1}), required, 2)
-			if !activateRequirementDecision(t, w, first["decision_ref"], "human_verdict_required", event) {
-				activateRequirementDecision(t, w, person["decision_ref"], "", event)
-			}
+			activateRequirementDecision(t, w, first["decision_ref"], "human_verdict_required", event)
+			activateRequirementDecision(t, w, person["decision_ref"], "", event)
 		})
 	}
 }
@@ -319,9 +318,8 @@ func TestStoredRequirementForPolicyService(t *testing.T) {
 	}
 	person := requirementDecision(w, "person", readyReport, "accept")
 	checkRequirementApproval(t, w, "record.ready", ready, true, "current", Object{"human": 1, "model": 0, "policy": 1}, zero, 2)
-	if !activateRequirementDecision(t, w, own["decision_ref"], "human_verdict_required") {
-		activateRequirementDecision(t, w, person["decision_ref"], "")
-	}
+	activateRequirementDecision(t, w, own["decision_ref"], "human_verdict_required")
+	activateRequirementDecision(t, w, person["decision_ref"], "")
 }
 
 func TestStoredRequirementForPolicyDecisionOnHumanHead(t *testing.T) {
@@ -368,9 +366,8 @@ func TestStoredRequirementAfterAnotherVerdict(t *testing.T) {
 			}
 			person := requirementDecision(w, "person", report, "accept")
 			checkRequirementApproval(t, w, "record.visible", candidate, true, "current", Object{"human": 1, "model": 1, "policy": 0}, zero, 2)
-			if !activateRequirementDecision(t, w, model["decision_ref"], "human_verdict_required") {
-				activateRequirementDecision(t, w, person["decision_ref"], "")
-			}
+			activateRequirementDecision(t, w, model["decision_ref"], "human_verdict_required")
+			activateRequirementDecision(t, w, person["decision_ref"], "")
 		})
 	}
 }
@@ -424,9 +421,8 @@ func TestStoredRequirementAfterPlanReplacement(t *testing.T) {
 			}
 			second := requirementDecision(w, "second", fresh, "accept")
 			checkRequirementApproval(t, w, function, candidate, true, "current", with(counts, Object{"human": 1}), zero, 3)
-			if !activateRequirementDecision(t, w, other, "human_verdict_required", active) {
-				activateRequirementDecision(t, w, second["decision_ref"], "", active)
-			}
+			activateRequirementDecision(t, w, other, "human_verdict_required", active)
+			activateRequirementDecision(t, w, second["decision_ref"], "", active)
 		})
 	}
 }
