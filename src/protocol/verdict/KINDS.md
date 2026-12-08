@@ -97,7 +97,9 @@ The `decide` result schema does not close the fields of the decision record, so 
 
 After the checks of VERDICT.md, `activate` finds the counts of the snapshot of the verdict at the current root. If a count is less than the verdict policy, the code is `verdicts_required`. The message names each kind that has too few verdicts.
 
-One accept on the snapshot must satisfy the verdict requirement. Use only accepts that pass step 3 of [Counts](#counts). If the counts pass and there is no such accept, the code is `human_verdict_required`. The activation can name a different `decide` accept of the same snapshot. An accept without a kind can satisfy either requirement when its report is still valid. A reject stays final even if its report is no longer valid.
+The Host checks the verdict requirement and the counts on the snapshot. For the requirement, one accept must satisfy the requirement and pass step 3 of [Counts](#counts). If the counts pass and there is no such accept, the code is `human_verdict_required`. A reject stays final even if its report is no longer valid.
+
+The request can name a different `decide` accept of the same snapshot, including a `model` accept. The activation event records the decision that the request names. The other accepts stay in the store. The `approval` read gives them in `verdicts` under the rules for that read. Match `decision.snapshot_ref` to the snapshot. If the application needs a person's accept in the event, name that decision in `activate`.
 
 ## Changes to the `approval` read
 
@@ -112,13 +114,9 @@ The result gets two fields:
 
 The read asks for a candidate reference, and the counts are of one snapshot of that reference. They are the counts of the first snapshot in the order of the proposals list that meets the verdict policy. If no snapshot meets the policy, they are the counts of the last snapshot with a counted verdict. If no verdict counts, each count is 0. `counts` has the three kinds, also when a count is 0. `required` is the verdict policy of the Host, with 0 for a missing kind.
 
-For each snapshot, use only the current accepts that pass step 3 of [Counts](#counts) for the verdict requirement. If none pass, use all current accepts of that snapshot for the requirement.
+`approval` shows that the content has an accept that satisfies the verdict requirement. For `approved: true`, one snapshot must have a current accept that satisfies the requirement, and its counts must meet the verdict policy. The validity of the report has no effect on the requirement check. The [count rules](#counts) still apply, so only accepts on valid reports count. `activate` also needs a satisfying accept on a valid report. Thus `approval` can give `true` while `activate` refuses. `rebase` uses the result of `approval`.
 
-`approved` is `true` when one snapshot has an accept that satisfies the verdict requirement under this rule and the counts of that snapshot meet the verdict policy. The rule for the counts in the result stays the same.
-
-If no current accept has a valid report, `approval` can give `approved: true`. The read shows that the content is accepted. `activate` also needs a valid report and refuses the same accept. After a Host build change, `rebase` can still use this approval.
-
-For example, on a head with the requirement `human`, a person's accept with an invalid report can give `approved: true`. If a model then accepts a new, valid report on the same snapshot, `approved` can change to `false`. The read now uses only accepts with a valid report. In this example, a person must accept the new report to get `approved: true` again.
+A `model` accept cannot satisfy the verdict requirement. It can meet a required `model` count. Adding an accept of any kind cannot change `approved` from `true` to `false`. A reject still changes `approved` to `false` if the [verdict state rules](VERDICT.md#verdict-state) leave no snapshot that meets the requirement and the counts.
 
 ## Combinations
 

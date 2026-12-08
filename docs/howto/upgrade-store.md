@@ -58,7 +58,9 @@ Check that the new report passed on the new build.
 If the CEL engine identity changed, build a bundle with the new `implementation_ref`.
 Propose it and qualify that snapshot with its plan.
 Use the [policy bundle procedure](policy-verdict.md) for a typed policy or conflict check.
-An accept of kind `model` satisfies neither requirement. An accept of kind `policy` satisfies only `policy`. If no accept satisfies the requirement, `activate` can give `human_verdict_required`. On a human head, it can also give this code when a person accepted a report that is no longer valid and only a model or policy actor accepted the new report.
+An accept of kind `model` satisfies neither requirement. An accept of kind `policy` satisfies only `policy`.
+After a build change, `approval` can still give `approved: true` if an earlier accept satisfies the requirement and the counts meet the verdict policy.
+`activate` also needs a satisfying accept on a valid report for the installed build.
 
 Record a human accept on the new report with `decide`.
 If a person already gave a verdict on that snapshot, a second verdict from that person gives `duplicate_verdict`.

@@ -327,8 +327,8 @@ func (h *Host) ignored(v *View, decision Object) bool {
 	return isPolicyDecision(decision) && h.requirementOf(get(v, item(decision, "snapshot_ref"), "snapshot")) == "human"
 }
 
-// checkActivationVerdicts checks the requirement and counts of the snapshot.
 func (h *Host) checkActivationVerdicts(v *View, index Object, decision, snapshot Object) {
+	// The requirement and counts apply to the snapshot.
 	snapshotRef := text(item(decision, "snapshot_ref"))
 	requirement := h.requirementOf(snapshot)
 	var eligible []Object
@@ -342,10 +342,7 @@ func (h *Host) checkActivationVerdicts(v *View, index Object, decision, snapshot
 		fail("proposal_rejected", "a verdict on this snapshot is a reject or a policy refuse", "admission")
 	}
 	if requirement == "human" && isPolicyDecision(decision) {
-		if result == "awaiting_human" {
-			fail("human_verdict_required", "the verdict requirement of this head needs a human verdict", "admission")
-		}
-		fail("human_verdict_required", "a policy verdict does not satisfy the human verdict requirement of this head", "admission")
+		fail("human_verdict_required", "activation cannot name a policy verdict on a human head", "admission")
 	}
 	// Preserve verdicts_required when an existing count check fails.
 	h.checkVerdictPolicy(v, index, snapshotRef, snapshot)

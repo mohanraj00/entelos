@@ -268,7 +268,7 @@ func TestStoredRequirementAfterPlanReplacement(t *testing.T) {
 			if test.kinds != nil {
 				counts["model"] = 1
 			}
-			checkRequirementApproval(t, w, function, candidate, test.code == "", "current", counts, zero, 2)
+			checkRequirementApproval(t, w, function, candidate, true, "current", counts, zero, 2)
 			activated := activateRequirementDecision(t, w, other, test.code, active)
 			if test.code == "" || activated {
 				return
@@ -314,8 +314,8 @@ func TestStoredRequirementForRebase(t *testing.T) {
 func TestStoredRequirementAfterBuildChange(t *testing.T) {
 	const function = "record.visible"
 	w := newWorld(t, rebaseRunner{})
-	w.context = Object{"actor_kinds": Object{"person": "human"}}
-	snapshot, _, report := requirementReport(w, function, bundle("pass"), "")
+	w.context = Object{"actor_kinds": Object{"person": "human", "model": "model", "service": "policy"}}
+	snapshot, plan, report := requirementReport(w, function, bundle("pass"), "")
 	person := requirementDecision(w, "person", report, "accept")
 	event := w.must("reviewer", "reviewer", "activate", Object{"decision_ref": person["decision_ref"], "targets": Array{}})["event_ref"]
 	if event == nil {
@@ -327,7 +327,8 @@ func TestStoredRequirementAfterBuildChange(t *testing.T) {
 
 	upgraded := w.host("reader", "reader", w.runner)
 	upgraded.BuildRef = ContentRef([]byte("new lifecycle build"))
-	result := must(upgraded.Handle(Object{"op": "approval", "function": function, "candidate": candidate})).(Object)
+	read := Object{"op": "approval", "function": function, "candidate": candidate}
+	result := must(upgraded.Handle(read)).(Object)
 	if result["approved"] != true || result["state"] != "current" || !equal(result["counts"], zero) {
 		t.Fatalf("approval after build change = %s, want approved and current with no counted verdicts", Encode(result))
 	}
@@ -339,6 +340,52 @@ func TestStoredRequirementAfterBuildChange(t *testing.T) {
 	}
 	if must(w.store.Read(nil)).Cursor != root {
 		t.Fatal("activation refusal changed the store root")
+	}
+
+	withModelCount := upgraded.As("reader", []string{"reader"})
+	withModelCount.Context["verdict_policy"] = Object{"model": 1}
+	if result := must(withModelCount.Handle(read)).(Object); result["approved"] != false || !equal(result["counts"], zero) {
+		t.Fatalf("approval before the model accepts = %s, want unapproved with no counted verdicts", Encode(result))
+	}
+	fresh := must(upgraded.HandleAs("fixture-runner", []string{"runner"}, Object{"op": "qualify",
+		"expected_revision": root, "request_key": "qualify-after-build-change", "snapshot_ref": snapshot, "plan_ref": plan}))
+	root = must(w.store.Read(nil)).Cursor
+	must(upgraded.HandleAs("model", []string{"reviewer"}, Object{"op": "decide",
+		"expected_revision": root, "request_key": "accept-after-build-change", "report_ref": at(fresh, "result", "report_ref"),
+		"reason": "sample verdict"}))
+	modelCount := Object{"human": 0, "model": 1, "policy": 0}
+	for _, host := range []*Host{upgraded, withModelCount} {
+		if result := must(host.Handle(read)).(Object); result["approved"] != true || result["state"] != "current" || !equal(result["counts"], modelCount) {
+			t.Errorf("approval after the model accepts = %s, want approved and current with one counted model verdict", Encode(result))
+		}
+	}
+}
+
+func TestRebaseAfterPlanReplacementAndModelAccept(t *testing.T) {
+	doc := rebaseVectors(t)
+	r := newRebaseRun(t, doc, with(doc["defaults"].(Object), Object{"approval": "lacking",
+		"head": "menu-tart", "check": nil, "configured": false}))
+	w := r.w
+	w.context["actor_kinds"] = Object{"person": "human", "model": "model"}
+	report := r.qualify(notesSubject, r.from)
+	person := requirementDecision(w, "person", report, "accept")
+	event := w.must("reviewer", "reviewer", "activate", Object{"decision_ref": person["decision_ref"], "targets": Array{}})["event_ref"]
+
+	source, plan := r.subject(notesSubject)
+	r.plans[notesSubject] = w.must("reviewer", "reviewer", "plan", Object{"source_ref": source, "cases": Array{Object{"name": "two"}},
+		"origin": "independent", "supersedes": Array{plan}})["plan_ref"].(string)
+	fresh := r.qualify(notesSubject, r.from)
+	candidate := requirementCandidate(w, r.from)
+	zero := Object{"human": 0, "model": 0, "policy": 0}
+	checkRequirementApproval(t, w, notesSubject, candidate, true, "current", zero, zero, 1)
+
+	model := requirementDecision(w, "model", fresh, "accept")
+	checkRequirementApproval(t, w, notesSubject, candidate, true, "current", Object{"human": 0, "model": 1, "policy": 0}, zero, 2)
+	activateRequirementDecision(t, w, model["decision_ref"], "human_verdict_required", event)
+
+	result := w.must("author", "author", "rebase", Object{"snapshot_ref": r.from, "upstream": manifestRef(doc, "menu-tart"), "reason": "upstream changed"})
+	if want := (Object{"kind": contentKind, "ref": manifestRef(doc, "notes-on-tart")}); !equal(result["candidate"], want) {
+		t.Fatalf("rebase = %s, want notes-on-tart", Encode(result))
 	}
 }
 

@@ -207,11 +207,13 @@ On a snapshot with the requirement `human`, the Host ignores decisions with `pol
 - If the counts fail the verdict policy of KINDS.md, the result is `verdicts_required`.
 - If no accept satisfies the requirement, the result is `human_verdict_required`. This code also applies to a head with requirement `policy`.
 
-One accept that satisfies the requirement is sufficient for this check. The Host only uses accepts that `activate` can use as its own verdict. The report must still be valid, and the decision bindings must agree with the report. The request can name a different `decide` accept of the same snapshot. A reject stays final even if its report is no longer valid.
+The Host checks the requirement and the counts on the snapshot. For the requirement, one accept must satisfy the requirement, its report must still be valid, and its decision bindings must agree with the report. A reject stays final even if its report is no longer valid.
 
-For each snapshot in the `approval` read, use only the current accepts that `activate` can use as its own verdict. If there are none, use all current accepts of that snapshot for the requirement check. This keeps an accepted layer approved after a Host build change when its accepts satisfy the requirement and the counts still meet the verdict policy. `rebase` needs this approval.
+The request can name a different `decide` accept of the same snapshot, including a `model` accept. The activation event records the decision that the request names. The other accepts stay in the store. The `approval` read gives them in `verdicts` under the rules for that read. Match `decision.snapshot_ref` to the snapshot. If the application needs a person's accept in the event, name that decision in `activate`.
 
-For `approved: true`, one snapshot must have an accept that satisfies the requirement under this rule. The counts of that snapshot must meet the verdict policy. The rule for the counts stays the same.
+`approval` shows that the content has an accept that satisfies the verdict requirement. For `approved: true`, one snapshot must have a current accept that satisfies the requirement, and its counts must meet the verdict policy. The validity of the report has no effect on the requirement check. The count rules still apply. `activate` also needs a satisfying accept on a valid report. Thus `approval` can give `true` while `activate` refuses. `rebase` uses the result of `approval`.
+
+A `model` accept cannot satisfy the verdict requirement. It can meet a required `model` count. Adding an accept of any kind cannot change `approved` from `true` to `false`. See [KINDS.md](../verdict/KINDS.md#changes-to-the-approval-read).
 
 ### `policy_replay`
 

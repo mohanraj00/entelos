@@ -85,7 +85,7 @@ func (h *Host) approval(v *View, q Object) Object {
 	approved := false
 	for _, p := range h.sameCandidate(v, index, function, asked) {
 		requirement := h.requirementOf(p.snapshot)
-		currentSatisfies, activatableSatisfies := false, false
+		currentSatisfies := false
 		var activatable []Object
 		for _, decisionRef := range elements(reviewEntry(index, p.ref, false)["decisions"]) {
 			decision := get(v, decisionRef, "decision")
@@ -100,11 +100,9 @@ func (h *Host) approval(v *View, q Object) Object {
 			if state != verdictCurrent {
 				continue
 			}
-			satisfies := acceptSatisfiesRequirement(requirement, decision)
-			currentSatisfies = currentSatisfies || satisfies
+			currentSatisfies = currentSatisfies || acceptSatisfiesRequirement(requirement, decision)
 			if h.activatable(v, decision) {
 				activatable = append(activatable, decision)
-				activatableSatisfies = activatableSatisfies || satisfies
 			}
 		}
 		c := countKinds(activatable)
@@ -112,10 +110,7 @@ func (h *Host) approval(v *View, q Object) Object {
 		if !met && counted(c) {
 			counts, met = c, countsMet
 		}
-		// Rebase can use current approval after a build change even when
-		// no earlier report can be used for activation.
-		satisfies := activatableSatisfies || (len(activatable) == 0 && currentSatisfies)
-		approved = approved || (satisfies && countsMet)
+		approved = approved || (currentSatisfies && countsMet)
 	}
 	state := verdictUnknown
 	for _, s := range []string{verdictCurrent, verdictRejected, verdictStale} {

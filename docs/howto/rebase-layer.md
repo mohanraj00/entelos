@@ -24,7 +24,7 @@ Include the Host's UTC date in the check activation interval.
 
 Check `approval` for the layer. The result must give `approved: true`.
 If only a model accepted the layer, get an accept that satisfies the layer head's requirement.
-On a human head, a policy actor's accept also needs a qualifying accept from a person.
+On a human head, a policy actor's accept also needs a current accept from a person.
 
 Add `expected_revision` and `request_key` to each write as in [Serve HTTP](serve-http.md).
 Prepare a new menu manifest with the old menu candidate reference in `base`.
