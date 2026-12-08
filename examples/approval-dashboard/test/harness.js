@@ -3,8 +3,9 @@
 // and reads the text that the page shows. The expected values are hand-written from APPROVAL.md and
 // the seed steps of run.py. At the end, the harness sends its observations to run.py.
 import { define } from '/mugham/src/components/index.js';
+import { call } from '/api.js';
 import {
-  verdictKind, verdictStatus, verdictCard, listCard, listCards, waitText, put, fill, reviewerActor, producerActor,
+  verdictKind, verdictStatus, verdictCard, verdictCards, listCard, listCards, waitText, put, fill, reviewerActor, producerActor,
 } from '/view.js';
 
 const out = { checks: [], errors: [] };
@@ -32,7 +33,7 @@ const formAuthor = (type, id) => `Author: ${type} ${id}`;
 
 // Hand-written: the text of each list card. The wait comes from the seed clocks.
 const LIST = [
-  { title: 'record.visible', wait: '3 d 0 h', verdict: 'Waits for a human verdict' },
+  { title: 'record.visible', wait: '3 d 0 h', verdict: 'Waits for a verdict' },
   { title: 'record.export', wait: '2 d 0 h', verdict: 'Stale: the report needs a new qualification' },
   { title: 'record.archive', wait: '1 d 0 h', verdict: 'Waits for a qualification report' },
 ];
@@ -78,7 +79,7 @@ async function dashboard(job) {
     shadow(evidence));
   check('evidence-author-producer', shadow(evidence).includes(author('agent', 'author')), shadow(evidence));
   check('source-author-attester', shadow(doc.getElementById('source')).includes(author('human', 'curator')), shadow(doc.getElementById('source')));
-  check('evidence-facts', ['Wait3 d 0 h', 'VerdictWaits for a human verdict', 'Producerauthor', 'Interval2026-10-01 to 2026-12-01', 'Scopedemo']
+  check('evidence-facts', ['Wait3 d 0 h', 'VerdictWaits for a verdict', 'Producerauthor', 'Interval2026-10-01 to 2026-12-01', 'Scopedemo']
     .every((s) => shadow(evidence).includes(s)), shadow(evidence));
   const bundle = [...doc.querySelectorAll('#bundle mu-text')].map(shadow);
   check('evidence-bundle-text', bundle.includes('source') && bundle.some((t) => t.trim() === RULE), bundle.slice(0, 8));
@@ -100,7 +101,7 @@ async function dashboard(job) {
   await until('accept confirm step', () => accept.dataset.state === 'confirm');
   const step = accept.shadowRoot.querySelector('[part="confirm"]');
   check('accept-confirm-step', step?.getAttribute('role') === 'group' && step.textContent.includes('with the kept reason?')
-    && step.textContent.includes('Confirm accept'), step?.textContent);
+    && step.textContent.includes('Confirm accept') && !step.textContent.toLowerCase().includes('human'), step?.textContent);
   press(accept, 'cancel');
   await until('confirm step closed', () => accept.dataset.state === 'default');
   check('cancel-no-action', !accept.shadowRoot.querySelector('[part="confirm"]') && gridCards(verdicts).length === 0, accept.dataset.state);
@@ -151,26 +152,69 @@ async function dashboard(job) {
   check('list-after-verdict', after[0].startsWith('record.export') && after[1].startsWith('record.archive'), after.map((t) => t.slice(0, 40)));
 }
 
-// Hand-written cases for the parts that the seed cannot make: a policy verdict and an empty list.
+// The Host writes these four records. The expected card text comes from the issue and the seed.
+async function storedVerdicts(job) {
+  const response = await call(job.token, 'proposal', { snapshot_ref: job.verdict_snapshot });
+  check('stored-verdict-read', response.status === 'ok', response.status);
+  if (response.status !== 'ok') return;
+  const entries = response.result.decisions;
+  const records = entries.map(({ decision }) => ({
+    kind: decision.kind,
+    hasKind: Object.hasOwn(decision, 'kind'),
+    policyRef: decision.policy_verdict_ref,
+  }));
+  check('stored-verdict-records', records.length === 4 && records[0].kind === 'policy'
+    && /^sha256:[0-9a-f]{64}$/.test(records[0].policyRef)
+    && records[1].kind === 'human' && records[2].kind === 'model' && !records[3].hasKind, records);
+  const expected = [
+    ['policy', 'Policy verdict: accept', 'Actordashboard.policy', 'Author: system, dashboard.policy', 'policy_output'],
+    ['human', 'Human verdict: accept', 'Actorreviewer-a', 'Author: human, reviewer-a', 'Reviewed the evidence.'],
+    ['model', 'Model verdict: accept', 'Actorchecker-m', 'Author: agent, checker-m', 'Checked the cases.'],
+    ['not stated', 'Verdict: accept', 'Actorreviewer-b', 'Author: agent, reviewer-b', 'Checked the source.'],
+  ];
+  const box = document.getElementById('units');
+  const cards = verdictCards(entries).map((value) => put(box.appendChild(document.createElement('mu-card')), value));
+  check('stored-verdict-count', cards.length === expected.length, cards.length);
+  expected.forEach(([kind, title, actor, by, reason], i) => {
+    const text = shadow(cards[i]);
+    check('stored-verdict-' + kind, cards[i]?.dataset.state === 'default' && text.startsWith(title)
+      && [actor, by, reason, 'Kind' + kind, 'Dispositionaccept', 'Decided at2026-11-23T09:00:00Z']
+        .every((part) => text.includes(part)), text);
+  });
+  check('stored-policy-note', shadow(cards[0]).includes('does not count as a human verdict'), shadow(cards[0]));
+}
+
+// Hand-written cases for missing and unexpected data, and for the kit contracts.
 function units() {
   define();
-  const policy = { format: 'entelos.policy/1', kind: 'policy', outcome: 'route', reason: 'human_required', date: '2026-11-22' };
-  const human = { format: 'entelos.record/1', actor: 'reviewer-a', disposition: 'reject', reason: 'r', decided_at: '2026-11-22T09:00:00Z' };
-  check('unit-verdict-kind', verdictKind(policy) === 'policy' && verdictKind(human) === 'human', [verdictKind(policy), verdictKind(human)]);
+  const human = { format: 'entelos.record/1', kind: 'human', actor: 'reviewer-a', disposition: 'reject', reason: 'r',
+    decided_at: '2026-11-22T09:00:00Z' };
+  const conflict = { ...human, actor: 'dashboard.policy', policy_verdict_ref: 'sha256:' + '0'.repeat(64) };
+  const { kind, ...untyped } = human;
+  const unexpectedKind = '<b>x</b>' + '😀'.repeat(200);
+  const unexpected = { ...human, kind: unexpectedKind };
+  check('unit-verdict-kind', verdictKind(conflict) === 'policy' && verdictKind(human) === 'human'
+    && verdictKind(untyped) === 'not stated' && verdictKind(unexpected) === unexpectedKind,
+  [verdictKind(conflict), verdictKind(human), verdictKind(untyped), verdictKind(unexpected)]);
   check('unit-superseded-is-stale', verdictStatus({ state: 'superseded', refusal: '' }).kind === 'stale', verdictStatus({ state: 'superseded' }));
   check('unit-wait-text', waitText(90) === '1 min' && waitText(3600 * 5 + 60) === '5 h 1 min' && waitText(-5) === 'clock went back by 5 s',
     [waitText(90), waitText(18060), waitText(-5)]);
   const box = document.getElementById('units');
   const card = document.createElement('mu-card');
   box.append(card);
-  put(card, verdictCard(policy, 'sha256:' + '0'.repeat(64)));
-  check('unit-policy-card', card.dataset.state === 'default' && shadow(card).startsWith('Policy verdict: route')
-    && shadow(card).includes('does not count as a human verdict') && shadow(card).includes(author('system', 'policy')), shadow(card));
+  put(card, verdictCard(conflict, 'sha256:' + '0'.repeat(64)));
+  check('unit-policy-card', card.dataset.state === 'default' && shadow(card).startsWith('Policy verdict: reject')
+    && shadow(card).includes('Kindpolicy') && shadow(card).includes('does not count as a human verdict')
+    && shadow(card).includes(author('system', 'dashboard.policy')), shadow(card));
   const humanCard = document.createElement('mu-card');
   box.append(humanCard);
   put(humanCard, verdictCard(human, 'sha256:' + '1'.repeat(64)));
   check('unit-human-card', shadow(humanCard).startsWith('Human verdict: reject') && !shadow(humanCard).includes('policy')
     && shadow(humanCard).includes(author('human', 'reviewer-a')), shadow(humanCard));
+  const unexpectedCard = put(box.appendChild(document.createElement('mu-card')), verdictCard(unexpected, 'sha256:' + '1'.repeat(64)));
+  check('unit-unknown-kind-text', unexpectedCard.dataset.state === 'default' && shadow(unexpectedCard).startsWith('Verdict: reject')
+    && shadow(unexpectedCard).includes('Kind<b>x</b>' + '😀'.repeat(191) + '…') && !unexpectedCard.shadowRoot.querySelector('b')
+    && shadow(unexpectedCard).includes(author('agent', 'reviewer-a')), shadow(unexpectedCard));
   check('unit-empty-list', listCards([]).length === 0, listCards([]));
 
   // The pinned kit refuses a fill of contract format 1, with an actions key.
@@ -196,6 +240,7 @@ let job = null;
 try {
   job = await (await fetch('job.json', { cache: 'no-store' })).json();
   units();
+  await storedVerdicts(job);
   await dashboard(job);
 } catch (error) {
   out.errors.push(String(error?.stack ?? error));

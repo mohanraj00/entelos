@@ -11,10 +11,8 @@ export const fill = (component, data, author) => (author
   ? { component, version: CONTRACT_VERSION, data, slots: { authorship: author } }
   : { component, version: CONTRACT_VERSION, data });
 
-// The authors. The API gives the id of each writer, but no actor type. The page gives the type from the
-// role of the writer: a reviewer (a decide actor or a source attester) is a person, a producer is an
-// agent, and a qualification runner or a policy is the system. An id that the API does not give shows
-// as unknown.
+// A source attester is a person, a producer is an agent, and a qualification runner is the system.
+// A verdict card uses the decision record. A missing id shows as unknown.
 const actor = (type, id) => ({ type, id: typeof id === 'string' && id ? clip(id, 128) : 'unknown' });
 export const reviewerActor = (id) => actor('human', id);
 export const producerActor = (id) => actor('agent', id);
@@ -60,10 +58,10 @@ export function waitText(seconds) {
   return `${minutes} min`;
 }
 
-// The verdict kind of a stored verdict record. A record of format entelos.policy/1 is a policy verdict.
-// Each other verdict of the approval API is a decide record, so it is a human verdict.
+// The proposal read gives decision records. A policy reference takes priority over the kind field.
 export function verdictKind(record) {
-  return record && record.format === 'entelos.policy/1' ? 'policy' : 'human';
+  if (record && Object.hasOwn(record, 'policy_verdict_ref')) return 'policy';
+  return typeof record?.kind === 'string' ? record.kind : 'not stated';
 }
 
 // The verdict status of a proposal item: what verdict the proposal has or needs.
@@ -72,10 +70,10 @@ export function verdictStatus(item) {
   if (item.state === 'superseded') return { kind: 'stale', text: 'Stale: a newer proposal replaces this one' };
   if (item.refusal === 'stale_qualification') return { kind: 'stale', text: 'Stale: the report needs a new qualification' };
   switch (item.state) {
-    case 'accepted': return { kind: 'human', text: 'Accepted' };
-    case 'rejected': return { kind: 'human', text: 'Rejected' };
+    case 'accepted': return { kind: 'recorded', text: 'Accepted' };
+    case 'rejected': return { kind: 'recorded', text: 'Rejected' };
     case 'awaiting_qualification': return { kind: 'none', text: 'Waits for a qualification report' };
-    case 'awaiting_verdict': return { kind: 'human', text: 'Waits for a human verdict' };
+    case 'awaiting_verdict': return { kind: 'none', text: 'Waits for a verdict' };
     case 'not_approvable': return { kind: 'none', text: `Not approvable: ${item.refusal}` };
   }
   return { kind: 'none', text: `Unknown state: ${item.state}` };
@@ -149,22 +147,21 @@ export function reportCard(entry, index) {
   }, systemActor(report.runner));
 }
 
-// A human verdict and a policy verdict have different titles, facts and authors. A policy verdict never
-// counts as a human verdict. Its author is the system, with the policy function of its receipt as the id.
 export function verdictCard(record, ref) {
-  if (verdictKind(record) === 'policy') {
-    return fill('card', dated({
-      title: `Policy verdict: ${record.outcome}`,
-      summary: 'A policy wrote this verdict. It does not count as a human verdict.',
-      facts: [fact('Kind', 'policy'), fact('Outcome', record.outcome), fact('Reason code', record.reason), fact('Verdict', shortRef(ref))],
-    }, record.date, 'Date'), systemActor(record.receipt?.policy_function || 'policy'));
-  }
+  const kind = verdictKind(record);
+  const disposition = record.disposition ?? 'accept';
+  const reason = record.reason ?? '';
+  const label = ['human', 'model', 'policy'].includes(kind) ? `${kind[0].toUpperCase()}${kind.slice(1)} verdict` : 'Verdict';
+  let author = producerActor;
+  if (kind === 'human') author = reviewerActor;
+  if (kind === 'policy') author = systemActor;
+  const summary = kind === 'policy' ? `A policy verdict does not count as a human verdict. ${reason}`.trimEnd() : reason;
   return fill('card', dated({
-    title: `Human verdict: ${record.disposition ?? 'accept'}`,
-    summary: clip(record.reason ?? '', 1000),
-    facts: [fact('Kind', 'human'), fact('Actor', record.actor), fact('Disposition', record.disposition ?? 'accept'),
+    title: clip(`${label}: ${disposition}`, 120),
+    summary: clip(summary, 1000),
+    facts: [fact('Kind', kind), fact('Actor', record.actor), fact('Disposition', disposition),
       fact('Decided at', record.decided_at ?? 'unknown'), fact('Verdict', shortRef(ref))],
-  }, record.decided_at, 'Decided'), reviewerActor(record.actor));
+  }, record.decided_at, 'Decided'), author(record.actor));
 }
 
 // Each verdict is a separate card, because each verdict has its own author.
