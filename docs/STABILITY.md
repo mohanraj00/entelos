@@ -35,7 +35,7 @@ The PostgreSQL adapter and the [lifecycle declarations for store adapters](../sr
 
 The database schema is version 1. A 1.x release can only add tables, nullable columns or indexes. It never rewrites an object body, a cursor, a state row or a request result. `Migrate` moves a database forward. If `Open`, `Check` or `Migrate` finds a later schema version, it gives `invalid_store` and changes nothing. There is no downgrade. `SchemaVersion` gives the schema version the adapter uses. A 1.x minor release can update its pinned value with an additive migration under this rule.
 
-To change adapters, start a new store with a new history and keep the old store read-only for replay. There is no import from another adapter. [#287](https://github.com/mohanraj00/entelos/issues/287) tracks import.
+To change adapters, start a new store with a new history. Stop new work on the old store and keep it for replay. The `replay` operation writes a receipt, so it needs write access to the old store. There is no import from another adapter. [#287](https://github.com/mohanraj00/entelos/issues/287) tracks import.
 
 Callers can depend on `invalid_request`, `idempotency_conflict`, `stale_revision`, `unknown_cursor`, `invalid_reference`, `artifact_unavailable`, `artifact_mismatch`, `invalid_record`, `unsupported_record_format`, `invalid_store`, `store_error` and `writer_turn_timeout`. The [storage port error table](../src/cel-lifecycle/storage-port-spec.md#error-codes) gives their meanings.
 
