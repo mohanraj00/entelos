@@ -317,7 +317,10 @@ func TestStoredRequirementAfterBuildChange(t *testing.T) {
 	w.context = Object{"actor_kinds": Object{"person": "human"}}
 	snapshot, _, report := requirementReport(w, function, bundle("pass"), "")
 	person := requirementDecision(w, "person", report, "accept")
-	activateRequirementDecision(t, w, person["decision_ref"], "")
+	event := w.must("reviewer", "reviewer", "activate", Object{"decision_ref": person["decision_ref"], "targets": Array{}})["event_ref"]
+	if event == nil {
+		t.Fatal("activate before build change did not return an event")
+	}
 	candidate := requirementCandidate(w, snapshot)
 	zero := countKinds(nil)
 	checkRequirementApproval(t, w, function, candidate, true, "current", with(zero, Object{"human": 1}), zero, 1)
@@ -327,6 +330,47 @@ func TestStoredRequirementAfterBuildChange(t *testing.T) {
 	result := must(upgraded.Handle(Object{"op": "approval", "function": function, "candidate": candidate})).(Object)
 	if result["approved"] != true || result["state"] != "current" || !equal(result["counts"], zero) {
 		t.Fatalf("approval after build change = %s, want approved and current with no counted verdicts", Encode(result))
+	}
+	root := must(w.store.Read(nil)).Cursor
+	_, err := upgraded.As("reviewer", []string{"reviewer"}).Handle(Object{"op": "activate", "expected_revision": root,
+		"request_key": "activation-after-build-change", "decision_ref": person["decision_ref"], "targets": Array{event}})
+	if code := faultCode(t, err); code != "implementation_unavailable" {
+		t.Fatalf("activate after build change = %s, want implementation_unavailable", code)
+	}
+	if must(w.store.Read(nil)).Cursor != root {
+		t.Fatal("activation refusal changed the store root")
+	}
+}
+
+func TestStoredNonHumanRequirementsAfterBuildChange(t *testing.T) {
+	const function = "record.visible"
+	for _, test := range []struct {
+		kind, requirement string
+		approved          bool
+	}{
+		{"model", "human", false},
+		{"model", "policy", false},
+		{"policy", "human", false},
+		{"policy", "policy", true},
+	} {
+		t.Run(test.kind+"-on-"+test.requirement, func(t *testing.T) {
+			w := newWorld(t, rebaseRunner{})
+			w.context = Object{
+				"actor_kinds":  Object{"service": test.kind},
+				"requirements": Array{requirementHead(function, test.requirement)},
+			}
+			snapshot, _, report := requirementReport(w, function, bundle("pass"), "")
+			requirementDecision(w, "service", report, "accept")
+			candidate := requirementCandidate(w, snapshot)
+			upgraded := w.host("reader", "reader", w.runner)
+			upgraded.BuildRef = ContentRef([]byte("new lifecycle build"))
+			result := must(upgraded.Handle(Object{"op": "approval", "function": function, "candidate": candidate})).(Object)
+			zero := Object{"human": 0, "model": 0, "policy": 0}
+			if result["approved"] != test.approved || result["state"] != "current" ||
+				!equal(result["counts"], zero) || len(elements(result["verdicts"])) != 1 {
+				t.Fatalf("approval after build change = %s, want approved %t, state current, no counted verdicts and one verdict", Encode(result), test.approved)
+			}
+		})
 	}
 }
 

@@ -112,9 +112,13 @@ The result gets two fields:
 
 The read asks for a candidate reference, and the counts are of one snapshot of that reference. They are the counts of the first snapshot in the order of the proposals list that meets the verdict policy. If no snapshot meets the policy, they are the counts of the last snapshot with a counted verdict. If no verdict counts, each count is 0. `counts` has the three kinds, also when a count is 0. `required` is the verdict policy of the Host, with 0 for a missing kind.
 
-For each snapshot, use only the current accepts that pass step 3 of [Counts](#counts) for the verdict requirement. If none pass, use all current accepts of that snapshot for the requirement. This keeps the approval of an accepted layer after a Host build change when the verdict requirement and the counts still pass. `rebase` uses this approval.
+For each snapshot, use only the current accepts that pass step 3 of [Counts](#counts) for the verdict requirement. If none pass, use all current accepts of that snapshot for the requirement.
 
 `approved` is `true` when one snapshot has an accept that satisfies the verdict requirement under this rule and the counts of that snapshot meet the verdict policy. The rule for the counts in the result stays the same.
+
+If no current accept has a valid report, `approval` can give `approved: true`. The read shows that the content is accepted. `activate` also needs a valid report and refuses the same accept. After a Host build change, `rebase` can still use this approval.
+
+For example, on a head with the requirement `human`, a person's accept with an invalid report can give `approved: true`. If a model then accepts a new, valid report on the same snapshot, `approved` can change to `false`. The read now uses only accepts with a valid report. In this example, a person must accept the new report to get `approved: true` again.
 
 ## Combinations
 
