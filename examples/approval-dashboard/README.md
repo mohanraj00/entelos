@@ -23,26 +23,28 @@ This example is a small standalone approval dashboard (issue [#157](https://gith
 
 The page does not use `card-grid`, because a card grid gives one author to all of its cards. Each proposal and each verdict has its own author.
 
-The API gives the id of each writer, but no actor type. The page gives the type from the role of the writer:
+The page gets the author type of a verdict from the decision record. For other cards, it uses the writer's role.
 
 | Item | Author | Type |
 |---|---|---|
 | Proposal card | The `producer` of the proposal | `agent` |
 | Source card | The `attester` of the source record | `human` |
 | Report card | The `runner` of the report | `system` |
-| Human verdict | The `actor` of the decide record | `human` |
-| Policy verdict | The `receipt.policy_function` of the record, or `policy` if the record has no receipt | `system` |
+| Human verdict | The `actor` of the decision record | `human` |
+| Model verdict | The `actor` of the decision record | `agent` |
+| Policy verdict | The `actor` of the decision record | `system` |
+| Verdict with a missing or unknown kind | The `actor` of the decision record | `agent` |
 | Reason form | The page, `approval-dashboard` | `system` |
 
 If the API gives no id, the page shows the id `unknown`. A producer can be a person or an agent. The page shows each producer as `agent`, so it never shows the content of an agent as the content of a person.
 
 The kit v1.1.0 also has `mu-citation` and `mu-excerpt`. The page does not use them, because the API gives no `https:` locator for a source or a bundle text, and the citation slot needs one.
 
-The page shows the verdict kinds in different ways:
+The `proposal` read gives decision records. Each card shows the disposition, kind, actor and time.
 
-- **Human verdict.** A `decide` record. The card title is `Human verdict: accept` or `Human verdict: reject`, with the actor and the time.
-- **Policy verdict.** A record of format `entelos.policy/1` ([POLICY.md](../../src/protocol/policy/POLICY.md)). The card title is `Policy verdict: <outcome>`, and the card says that it does not count as a human verdict. No Host writes this record yet, so only the unit cases of the browser test show it.
-- **Stale.** A proposal with the report refusal `stale_qualification`, or a superseded snapshot. The fact `Verdict` starts with `Stale:`.
+- The card uses `kind` from the record. A missing kind shows `not stated`. An unknown kind shows as text with a limit of 200 characters.
+- The Host writes a policy decision record when an active policy accepts or refuses through `policy_decide`. A `policy_verdict_ref` identifies a policy verdict and takes precedence over `kind`. A policy verdict does not count as a human verdict. A policy accept can approve a head with the `policy` requirement. See [POLICY.md](../../src/protocol/policy/POLICY.md).
+- The list and evidence cards show the proposal status. A proposal that awaits a verdict shows `Waits for a verdict`. A superseded snapshot or a report with the refusal `stale_qualification` shows a status that starts with `Stale:`.
 
 ## Run it
 
@@ -69,7 +71,9 @@ Without `--serve`, `run.py` runs [test/harness.html](test/harness.html) in headl
 
 The unit cases of the harness also show that the pinned kit refuses a fill with an `actions` key, a fill with no authorship slot, and a fill whose author is not the bound actor.
 
-The expected values are hand-written from APPROVAL.md and the seed steps. No page output made them. After the browser exits, `run.py` reads the proposal as `reviewer-b` through the API. It checks that the verdict record exists and that its reference is the reference that the page showed.
+The test also reads a separate proposal through the API. The Host gives it a human verdict, a model verdict, a policy verdict and a verdict with no kind. The seed uses wire 1.5 for `policy_decide` and activates the proposal with that decision. The harness checks the text and author of all four cards. Unit cases cover an unknown kind with markup characters and a policy reference that conflicts with the kind.
+
+The expected values come from APPROVAL.md, issue #302 and the seed steps. After the browser exits, `run.py` reads the proposal as `reviewer-b` through the API. It checks that the verdict record exists and that its reference is the reference that the page showed.
 
 The harness gets its job file from the site directory. That file holds a test token, so `run.py` adds it only in a test run, never with `--serve`.
 
