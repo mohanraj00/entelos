@@ -1,6 +1,6 @@
 # `decision_events`
 
-This page describes the v1.1.0 release.
+This page describes the v1.2.0 release.
 
 Read the decision events after a cursor, one page at a time.
 

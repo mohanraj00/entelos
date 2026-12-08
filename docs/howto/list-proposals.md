@@ -1,5 +1,7 @@
 # List open proposals
 
+This page describes the v1.2.0 release.
+
 Page through the open content proposals and read how long each one has waited.
 
 ## Before you start

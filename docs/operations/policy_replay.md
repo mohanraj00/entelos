@@ -1,5 +1,7 @@
 # `policy_replay`
 
+This page describes the v1.2.0 release.
+
 Run a stored policy verdict on its original inputs and compare the result.
 
 | | |

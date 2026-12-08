@@ -1,6 +1,6 @@
 # `activate`
 
-This page covers the Host and wire protocol through 1.5.
+This page describes the v1.2.0 release.
 
 Make an approved decision effective for its date interval. `targets` names the earlier events that the activation replaces.
 

@@ -1,6 +1,6 @@
 # `rebase`
 
-This page describes the state after the v1.1.0 release.
+This page describes the v1.2.0 release.
 
 Move an approved content layer to the new head of its upstream. The Host writes a new candidate and a rebase record. It writes no report, no verdict and no activation.
 

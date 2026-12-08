@@ -1,6 +1,6 @@
 # Build a content service
 
-These guides target v1.2.0. The running example is [content-service](../../examples/content-service/README.md).
+This page describes the v1.2.0 release. The running example is [content-service](../../examples/content-service/README.md).
 
 Read [Concepts](../CONCEPTS.md) for the terms and the path from proposal to publication.
 

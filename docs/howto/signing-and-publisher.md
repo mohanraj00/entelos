@@ -1,5 +1,7 @@
 # Install a signer and publisher
 
+This page describes the v1.2.0 release.
+
 Sign the Host records, publish activations and suspensions, and rotate the signing key.
 
 ## Before you start

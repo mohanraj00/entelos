@@ -1,5 +1,7 @@
 # Record a human verdict
 
+This page describes the v1.2.0 release.
+
 Route a menu proposal to a person and record that reviewer's verdict.
 
 ## Before you start

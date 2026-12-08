@@ -1,5 +1,7 @@
 # `policy_decide`
 
+This page describes the v1.2.0 release.
+
 Write the active policy's verdict on a qualification report.
 
 | | |

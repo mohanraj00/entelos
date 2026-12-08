@@ -1,6 +1,6 @@
 # `observe`
 
-This page describes the v1.1.0 release.
+This page describes the v1.2.0 release.
 
 Report a problem with one receipt. The Host opens a correction task.
 

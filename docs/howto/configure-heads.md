@@ -1,5 +1,7 @@
 # Configure heads
 
+This page describes the v1.2.0 release.
+
 Set the content heads and their verdict requirements in the trusted Host context.
 
 ## Before you start

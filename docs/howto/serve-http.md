@@ -1,5 +1,7 @@
 # Serve HTTP with signed claims
 
+This page describes the v1.2.0 release.
+
 Serve the content API behind a TLS proxy and connect an approval dashboard on the same origin.
 
 ## Before you start

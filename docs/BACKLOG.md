@@ -1,15 +1,18 @@
 # Tracked work
 
-This page describes the work after the v1.1.0 release. GitHub issues own the live status.
+This page describes the work after the v1.2.0 release. GitHub issues own the live status.
 
-## v1.2
+## Backlog
+
+These issues are not in v1.2.0 and have no milestone.
 
 | Issue | Scope |
 |---|---|
-| [#242](https://github.com/mohanraj00/entelos/issues/242) | Keep the Claude review count on the first line. The fix goes into the shared gates first. |
-| [#268](https://github.com/mohanraj00/entelos/issues/268) | Limit the engine work of one `rebase` or `rebase_replay` request. |
-| [#272](https://github.com/mohanraj00/entelos/issues/272) | Read the event list one time for the prerequisite checks of one request. |
-| [#274](https://github.com/mohanraj00/entelos/issues/274) | The SQLite store adapter: the publish lock limit, the documentation caveats and the scope of the stability exemption. |
+| [#287](https://github.com/mohanraj00/entelos/issues/287) | Import a Git or SQLite store into the PostgreSQL adapter with the same cursors. |
+| [#298](https://github.com/mohanraj00/entelos/issues/298) | Index the record scopes, so that `inspect` does not read each object. |
+| [#300](https://github.com/mohanraj00/entelos/issues/300) | Find an absent object row in the PostgreSQL store check. |
+| [#304](https://github.com/mohanraj00/entelos/issues/304) | Show content proposals in the approval dashboard. |
+| [#309](https://github.com/mohanraj00/entelos/issues/309) | Describe the two sources of a policy verdict in the dashboard example. |
 
 ## Frozen work
 

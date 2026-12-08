@@ -1,5 +1,7 @@
 # Upgrade a store and qualify again
 
+This page describes the v1.2.0 release.
+
 Keep the accepted history while you install a new build and qualify content for it.
 
 ## Before you start

@@ -1,6 +1,6 @@
 # `rebase_replay`
 
-This page describes the state after the v1.1.0 release.
+This page describes the v1.2.0 release.
 
 Run a stored rebase again and compare the result. The read writes nothing.
 

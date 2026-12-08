@@ -1,6 +1,6 @@
 # Content workflow concepts
 
-This page describes the state after the v1.1.0 release.
+This page describes the v1.2.0 release.
 
 This page explains the terms of the content workflow. Each section links to the spec that owns the rule. If this page and a spec differ, the spec is correct.
 
