@@ -45,7 +45,7 @@ Record the review reason before sending `decide`.
 
 Use `disposition: reject` to reject the proposal.
 For an accepted report, keep the returned `decision_ref`.
-Send `activate` to make the first menu effective for its interval.
+Name this accept in `activate` to make the first menu effective for its interval. The accept must satisfy the head's requirement and have a valid report.
 
 ```json
 {"decision_ref":"<decision_ref>","targets":[]}
@@ -73,7 +73,7 @@ A reject closes this snapshot to a later accept.
 | `duplicate_verdict` | This actor already gave a verdict on the snapshot. |
 | `stale_verdict` | The report's candidate differs from the current head. |
 | `proposal_rejected` | An earlier verdict rejects this snapshot. |
-| `human_verdict_required` | No accept satisfies the verdict requirement. |
+| `human_verdict_required` | The accept that `activate` names does not satisfy the verdict requirement. |
 
 See [Concepts](../CONCEPTS.md), [proposal](../operations/proposal.md),
 [decide](../operations/decide.md), [policy_decide](../operations/policy_decide.md)

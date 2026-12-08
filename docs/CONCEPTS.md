@@ -88,6 +88,8 @@ The **policy inputs** are the values that a policy can read: the result of the r
 
 The **verdict requirement** of a head is `human` or `policy`. The default is `human`. A policy function and a conflict check function also have the requirement `human`. The Host uses the kind in the stored decision. An accept from `decide` with kind `human` or no kind satisfies either requirement. An accept from `decide` with kind `policy` or from `policy_decide` satisfies only `policy`. An accept of kind `model` satisfies neither requirement.
 
+In `activate`, name an accept that satisfies the requirement and has a valid report. The activation event records that accept. The Host checks the required counts on the snapshot.
+
 An actor with no kind still satisfies `human` through `decide`. Name each actor that is not a person in `actor_kinds`. A `verdict_policy` with `"human": 1` also refuses an accept with no kind when there is no counted human accept. It applies to each head of the Host.
 
 To stop the policy, suspend it. Then each proposal goes to a person.

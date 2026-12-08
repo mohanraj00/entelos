@@ -143,7 +143,7 @@ An audit is a human verdict on the same snapshot. A `reject` from the auditor ma
 
 ## Verdict requirement
 
-The Host applies these rules to the verdicts of one snapshot:
+These rules describe the verdict requirement result for one snapshot. The `approval` read uses this result with the rules below.
 
 1. A policy function or conflict check function has the requirement `human`. For other items, use the entry for the head. If the head has no entry, use `human`.
 2. If the requirement is `human`, the Host ignores each decision with `policy_verdict_ref`.
@@ -205,13 +205,13 @@ On a snapshot with the requirement `human`, the Host ignores decisions with `pol
 - `rejected` gives `proposal_rejected`.
 - A request that names an ignored decision gives `human_verdict_required`.
 - If the counts fail the verdict policy of KINDS.md, the result is `verdicts_required`.
-- If no accept satisfies the requirement, the result is `human_verdict_required`. This code also applies to a head with requirement `policy`.
+- If the named accept does not satisfy the requirement, the result is `human_verdict_required`. This code also applies to a head with requirement `policy`.
 
-The Host checks the requirement and the counts on the snapshot. For the requirement, one accept must satisfy the requirement, its report must still be valid, and its decision bindings must agree with the report. A reject stays final even if its report is no longer valid.
+The Host checks the counts on the snapshot. The decision that `activate` names must satisfy the verdict requirement. Its report must still be valid, and its decision bindings must agree with the report. A reject stays final even if its report is no longer valid.
 
-The request can name a different `decide` accept of the same snapshot, including a `model` accept. The activation event records the decision that the request names. The other accepts stay in the store. The `approval` read gives them in `verdicts` under the rules for that read. Match `decision.snapshot_ref` to the snapshot. If the application needs a person's accept in the event, name that decision in `activate`.
+The activation event records the named accept that satisfies the requirement.
 
-`approval` shows that the content has an accept that satisfies the verdict requirement. For `approved: true`, one snapshot must have a current accept that satisfies the requirement, and its counts must meet the verdict policy. The validity of the report has no effect on the requirement check. The count rules still apply. `activate` also needs a satisfying accept on a valid report. Thus `approval` can give `true` while `activate` refuses. `rebase` uses the result of `approval`.
+`approval` shows that the content has an accept that satisfies the verdict requirement. For `approved: true`, one snapshot must have a current accept that satisfies the requirement, and its counts must meet the verdict policy. The validity of the report has no effect on the requirement check. The count rules still apply. Thus `approval` can give `true` while `activate` refuses. If `approval` gives `true`, name an accept that satisfies the requirement and has a valid report. `rebase` uses the result of `approval`.
 
 A `model` accept cannot satisfy the verdict requirement. It can meet a required `model` count. Adding an accept of any kind cannot change `approved` from `true` to `false`. See [KINDS.md](../verdict/KINDS.md#changes-to-the-approval-read).
 
@@ -253,7 +253,7 @@ The expected `inputs_ref` values were calculated with `printf` and `shasum -a 25
 4. It checks that each reason of the rules table, each outcome, a selected and an unselected audit draw, each replay result and each requirement result has one or more cases. It checks that a case shows a policy accept on a human head as `awaiting_human`.
 5. A self-test changes a copy of the vectors and checks that the checker reports each change.
 
-The checker applies the same rules as the Host. Agreement of the checker and the vectors shows that the two agree with each other. `TestPolicyVectors` runs the cases, the replays and the requirement cases on the Go rule functions `judgePolicy`, `replayPolicy` and `verdictRequirement`. The vectors state each call value, so this test does not run CEL. The Host tests in `policy_test.go` run `policy_decide`, `activate`, `policy_replay` and `replay` through `Handle` with a fake engine. `TestPolicyVerdictLifecycleOnCEL` runs the path `propose`, `qualify`, `policy_decide`, `activate`, `policy_replay` and `replay` with a typed policy on the CEL engine.
+The checker applies the rules of this file. `TestPolicyVectors` runs the cases and the replays on the Go functions `judgePolicy` and `replayPolicy`. It runs the requirement cases through `approval` and `activate` with no required counts. The test sends one `activate` request for each accept on a new store with the same verdicts. The vectors state each call value, so this test does not run CEL. The Host tests in `policy_test.go` run `policy_decide`, `activate`, `policy_replay` and `replay` through `Handle` with a fake engine. `TestPolicyVerdictLifecycleOnCEL` runs the path `propose`, `qualify`, `policy_decide`, `activate`, `policy_replay` and `replay` with a typed policy on the CEL engine.
 
 ## Limits
 

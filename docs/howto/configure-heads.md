@@ -59,7 +59,7 @@ For a passed notes report and an active example policy, it gives `accept`.
 
 A head with no explicit requirement defaults to `human`.
 A policy function and a conflict check function always have the `human` requirement.
-The Host uses the kind in the stored decision.
+The Host uses the kind in the stored decision. In `activate`, name an accept that satisfies the requirement and has a valid report.
 
 | Accept record | Satisfies `human` | Satisfies `policy` |
 |---|---|---|
@@ -79,7 +79,7 @@ See [KINDS.md](../../src/protocol/verdict/KINDS.md).
 |---|---|
 | `configuration_error` | A required context field is missing, or two entries name the same head. |
 | `out_of_scope` | The requested subject is absent from the installed functions. |
-| `human_verdict_required` | No accept satisfies the requirement, or the request names a `policy_decide` record on a human head. |
+| `human_verdict_required` | The accept that `activate` names does not satisfy the requirement. |
 | `verdicts_required` | The current verdicts do not meet the configured counts. |
 
 See [Concepts](../CONCEPTS.md), [policy_decide](../operations/policy_decide.md),
