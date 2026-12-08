@@ -2,6 +2,8 @@ package lifecycle
 
 import (
 	"bytes"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 )
@@ -43,13 +45,147 @@ func activateRequirementDecision(t *testing.T, w *world, decision any, code stri
 	if code == "" {
 		if err != nil || result["event_ref"] == nil {
 			t.Errorf("activate = %v, %v, want an event", result, err)
+		} else if event := must(Decode(w.stored(result["event_ref"], "event"))).(Object); event["decision_ref"] != decision {
+			t.Errorf("activation names %v, want %v", event["decision_ref"], decision)
 		}
-	} else if fault, ok := err.(*Fault); !ok || fault.Code != code {
-		t.Errorf("activate = %v, %v, want %s", result, err, code)
-	} else if must(w.store.Read(nil)).Cursor != root {
-		t.Error("activation refusal changed the store root")
+	} else {
+		if fault, ok := err.(*Fault); !ok || fault.Code != code {
+			t.Errorf("activate = %v, %v, want %s", result, err, code)
+		}
+		if must(w.store.Read(nil)).Cursor != root {
+			t.Error("activation refusal changed the store root")
+		}
 	}
 	return err == nil
+}
+
+func TestNamedActivationRequirement(t *testing.T) {
+	for _, c := range []struct {
+		name, requirement, actor, code string
+	}{
+		{"requirement human, named accept of a human actor", "human", "second-person", ""},
+		{"requirement human, named accept of an actor with no kind", "human", "unlisted", ""},
+		{"requirement human, named accept of a model actor", "human", "model", "human_verdict_required"},
+		{"requirement human, named accept of a policy actor", "human", "service", "human_verdict_required"},
+		{"requirement human, named accept from policy_decide", "human", "", "human_verdict_required"},
+		{"requirement policy, named accept of a human actor", "policy", "second-person", ""},
+		{"requirement policy, named accept of an actor with no kind", "policy", "unlisted", ""},
+		{"requirement `policy`, named accept of a `model` actor", "policy", "model", "human_verdict_required"},
+		{"requirement policy, named accept of a policy actor", "policy", "service", ""},
+		{"requirement policy, named accept from policy_decide", "policy", "", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			// Install a policy so the same setup can produce both kinds of
+			// policy accept. Change the requirement after policy_decide if needed.
+			w, report := newPolicyWorld(t, &policyEngine{build: engineBuild, output: "accept"}, "policy")
+			w.context["actor_kinds"] = Object{"person": "human", "second-person": "human", "model": "model", "service": "policy"}
+			person := requirementDecision(w, "person", report, "accept")["decision_ref"]
+			var named any
+			if c.actor == "" {
+				named = w.must("service", "reviewer", "policy_decide", Object{"report_ref": report})["decision_ref"]
+				if named == nil {
+					t.Fatal("policy_decide did not record an accept")
+				}
+			} else {
+				named = requirementDecision(w, c.actor, report, "accept")["decision_ref"]
+			}
+			w.context["requirements"] = Array{requirementHead("record.visible", c.requirement)}
+			if activated := activateRequirementDecision(t, w, named, c.code); c.code != "" && !activated {
+				activateRequirementDecision(t, w, person, "")
+			}
+		})
+	}
+}
+
+func TestNamedActivationVerdictOrder(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		code string
+	}{
+		{"reject with a missing count", "proposal_rejected"},
+		{"missing count", "verdicts_required"},
+		{"counts met", "human_verdict_required"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t, rebaseRunner{})
+			w.context = Object{"actor_kinds": Object{"person": "human", "model": "model"}, "verdict_policy": Object{"human": 1, "model": 1}}
+			_, _, report := requirementReport(w, "record.visible", bundle("pass"), "")
+			model := requirementDecision(w, "model", report, "accept")["decision_ref"]
+			switch c.code {
+			case "proposal_rejected":
+				requirementDecision(w, "person", report, "reject")
+				activateRequirementDecision(t, w, model, c.code)
+			case "verdicts_required":
+				activateRequirementDecision(t, w, model, c.code)
+				person := requirementDecision(w, "person", report, "accept")["decision_ref"]
+				activateRequirementDecision(t, w, person, "")
+			default:
+				person := requirementDecision(w, "person", report, "accept")["decision_ref"]
+				if !activateRequirementDecision(t, w, model, c.code) {
+					activateRequirementDecision(t, w, person, "")
+				}
+			}
+		})
+	}
+}
+
+func TestNamedActivationWithoutActorKinds(t *testing.T) {
+	for _, named := range []string{"first", "second"} {
+		t.Run(named, func(t *testing.T) {
+			w := newWorld(t, rebaseRunner{})
+			_, _, report := requirementReport(w, "record.visible", bundle("pass"), "")
+			decisions := Object{
+				"first":  requirementDecision(w, "first", report, "accept")["decision_ref"],
+				"second": requirementDecision(w, "second", report, "accept")["decision_ref"],
+			}
+			activateRequirementDecision(t, w, decisions[named], "")
+		})
+	}
+}
+
+func TestNamedActivationKeepsEarlierModelEvent(t *testing.T) {
+	const fixtureEnv = "ENTELOS_TEST_EARLIER_MODEL_EVENT_DIR"
+	const function = "record.visible"
+	now := "2026-11-20T09:00:00Z"
+	w := newWorld(t, rebaseRunner{})
+	w.now = &now
+	if dir := os.Getenv(fixtureEnv); dir != "" {
+		// The model actor used a Host with no actor_kinds. Its decision
+		// has no stored kind, so the Host can record this earlier event.
+		w.store = must(OpenGitStore(filepath.Join(dir, "state.git")))
+		_, _, report := requirementReport(w, function, bundle("pass"), "")
+		decision := requirementDecision(w, "model", report, "accept")["decision_ref"]
+		request := Object{"op": "activate", "expected_revision": must(w.store.Read(nil)).Cursor,
+			"request_key": "earlier-model-activation", "decision_ref": decision, "targets": Array{}}
+		response := must(w.host("reviewer", "reviewer", w.runner).Handle(request)).(Object)
+		if err := os.WriteFile(filepath.Join(dir, "activation.json"), Encode(Object{"request": request, "result": response["result"]}), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+
+	dir := t.TempDir()
+	cmd := exec.Command(os.Args[0], "-test.run=^TestNamedActivationKeepsEarlierModelEvent$")
+	cmd.Env = append(os.Environ(), fixtureEnv+"="+dir)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("write earlier event: %v\n%s", err, out)
+	}
+	fixture := must(Decode(must(os.ReadFile(filepath.Join(dir, "activation.json"))))).(Object)
+	request := fixture["request"].(Object)
+	w.store = must(OpenGitStore(filepath.Join(dir, "state.git")))
+	w.context = Object{"actor_kinds": Object{"model": "model"}}
+	root := must(w.store.Read(nil)).Cursor
+	resolved := must(w.host("reader", "reader", w.runner).Handle(Object{"op": "resolve", "function": function, "date": now[:10]})).(Object)
+	if resolved["event_ref"] == nil || resolved["event_ref"] != at(fixture, "result", "event_ref") || resolved["decision_ref"] != request["decision_ref"] {
+		t.Fatalf("resolve = %s, want the earlier activation", Encode(resolved))
+	}
+	retry := must(w.host("reviewer", "reviewer", w.runner).Handle(request)).(Object)
+	if retry["reused"] != true || !equal(retry["result"], fixture["result"]) {
+		t.Fatalf("retry = %s, want the stored result %s", Encode(retry), Encode(fixture["result"]))
+	}
+	if must(w.store.Read(nil)).Cursor != root {
+		t.Error("retry changed the store root")
+	}
 }
 
 func TestStoredDecideRequirements(t *testing.T) {
@@ -139,8 +275,15 @@ func TestStoredRequirementForRuleChanges(t *testing.T) {
 				return
 			}
 			person := requirementDecision(w, "person", report, "accept")
-			checkRequirementApproval(t, w, c.function, candidate, true, "current", with(c.counts, Object{"human": 1}), zero, 2)
-			activateRequirementDecision(t, w, person["decision_ref"], "", event)
+			required := zero
+			if c.kind == "model" {
+				required = Object{"human": 1, "model": 1, "policy": 0}
+				w.context["verdict_policy"] = required
+			}
+			checkRequirementApproval(t, w, c.function, candidate, true, "current", with(c.counts, Object{"human": 1}), required, 2)
+			if !activateRequirementDecision(t, w, first["decision_ref"], "human_verdict_required", event) {
+				activateRequirementDecision(t, w, person["decision_ref"], "", event)
+			}
 		})
 	}
 }
@@ -174,9 +317,11 @@ func TestStoredRequirementForPolicyService(t *testing.T) {
 	if activateRequirementDecision(t, w, own["decision_ref"], "human_verdict_required") {
 		return
 	}
-	requirementDecision(w, "person", readyReport, "accept")
+	person := requirementDecision(w, "person", readyReport, "accept")
 	checkRequirementApproval(t, w, "record.ready", ready, true, "current", Object{"human": 1, "model": 0, "policy": 1}, zero, 2)
-	activateRequirementDecision(t, w, own["decision_ref"], "")
+	if !activateRequirementDecision(t, w, own["decision_ref"], "human_verdict_required") {
+		activateRequirementDecision(t, w, person["decision_ref"], "")
+	}
 }
 
 func TestStoredRequirementForPolicyDecisionOnHumanHead(t *testing.T) {
@@ -187,7 +332,9 @@ func TestStoredRequirementForPolicyDecisionOnHumanHead(t *testing.T) {
 	candidate := Object{"kind": celKind, "ref": bundleRefOf("pass")}
 	zero := Object{"human": 0, "model": 0, "policy": 0}
 	checkRequirementApproval(t, w, "record.visible", candidate, false, "unknown", zero, zero, 0)
+	w.context["verdict_policy"] = Object{"human": 1}
 	activateRequirementDecision(t, w, decision["decision_ref"], "human_verdict_required")
+	delete(w.context, "verdict_policy")
 	person := requirementDecision(w, "person", report, "accept")
 	checkRequirementApproval(t, w, "record.visible", candidate, true, "current", Object{"human": 1, "model": 0, "policy": 0}, zero, 1)
 	activateRequirementDecision(t, w, person["decision_ref"], "")
@@ -219,9 +366,11 @@ func TestStoredRequirementAfterAnotherVerdict(t *testing.T) {
 			if activateRequirementDecision(t, w, model["decision_ref"], "human_verdict_required") {
 				return
 			}
-			requirementDecision(w, "person", report, "accept")
+			person := requirementDecision(w, "person", report, "accept")
 			checkRequirementApproval(t, w, "record.visible", candidate, true, "current", Object{"human": 1, "model": 1, "policy": 0}, zero, 2)
-			activateRequirementDecision(t, w, model["decision_ref"], "")
+			if !activateRequirementDecision(t, w, model["decision_ref"], "human_verdict_required") {
+				activateRequirementDecision(t, w, person["decision_ref"], "")
+			}
 		})
 	}
 }
@@ -273,9 +422,11 @@ func TestStoredRequirementAfterPlanReplacement(t *testing.T) {
 			if test.code == "" || activated {
 				return
 			}
-			requirementDecision(w, "second", fresh, "accept")
+			second := requirementDecision(w, "second", fresh, "accept")
 			checkRequirementApproval(t, w, function, candidate, true, "current", with(counts, Object{"human": 1}), zero, 3)
-			activateRequirementDecision(t, w, other, "", active)
+			if !activateRequirementDecision(t, w, other, "human_verdict_required", active) {
+				activateRequirementDecision(t, w, second["decision_ref"], "", active)
+			}
 		})
 	}
 }

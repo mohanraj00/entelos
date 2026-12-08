@@ -240,23 +240,6 @@ func acceptSatisfiesRequirement(requirement string, decision Object) bool {
 	}
 }
 
-// verdictRequirement applies the rules of POLICY.md to one snapshot's decisions.
-func verdictRequirement(requirement string, decisions []Object) string {
-	result := "awaiting_human"
-	for _, decision := range decisions {
-		if requirement == "human" && isPolicyDecision(decision) {
-			continue
-		}
-		if decision["disposition"] == "reject" {
-			return "rejected"
-		}
-		if decision["disposition"] == "accept" && acceptSatisfiesRequirement(requirement, decision) {
-			result = "satisfied"
-		}
-	}
-	return result
-}
-
 // replayPolicy applies the replay checks of POLICY.md to a stored verdict.
 // stored is nil if the store has no policy snapshot of the receipt. call is
 // the call of the replay.
@@ -327,27 +310,16 @@ func (h *Host) ignored(v *View, decision Object) bool {
 	return isPolicyDecision(decision) && h.requirementOf(get(v, item(decision, "snapshot_ref"), "snapshot")) == "human"
 }
 
+// checkActivationVerdicts checks the snapshot counts and the named accept
+// after activate checks the report, decision bindings and verdict state.
 func (h *Host) checkActivationVerdicts(v *View, index Object, decision, snapshot Object) {
-	// The requirement and counts apply to the snapshot.
-	snapshotRef := text(item(decision, "snapshot_ref"))
 	requirement := h.requirementOf(snapshot)
-	var eligible []Object
-	for _, verdict := range h.verdicts(v, reviewEntry(index, snapshotRef, false)) {
-		if verdict["disposition"] == "reject" || h.activatable(v, verdict) {
-			eligible = append(eligible, verdict)
-		}
-	}
-	result := verdictRequirement(requirement, eligible)
-	if result == "rejected" {
-		fail("proposal_rejected", "a verdict on this snapshot is a reject or a policy refuse", "admission")
-	}
 	if requirement == "human" && isPolicyDecision(decision) {
 		fail("human_verdict_required", "activation cannot name a policy verdict on a human head", "admission")
 	}
-	// Preserve verdicts_required when an existing count check fails.
-	h.checkVerdictPolicy(v, index, snapshotRef, snapshot)
-	if result == "awaiting_human" {
-		fail("human_verdict_required", "no accept satisfies the verdict requirement of this head", "admission")
+	h.checkVerdictPolicy(v, index, text(item(decision, "snapshot_ref")), snapshot)
+	if !acceptSatisfiesRequirement(requirement, decision) {
+		fail("human_verdict_required", "the named accept does not satisfy the verdict requirement of this head", "admission")
 	}
 }
 

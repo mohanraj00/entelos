@@ -173,7 +173,8 @@
         {"decide": "d2", "proposal": "p3", "actor": "human-a"},
         {"decide": "d3", "proposal": "p3", "actor": "model-a"},
         {"approval": "a", "expect": {"approved": true, "state": "current", "verdicts": [["d1", "current"], ["d2", "current"], ["d3", "current"]], "counts": {"human": 1, "model": 1, "policy": 0}, "required": {"human": 1, "model": 1, "policy": 0}}},
-        {"activate": "d3"}
+        {"activate": "d3", "expect": {"error": "human_verdict_required"}},
+        {"activate": "d2"}
       ]
     },
     {
@@ -240,7 +241,8 @@
         {"activate": "d2", "expect": {"error": "human_verdict_required"}},
         {"decide": "d3", "proposal": "p3", "actor": "human-a"},
         {"approval": "a", "expect": {"approved": true, "state": "current", "verdicts": [["d1", "current"], ["d2", "current"], ["d3", "current"]], "counts": {"human": 1, "model": 1, "policy": 0}, "required": {"human": 0, "model": 1, "policy": 0}}},
-        {"activate": "d2"}
+        {"activate": "d2", "expect": {"error": "human_verdict_required"}},
+        {"activate": "d3"}
       ]
     },
     {
@@ -327,7 +329,8 @@
         {"decide": "duplicate", "proposal": "p1", "actor": "human-a", "expect": {"error": "duplicate_verdict"}},
         {"decide": "d3", "proposal": "p1", "actor": "human-b"},
         {"approval": "a", "expect": {"approved": true, "state": "current", "verdicts": [["d1", "current"], ["d2", "current"], ["d3", "current"]], "counts": {"human": 1, "model": 1, "policy": 0}}},
-        {"activate": "d2"},
+        {"activate": "d2", "expect": {"error": "human_verdict_required"}},
+        {"activate": "d3"},
         {"propose": "p2", "content": "a"},
         {"qualify": "p2"},
         {"decide": "d4", "proposal": "p2", "actor": "human-a"}

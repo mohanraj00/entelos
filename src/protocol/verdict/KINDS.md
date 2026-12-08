@@ -97,9 +97,7 @@ The `decide` result schema does not close the fields of the decision record, so 
 
 After the checks of VERDICT.md, `activate` finds the counts of the snapshot of the verdict at the current root. If a count is less than the verdict policy, the code is `verdicts_required`. The message names each kind that has too few verdicts.
 
-The Host checks the verdict requirement and the counts on the snapshot. For the requirement, one accept must satisfy the requirement and pass step 3 of [Counts](#counts). If the counts pass and there is no such accept, the code is `human_verdict_required`. A reject stays final even if its report is no longer valid.
-
-The request can name a different `decide` accept of the same snapshot, including a `model` accept. The activation event records the decision that the request names. The other accepts stay in the store. The `approval` read gives them in `verdicts` under the rules for that read. Match `decision.snapshot_ref` to the snapshot. If the application needs a person's accept in the event, name that decision in `activate`.
+The decision that `activate` names must satisfy the verdict requirement and have a valid report and bindings. The activation event records this accept. If the counts pass and the named accept does not satisfy the requirement, the code is `human_verdict_required`. A reject stays final even if its report is no longer valid. The Host first checks for a reject that it uses, then for a named `policy_decide` record on a human head, then for the counts. See [POLICY.md](../policy/POLICY.md#verdict-requirement-in-the-host).
 
 ## Changes to the `approval` read
 
@@ -114,7 +112,7 @@ The result gets two fields:
 
 The read asks for a candidate reference, and the counts are of one snapshot of that reference. They are the counts of the first snapshot in the order of the proposals list that meets the verdict policy. If no snapshot meets the policy, they are the counts of the last snapshot with a counted verdict. If no verdict counts, each count is 0. `counts` has the three kinds, also when a count is 0. `required` is the verdict policy of the Host, with 0 for a missing kind.
 
-`approval` shows that the content has an accept that satisfies the verdict requirement. For `approved: true`, one snapshot must have a current accept that satisfies the requirement, and its counts must meet the verdict policy. The validity of the report has no effect on the requirement check. The [count rules](#counts) still apply, so only accepts on valid reports count. `activate` also needs a satisfying accept on a valid report. Thus `approval` can give `true` while `activate` refuses. `rebase` uses the result of `approval`.
+`approval` shows that the content has an accept that satisfies the verdict requirement. For `approved: true`, one snapshot must have a current accept that satisfies the requirement, and its counts must meet the verdict policy. The validity of the report has no effect on the requirement check. The [count rules](#counts) still apply, so only accepts on valid reports count. Thus `approval` can give `true` while `activate` refuses. If `approval` gives `true`, name an accept that satisfies the requirement and has a valid report. `rebase` uses the result of `approval`.
 
 A `model` accept cannot satisfy the verdict requirement. It can meet a required `model` count. Adding an accept of any kind cannot change `approved` from `true` to `false`. A reject still changes `approved` to `false` if the [verdict state rules](VERDICT.md#verdict-state) leave no snapshot that meets the requirement and the counts.
 
@@ -129,11 +127,13 @@ The vectors of the Host code cover these combinations, with the policy `{"human"
 | One `policy` | 0, 0, 1 | `false` | `activate`: `verdicts_required` |
 | One `model` and one `policy` | 0, 1, 1 | `false` | `activate`: `verdicts_required` |
 | One `human` | 1, 0, 0 | `false` | `activate`: `verdicts_required` |
-| One `human` and one `model` | 1, 1, 0 | `true` | `activate` succeeds |
+| One `human` and one `model` | 1, 1, 0 | `true` | `activate` succeeds with the `human` accept and gives `human_verdict_required` for the `model` accept. |
 | One `human` and one `model`, then an edit | 0, 0, 0 for the old reference | `false` | `activate`: `stale_verdict` |
 | One actor as `model`, then the same actor as `human` | 0, 1, 0 | `false` | `decide`: `separation_required` |
 
 More vectors cover verdicts on two snapshots of the same content, a verdict without a kind, a body with a `kind` field, an invalid `actor_kinds` and an invalid `verdict_policy`.
+
+In v1.1.0, `one-actor-on-two-snapshots-of-the-same-content` activated `d3`. In #313, `d3` still meets the `model` count, but its kind cannot satisfy the head's `human` requirement. The case now expects `human_verdict_required` for `d3` and activates `d2`, the human accept.
 
 The step `{"replace_plan": true}` writes a new plan for the same source and supersedes the current plan. A later `qualify` step can use the new plan on the same snapshot. A later `decide` step uses the last report for that snapshot.
 

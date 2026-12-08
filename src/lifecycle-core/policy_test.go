@@ -1,9 +1,8 @@
 package lifecycle
 
 // The vectors of src/protocol/policy/vectors/policy-cases.json, run on the
-// rule functions that policy_decide, policy_replay and activate use. The
-// expected values come from the vector file. A person wrote them from
-// POLICY.md. No expected value comes from a run of this code.
+// policy rule functions and the approval read. A person wrote the expected
+// values from POLICY.md.
 
 import (
 	"os"
@@ -76,26 +75,47 @@ func TestPolicyVectors(t *testing.T) {
 	}
 	for _, raw := range vectors["requirements"].(Array) {
 		r := raw.(Object)
-		var decisions []Object
-		for _, x := range r["verdicts"].(Array) {
-			v := x.(Object)
-			switch v["outcome"] {
+		t.Run(text(r["name"]), func(t *testing.T) { checkPolicyRequirementVector(t, r) })
+	}
+}
+
+// checkPolicyRequirementVector runs a snapshot's verdicts through approval
+// with zero required counts. The vector gives the verdicts as stored records.
+func checkPolicyRequirementVector(t *testing.T, r Object) {
+	t.Helper()
+	const function = "record.visible"
+	w := newWorld(t, rebaseRunner{})
+	w.context = Object{"requirements": Array{requirementHead(function, text(r["requirement"]))}}
+	if r["changes_policy"] == true {
+		w.context["policy_functions"] = Array{function}
+	}
+	snapshot, _, report := requirementReport(w, function, bundle("pass"), "")
+	root := must(w.store.Read(nil)).Cursor
+	must(w.store.Transact(root, "vector-decisions", Object{}, func(v *View) (any, error) {
+		entry := reviewEntry(reviews(v), snapshot, false)
+		for i, raw := range r["verdicts"].(Array) {
+			decision := with(Object{"snapshot_ref": snapshot, "report_ref": report, "runner_policy": "fixture-runner",
+				"actor": "reviewer-" + string(rune('a'+i))}, raw.(Object))
+			switch decision["outcome"] {
 			case "route":
 				continue
 			case "accept":
-				v = Object{"kind": "policy", "disposition": "accept", "policy_verdict_ref": "fixture"}
+				decision["disposition"] = "accept"
+				decision["policy_verdict_ref"] = "fixture"
 			case "refuse":
-				v = Object{"kind": "policy", "disposition": "reject", "policy_verdict_ref": "fixture"}
+				decision["disposition"] = "reject"
+				decision["policy_verdict_ref"] = "fixture"
 			}
-			decisions = append(decisions, v)
+			delete(decision, "outcome")
+			appendEntry(entry, "decisions", v.Put("decision", decision))
 		}
-		requirement := text(r["requirement"])
-		if r["changes_policy"] == true {
-			requirement = "human"
-		}
-		if got := verdictRequirement(requirement, decisions); got != r["expect"] {
-			t.Errorf("%s: requirement %s, want %s", r["name"], got, r["expect"])
-		}
+		return Object{}, nil
+	}))
+	result := must(w.host("reader", "reader", w.runner).Handle(Object{
+		"op": "approval", "function": function, "candidate": requirementCandidate(w, snapshot)})).(Object)
+	want := r["expect"]
+	if result["approved"] != (want == "satisfied") || (result["state"] == "rejected") != (want == "rejected") {
+		t.Errorf("approval = %s, want requirement result %s", Encode(result), want)
 	}
 }
 

@@ -54,7 +54,7 @@ For `reject`, nothing changes. A reviewer can reject old content.
 
 ## Changes to `activate`
 
-After the checks of 1.2, `activate` finds the state of the verdict at the current root. A `rejected` state gives `proposal_rejected`, as in 1.2. A `stale` state gives `stale_verdict`. Only a `current` verdict activates.
+After the checks of 1.2, `activate` finds the state of the verdict at the current root. A `rejected` state gives `proposal_rejected`, as in 1.2. A `stale` state gives `stale_verdict`. The named verdict must be `current` and satisfy the verdict requirement of the head. The counts must meet the verdict policy of the snapshot. See [KINDS.md](KINDS.md#changes-to-activate).
 
 ## The `approval` read
 

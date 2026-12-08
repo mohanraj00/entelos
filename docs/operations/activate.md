@@ -46,18 +46,14 @@ On the socket, put the fields without `op` in `body`, and the name in `operation
 
 ## Admission and dates
 
-Send the `decision_ref` of an accept on the exact snapshot and report.
+Send the `decision_ref` of an accept that satisfies the verdict requirement of the head.
 For a head that permits a policy verdict, this can come from [policy_decide](policy_decide.md).
-The Host checks the verdict requirement and the counts in `verdict_policy` on that snapshot.
-One accept on the same snapshot must satisfy the requirement.
 Its report must still be valid, and its decision bindings must agree with the report.
+The Host checks the counts in `verdict_policy` on the snapshot.
 A policy accept counts only as `policy` for those counts.
 A rebased snapshot needs its own qualification and verdict.
 
-The request can name a different `decide` accept of that snapshot, including a `model` accept.
-The activation event records the decision that the request names.
-The other accepts stay in the store. To read them, use `verdicts` in [approval](approval.md) and match `decision.snapshot_ref` to the snapshot.
-If the application needs a person's accept in the event, name that decision in `activate`.
+The activation event records the named accept that satisfies the requirement.
 See [POLICY.md](../../src/protocol/policy/POLICY.md#verdict-requirement-in-the-host).
 
 The interval comes from the snapshot.
@@ -93,7 +89,7 @@ Each error has a `status` and a `diagnostic` with a `code`. The tests show these
 - `invalid_supersession` means an earlier event fails a supersession rule.
 - `invalid_decision` means the supplied decision fails the accept or report binding checks.
 - `stale_verdict` means the candidate differs from the current head.
-- `human_verdict_required` means no accept on a valid report satisfies the requirement, or the request names a `policy_decide` record on a human head.
+- `human_verdict_required` means the named accept does not satisfy the requirement. This code also applies when the requirement is `policy`.
 - `verdicts_required` means the current verdicts fail the configured count.
 - `applicability_mismatch` means the request differs from the snapshot's applicability values.
 - `prerequisite_not_active` means a required head fails to select the named candidate for the full interval.
