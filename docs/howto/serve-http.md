@@ -93,7 +93,8 @@ The shipped dashboard uses 1.1, which gives `unsupported_subject` on a content p
 Serve `$GUIDE_WORK/site` at the TLS origin of `/v1/request`.
 Never serve `$GUIDE_WORK`. It contains private files.
 Use the reviewer's signed claim in the dashboard credential field.
-The dashboard shows the kind of each verdict.
+Set [`actor_kinds` in the Host context](configure-heads.md#install-the-context) before the first verdict so `decide` records the reviewer's kind.
+The dashboard lists open proposals. To read an accepted proposal, send [`proposal`](../operations/proposal.md) as a reviewer with its `snapshot_ref`.
 A passed content report shows `Cases passed 0 of 0` because this counter reads only the CEL case results.
 For prerequisite and conflict details, use the `proposal` JSON fields.
 

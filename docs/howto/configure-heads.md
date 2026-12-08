@@ -45,6 +45,9 @@ Map each verified credential to the actor and roles for its request.
 Give the principal `runner-a` the role `runner`.
 Use separate principals for proposal authors and reviewers.
 
+Before the first verdict, add `"actor_kinds": {"reviewer-a": "human"}` to the Host context for the example human reviewer.
+Use the actor ID from the verified credential. `decide` records the configured `kind` in the verdict.
+
 Use [Get a policy verdict](policy-verdict.md) to install the policy.
 Use [Rebase a layer](rebase-layer.md) to install the conflict check.
 

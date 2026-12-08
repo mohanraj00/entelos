@@ -67,7 +67,7 @@ Use the returned cursor for the write and defer the returned release function.
 Follow the [PostgreSQL writer turn and pool rules](../SUPPORT.md#postgresql-store).
 Follow the [backup and restore procedure](../SUPPORT.md#back-up-and-restore-a-postgresql-store).
 
-These steps come from `TestLifecyclePath`, `TestWriterTurnSerializesWrites` and `TestBackupRestoreAndCheck` in the [`postgres` CI job](../../.github/workflows/ci.yml#L187) and were not run by hand.
+These steps come from `TestLifecyclePath`, `TestWriterTurnSerializesWrites` and `TestBackupRestoreAndCheck` in the [`postgres` CI job](../../.github/workflows/ci.yml) and were not run by hand.
 
 ## Start a new history
 

@@ -8,6 +8,7 @@ Read the [release upgrade steps](../../CHANGELOG.md#upgrade-steps) and [compatib
 Keep a backup of the store.
 Keep the earlier build, runtime and retained objects needed for replay.
 Identify the active snapshots, reports, plans and event references before you stop the service.
+Keep the `candidate.ref` of each current content proposal head.
 Use the work directory from [Embed the Host](embed-host.md).
 
 ## Check the store and install the build
@@ -27,7 +28,7 @@ The dry run writes nothing.
 The command from v0.8.0 through v1.1.0 gives `index_incomplete` on a store with a policy decision and writes nothing.
 
 For PostgreSQL, run the new adapter's `pgstore.Migrate` as specified in the [schema migration rules](../STABILITY.md#postgresql-store-adapter).
-This step comes from `TestLifecyclePath` and `TestOpenRefusesABadNameAndAnotherVersion` in the [`postgres` CI job](../../.github/workflows/ci.yml#L187) and was not run by hand.
+This step comes from `TestLifecyclePath` and `TestOpenRefusesABadNameAndAnotherVersion` in the [`postgres` CI job](../../.github/workflows/ci.yml) and was not run by hand.
 Those tests cover schema setup and refusal of a later schema version. There is no CI test for a forward schema upgrade from an earlier version.
 
 For SQLite, use the [adapter and backup notes](../SUPPORT.md#experimental-sqlite-store).
@@ -43,6 +44,10 @@ If the policy still needs its old build, `policy_decide` gives `verdict.outcome:
 
 For each open proposal with a report, qualify again with its snapshot and plan.
 For each active candidate that is still the proposal head, send `qualify`.
+If you need to keep active content whose candidate differs from the proposal head, copy its manifest from `bundle.content` in the `proposal` result.
+Set the manifest's `base` to the current head's `candidate.ref` and send `propose` again with the active content, its source, dates and any attached evidence.
+For a layer with changed dependencies, use the current upstream head in `upstream.ref` and the active prerequisite references in `requires`.
+Qualify the returned `snapshot_ref` with the applicable `plan_ref`.
 
 ```json
 {"snapshot_ref":"<snapshot_ref>","plan_ref":"<plan_ref>"}
@@ -85,7 +90,7 @@ Earlier accepted cursors still give the earlier selection.
 |---|---|
 | `implementation_unavailable` | The installed build differs from the build the report or receipt requires. |
 | `duplicate_verdict` | The actor already gave a verdict on the same snapshot, or the snapshot already has a policy decision. |
-| `stale_verdict` | The report's candidate differs from the proposal head. Qualify and review the current candidate. |
+| `stale_verdict` | The report's candidate differs from the proposal head. To keep the active content, re-propose it on the current head and qualify the new snapshot before you send `decide`. |
 | `invalid_store` | The Git path is missing or the database has a later store schema version. |
 
 See [Concepts](../CONCEPTS.md), [qualify](../operations/qualify.md),

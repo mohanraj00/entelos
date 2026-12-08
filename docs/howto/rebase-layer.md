@@ -5,8 +5,9 @@ Move an approved notes candidate to a new menu head and inspect only its conflic
 ## Before you start
 
 Use the [example context](configure-heads.md).
-Approve a `notes/main` candidate on the old `menu/main` manifest.
+Activate the old `menu/main` manifest, then approve and activate a `notes/main` candidate that requires it.
 Keep its snapshot reference and the old menu candidate reference.
+Keep the activation `event_ref` for each of the old menu and notes.
 Use wire protocol 1.4 or 1.5, or call the embedded Host.
 
 ## Install the conflict check
@@ -20,14 +21,21 @@ Include the Host's UTC date in the check activation interval.
 
 ## Rebase the notes
 
-Propose a new menu manifest with the old menu candidate reference in `base`.
+Add `expected_revision` and `request_key` to each write as in [Serve HTTP](serve-http.md).
+Prepare a new menu manifest with the old menu candidate reference in `base`.
 Keep the bread item.
-Change the soup to the fixture text `Soup of the day: lentil soup.\n`.
+Copy the items directory and replace `dish-soup.md` in the copy with `Soup of the day: lentil soup.` followed by one newline.
 Set the soup item's digest and size from the changed bytes.
-Keep the new menu `candidate.ref` from the `propose` result.
+Use a menu proposal interval that covers the full notes interval.
+Send `propose` with the new manifest as in [Embed the Host](embed-host.md#qualify-a-proposal).
+Keep the new menu `candidate.ref` and `snapshot_ref` from the `propose` result.
+
+Stop the service, point `items` at the copied directory and start the service again with the same store.
+Record a new [plan](../operations/plan.md) for the menu source with the new soup digest and byte size and the unchanged bread case.
+Qualify the new menu snapshot with that `plan_ref` and have a human reviewer accept the passed report.
+Keep the menu `decision_ref` for activation below.
 
 Send `rebase` as an author.
-Add `expected_revision` and `request_key` as in [Serve HTTP](serve-http.md).
 Replace the values in angle brackets.
 
 ```json
@@ -72,7 +80,9 @@ After a new menu activation supersedes the old one, `activate` gives `prerequisi
 2. Set `base` to the rebased notes `candidate.ref`. In `requires`, set `requires[].ref` for `menu/main` to the new menu `candidate.ref`. Keep `upstream.ref` on the new menu.
 3. Send `propose` with `candidate.kind` set to `content` and `candidate.manifest` set to the changed manifest as a JSON string. Use the notes `source_ref`, `from` and `until`. Give a `reason`.
 4. Send `qualify` with the new `snapshot_ref` and the `plan_ref` for the changed manifest. Have a person review the conflicts. To accept a passed report, use `decide` with the new `report_ref`, `disposition` set to `accept` and a `reason`.
-5. Check that the new menu is active for the full notes interval. Send `activate` with the new `decision_ref`, `targets: []` and `supersedes: ["<old notes event_ref>"]`. Confirm `applicability` if the manifest has applicability values.
+5. Send `activate` with the new menu `decision_ref`, `targets: []` and `supersedes: ["<old menu event_ref>"]`.
+   Check that the new menu is active for the full notes interval, then send `activate` with the new notes `decision_ref`, `targets: []` and `supersedes: ["<old notes event_ref>"]`.
+   In each request, confirm `applicability` if the manifest has applicability values.
 
 ## Common refusals
 

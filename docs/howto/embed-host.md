@@ -13,10 +13,10 @@ Use the synthetic files in [content-service](../../examples/content-service/READ
 Keep the binaries and runtime files in a new work directory.
 
 ```sh
-GUIDE_WORK="$(mktemp -d "${TMPDIR:-/tmp}/entelos-guide.XXXXXXXX")" || exit 1
-[ -n "$GUIDE_WORK" ] || exit 1
-export GUIDE_WORK
-go -C src/cel-handoff build -o "$GUIDE_WORK/cel-handoff" ./cmd/cel-handoff
+GUIDE_WORK="$(mktemp -d "${TMPDIR:-/tmp}/entelos-guide.XXXXXXXX")" &&
+[ -n "$GUIDE_WORK" ] &&
+export GUIDE_WORK &&
+go -C src/cel-handoff build -o "$GUIDE_WORK/cel-handoff" ./cmd/cel-handoff &&
 go -C examples/content-service build -o "$GUIDE_WORK/content-service" .
 ```
 
