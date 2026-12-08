@@ -56,8 +56,9 @@ Use [Rebase a layer](rebase-layer.md) to install the conflict check.
 The Host serves both content subjects in scope `kitchen`.
 For a qualified menu report, `policy_decide` gives `route` with reason `human_required`.
 For a passed notes report and an active example policy, it gives `accept`.
-A separate human accept can also satisfy the `policy` requirement.
-The policy and conflict check functions need human verdicts.
+An `accept` through `decide` satisfies both the `human` and `policy` requirements.
+An `accept` through `policy_decide` satisfies only the `policy` requirement.
+A policy function or a conflict check function always has the `human` requirement.
 
 A head with no explicit requirement defaults to `human`.
 A context can also set separate verdict counts with `verdict_policy`.

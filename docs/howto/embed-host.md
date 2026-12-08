@@ -56,8 +56,9 @@ Use [Serve HTTP](serve-http.md) to send bodies as wire operations.
 Add the write controls to each request.
 
 Send `plan` with the returned `source_ref`.
-Give it independent cases with `item_id`, `digest` and byte `size`.
-For this fixture the cases mirror the entries below.
+Give each case an `item_id`, a `digest` and a byte `size`.
+As a shortcut in this example, copy the cases from the manifest entries below.
+In a service, get the cases from a source independent of the manifest author.
 Use `origin: stated by the test` and `supersedes: []`.
 Keep the `plan_ref`.
 
@@ -78,7 +79,8 @@ Use `candidate.kind: content`.
 Send `propose` as the author with `candidate`, `source_ref`, `from`, `until` and `reason`.
 The manifest supplies the head and base.
 Keep the `snapshot_ref` from `propose`.
-Use the current store cursor as `cursor` in this call.
+
+Set `expected_revision` in the `qualify` call to the current store cursor, held in the Go variable `cursor`.
 
 ```go
 result, err := host.HandleAs("runner-a", []string{"runner"}, lifecycle.Object{
