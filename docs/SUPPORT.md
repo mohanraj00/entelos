@@ -65,7 +65,7 @@ Above 1000 receipts, writes and reads still give correct results, but the store 
 
 1. Start a new store for a new history, and keep the old store for replay.
 2. Make retries only for recent requests, or accept a longer retry time.
-3. For a larger history, see the [experimental SQLite store](#experimental-sqlite-store).
+3. For a larger history or more than one writer, use the [PostgreSQL store](#postgresql-store). For a larger local history with one writer, see the [experimental SQLite store](#experimental-sqlite-store).
 
 ### Experimental SQLite store
 

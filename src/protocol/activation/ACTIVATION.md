@@ -165,7 +165,7 @@ The publisher is an adapter of the embedding host. The Go interface is `Publishe
 
 The rules below are the same for the `activate` write with its activation record and for the `suspend` write with its suspension record.
 
-- The Host calls the publisher in the write, after it stages and signs the records, and before it commits them. The store calls the publisher only after it owns the root update: the in-memory store holds its lock, and the Git store holds the lock of the root ref in one `git update-ref --stdin` transaction. Thus a write that loses the compare-and-swap to another write does not publish.
+- The Host calls the publisher in the write, after it stages and signs the records, and before it commits them. The store calls the publisher only after it owns the root update: the in-memory store holds its lock, the Git store holds the lock of the root ref in one `git update-ref --stdin` transaction, the SQLite store holds the write lock of the database, and the PostgreSQL store holds the lock of its store row. Thus a write that loses the compare-and-swap to another write does not publish.
 - The publisher must not call the Host or the store, because the store holds its lock during the call.
 - The call has a time limit. The default limit is 10 seconds, and `Host.SetPublishTimeout` sets another limit. The publisher gets a Go context with this deadline, and it must stop its work when the context is done.
 - At the limit, the Host commits nothing and releases the store lock. The result is `publish_timeout` with the stage `publish`. The Host does not wait for the publisher. Thus the limit is also the longest time that one publisher call stops the other writes.
@@ -175,7 +175,7 @@ The rules below are the same for the `activate` write with its activation record
 - On a failure of the commit after an accept, the consumer has a record that the store does not have. A retry of the same request makes the same bytes, and the consumer gets them again. The consumer must accept a record that it already has.
 - A retry of a stored request is a reuse. The Host does not call the publisher again.
 - A Host with a publisher and no signing key refuses each `activate` and each `suspend` with `publish_unsigned` and the stage `publish`, because a consumer cannot verify the record. It stores nothing.
-- A Host with a publisher refuses each `activate` and each `suspend` with `publish_unsupported` and the stage `publish` if its store is not one of the stores of the Go package. Only those stores call the publisher under the lock.
+- A Host with a publisher refuses each `activate` and each `suspend` with `publish_unsupported` and the stage `publish` if its store does not run the commit steps. The stores of the Go package and the PostgreSQL store run them. A different store adapter embeds `CommitSteps` and calls `View.RunCommitSteps` ([storage-port.md](../../cel-lifecycle/storage-port.md#adapter-interface)).
 - A publisher that accepts only activation records must refuse a suspension record. It must not read the bytes as an activation.
 
 | Code | Use |
