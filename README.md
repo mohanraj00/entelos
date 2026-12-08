@@ -41,6 +41,26 @@ The reviewer installs the plan cases from [expected.json](examples/content-updat
 
 [content-update/README.md](examples/content-update/README.md) explains the files and limits. [CONTENT.md](src/protocol/content/CONTENT.md) specifies the manifest and dated reads. The [policy verdict spec](src/protocol/policy/POLICY.md) adds accept, refuse or route to a person. The Go Host writes it with the write `policy_decide`, and wire protocol 1.5 carries that write and the read `policy_replay`.
 
+## Build a content service
+
+Read [Concepts](docs/CONCEPTS.md) for the content workflow.
+Use the [content-service example](examples/content-service/README.md) with these guides.
+
+| Task | Guide |
+|---|---|
+| Install the Host and a content runner | [Embed the Host](docs/howto/embed-host.md) |
+| Give each head a verdict requirement | [Configure heads](docs/howto/configure-heads.md) |
+| Judge a qualified candidate with CEL | [Get a policy verdict](docs/howto/policy-verdict.md) |
+| Route a proposal to a person | [Record a human verdict](docs/howto/human-verdict.md) |
+| Publish signed records and rotate a key | [Install a signer and publisher](docs/howto/signing-and-publisher.md) |
+| Check a signature without a service | [Verify a record offline](docs/howto/verify-offline.md) |
+| Put the API and dashboard behind a TLS proxy | [Serve HTTP with signed claims](docs/howto/serve-http.md) |
+| Choose Git, SQLite or PostgreSQL | [Select a store](docs/howto/select-store.md) |
+| Move a layer to a new upstream | [Rebase a layer](docs/howto/rebase-layer.md) |
+| Activate content that requires a second head | [Activate with a prerequisite](docs/howto/prerequisite.md) |
+| Read open proposals and wait times | [List open proposals](docs/howto/list-proposals.md) |
+| Keep history when the build changes | [Upgrade a store](docs/howto/upgrade-store.md) |
+
 ## Run a rule update
 
 The rule demo uses [CEL](https://cel.dev) and a local Git history. It runs one invented rule through an answer, a rule change, a replay and a restatement. One run on a Mac took about 1.5 minutes.

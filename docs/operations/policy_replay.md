@@ -1,19 +1,17 @@
 # `policy_replay`
 
-This page describes the v1.1.0 release.
-
-Run a stored policy verdict again and compare the result.
+Run a stored policy verdict on its original inputs and compare the result.
 
 | | |
 |---|---|
-| Kind | Read. |
+| Kind | Read |
 | Role | `reviewer` |
-| Protocol | Host only: the Go `Handle` call of an embedding application. The wire protocol does not have it |
-| Contract | [POLICY.md](../../src/protocol/policy/POLICY.md) |
+| Protocol | Wire protocol 1.5 on the socket and HTTP. Also available through the Go Host and JSONL Host. |
+| Contract | [POLICY.md](../../src/protocol/policy/POLICY.md#replay) |
 
 ## Example
 
-The Host request:
+The Host request uses `op`.
 
 ```json
 {
@@ -22,14 +20,40 @@ The Host request:
 }
 ```
 
-The contract gives the result.
+Use `operation` and `body` on the wire, as in [Operations](README.md#two-forms-of-a-request).
+Use an optional store `cursor` to read the verdict at that accepted root.
+The Host uses the stored policy snapshot, bundle and inputs.
+It checks the saved outcome, output, error and audit selection.
+It writes no record.
 
-The Go test `TestPolicyVerdictLifecycleOnCEL` in [policy_test.go](../../src/lifecycle-core/policy_test.go) sends this request. A value in angle brackets comes from an earlier step of the test.
+A successful read gives `cursor`, `policy_verdict_ref` and `replay`.
+
+| `replay` | Meaning |
+|---|---|
+| `same` | The check agrees with the stored verdict. |
+| `differs` | The check differs. `outcome` gives the replayed outcome. |
+| `refused` | The check could not run. `code` gives the reason. |
+
+The result codes for `refused` are `no_receipt`, `input_mismatch`,
+`artifact_unavailable` for a missing or mismatched policy snapshot, and
+`implementation_unavailable` for a different engine build.
+A route before a policy call has no receipt.
+
+`TestPolicyVerdictLifecycleOnCEL` exercises this read in [policy_test.go](../../src/lifecycle-core/policy_test.go).
+[session-policy.json](../../src/protocol/vectors/session-policy.json) has the wire refusal cases.
 
 ## Errors
 
-Each error has a `status` and a `diagnostic` with a `code`. The tests show these codes for this operation:
+These codes refuse the operation itself.
 
-- `artifact_unavailable`: the policy verdict is not in the store.
+| Code | Cause |
+|---|---|
+| `invalid_request` | The request uses the wrong body or wire protocol 1.0 to 1.4. |
+| `artifact_unavailable` | The policy verdict is absent at the root. |
+| `invalid_record` | The reference names another record kind. |
+| `unknown_cursor` | The cursor is outside accepted history. |
+| `out_of_scope` | The verdict is outside the installed scope or subjects. |
+| `forbidden` | The principal lacks the reviewer role. |
 
-Each write can also give `stale_revision`, `idempotency_conflict` and `forbidden`. [PROTOCOL.md](../../src/protocol/PROTOCOL.md#diagnostics) gives the stages of the codes.
+See [policy_decide](policy_decide.md), [Get a policy verdict](../howto/policy-verdict.md)
+and [Protocol 1.5](../../src/protocol/PROTOCOL.md#version-15).

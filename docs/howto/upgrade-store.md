@@ -1,0 +1,85 @@
+# Upgrade a store and qualify again
+
+Keep the accepted history while you install a new build and qualify content for it.
+
+## Before you start
+
+Read the [release upgrade steps](../../CHANGELOG.md#upgrade-steps) and [compatibility rules](../STABILITY.md).
+Keep a backup of the store.
+Keep the earlier build, runtime and retained objects needed for replay.
+Identify the active snapshots, reports, plans and event references before you stop the service.
+Use the work directory from [Embed the Host](embed-host.md).
+
+## Check the store and install the build
+
+Stop the Hosts that write to the store.
+For a Git store, build the migration check from the repository root.
+Set `STORE_PATH` to the path of the existing bare store.
+
+```sh
+go -C src/lifecycle-core build -o "$GUIDE_WORK/entelos-migrate" ./cmd/entelos-migrate
+"$GUIDE_WORK/entelos-migrate" --repo "$STORE_PATH" --dry-run
+```
+
+For a Git history with the current review index, the action is `current`.
+The dry run writes nothing.
+For PostgreSQL, apply the release's [schema migration rules](../STABILITY.md#postgresql-store-adapter).
+For SQLite, use the [adapter and backup notes](../SUPPORT.md#experimental-sqlite-store).
+Install the new binaries.
+Update consumers that must verify signed records with `requires`.
+
+## Qualify and activate again
+
+Use the new Host to read the old proposals.
+For each open proposal with a report, qualify again with its snapshot and plan.
+For each active candidate that is still the proposal head, send `qualify`.
+
+```json
+{"snapshot_ref":"<snapshot_ref>","plan_ref":"<plan_ref>"}
+```
+
+Use the current store cursor and a new request key for each write.
+Check that the new report passed on the new build.
+If the CEL engine identity changed, build a bundle with the new `implementation_ref`.
+Propose it and qualify that snapshot with its plan.
+Use the [policy bundle procedure](policy-verdict.md) for a typed policy or conflict check.
+Use a reviewer who has given no verdict on that snapshot.
+Record a human accept with `decide`.
+
+```json
+{"report_ref":"<new report_ref>","reason":"new lifecycle build"}
+```
+
+If you must refresh a policy verdict for a snapshot with a policy decision, propose a fresh snapshot.
+Get the required verdicts for the new report before activation.
+For a rule or content candidate with an earlier activation, replace it with `activate`.
+
+```json
+{"decision_ref":"<new decision_ref>","targets":[],"supersedes":["<old event_ref>"]}
+```
+
+Confirm applicability and check prerequisites again when they apply.
+For a rule, run `load` before you resume calls.
+For content, read the selection with `resolve`.
+
+## Expected result
+
+The stored records and cursors remain readable.
+The new report names the installed lifecycle build.
+The activation names the new report and decision.
+Earlier accepted cursors still give the earlier selection.
+
+## Common refusals
+
+| Code | Cause |
+|---|---|
+| `implementation_unavailable` | The installed build differs from the build the report or receipt requires. |
+| `duplicate_verdict` | The actor already gave a verdict on the same snapshot, or the snapshot already has a policy decision. |
+| `stale_verdict` | The report's candidate differs from the proposal head. Qualify and review the current candidate. |
+| `invalid_store` | The Git path is missing or the database has a later store schema version. |
+
+See [Concepts](../CONCEPTS.md), [qualify](../operations/qualify.md),
+[decide](../operations/decide.md), [activate](../operations/activate.md),
+[resolve](../operations/resolve.md), [replay](../operations/replay.md),
+[Build identity](../../src/lifecycle-core/README.md#build-identity) and
+[SUPERSESSION.md](../../src/protocol/supersession/SUPERSESSION.md).

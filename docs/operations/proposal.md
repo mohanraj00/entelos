@@ -1,6 +1,6 @@
 # `proposal`
 
-This page describes the v1.1.0 release.
+This page covers the Host and wire protocol through 1.5.
 
 Read one proposal with its reports, verdicts and evidence.
 
@@ -83,11 +83,43 @@ The step `read-evidence` of [approval-verdicts.json](../../src/protocol/approval
 
 On the socket, put the fields without `op` in `body`, and the name in `operation`. [README.md](README.md#two-forms-of-a-request) shows the two forms.
 
+## Content and policy
+
+Use `snapshot_ref` and an optional store `cursor` to read the proposal at one root.
+For content, use wire protocol 1.3 or later.
+Read the exact manifest text in `bundle.content`.
+The snapshot has `candidate`, `collection`, `partition`, `base` and `manifest_ref`.
+A layer snapshot also has `upstream` and `upstream_snapshot`.
+A rebased snapshot has `rebased_from` and `rebase_ref`.
+
+With protocol 1.4 or later, the result of a rebased proposal has `rebase`.
+Its fields are `rebase_ref`, `from_snapshot_ref`, `upstream`, `clean` and `conflicts`.
+Each clean entry has `item_id` and earlier `decisions`.
+Each conflicting entry has `item_id` and `reason`.
+See [REBASE.md](../../src/protocol/content/REBASE.md#review-of-a-rebased-candidate).
+
+For a snapshot with prerequisites, protocol 1.4 or later gives top-level `requires`.
+Each entry contains `collection`, `partition`, `ref` and `selected`.
+`selected` means the prerequisite covers the full proposal interval at this cursor.
+The snapshot's own `requires` retains the manifest entries.
+See [PREREQUISITE.md](../../src/protocol/content/PREREQUISITE.md#reads).
+
+The `decisions` list includes decisions from policy accepts or refusals.
+Such decisions have `kind: policy` and `policy_verdict_ref`.
+Read that reference with [record](record.md) and kind `policy_verdict`.
+A policy route writes no decision and has no entry in this list.
+See [policy_decide](policy_decide.md).
+
 ## Errors
 
 Each error has a `status` and a `diagnostic` with a `code`. The tests show these codes for this operation:
 
-- `artifact_unavailable`: the snapshot is not in the store.
-- `unsupported_subject`: a 1.1 or 1.2 request reads a content proposal.
+- `artifact_unavailable` means the snapshot or a stored dependency is absent.
+- `unsupported_subject` means a 1.1 or 1.2 request reads a content proposal.
+- `invalid_record` means the reference identifies the wrong record kind.
+- `out_of_scope` means the snapshot belongs to a different scope or an unserved subject.
+- `unknown_cursor` means the cursor is outside accepted history.
+- `forbidden` means the principal lacks the reviewer role.
+- `index_unavailable` means the store has no review index.
 
-Each write can also give `stale_revision`, `idempotency_conflict` and `forbidden`. [PROTOCOL.md](../../src/protocol/PROTOCOL.md#diagnostics) gives the stages of the codes.
+[PROTOCOL.md](../../src/protocol/PROTOCOL.md#diagnostics) gives the stages of the codes.

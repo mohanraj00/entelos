@@ -1,6 +1,6 @@
 # `resolve`
 
-This page describes the v1.1.0 release.
+This page covers the Host and wire protocol through 1.5.
 
 Select the active snapshot of a function for a date, at the current cursor or at an earlier `cursor`.
 
@@ -47,11 +47,37 @@ The step `resolve` of [scenario.py](../../src/lifecycle-core/client/scenario.py)
 
 On the socket, put the fields without `op` in `body`, and the name in `operation`. [README.md](README.md#two-forms-of-a-request) shows the two forms.
 
+## Resolve content
+
+Send the subject in `function`, for example `content:notes/main`.
+Use a canonical date within the intended activation interval.
+Use wire protocol 1.3 or later for a content subject.
+The selection gives `candidate`, `collection` and `partition`.
+Its `bundle_ref` equals the content `candidate.ref`.
+Only a rule selection has `engine_build`.
+The selection gives the event's `applicability` when present.
+Read layer metadata with [proposal](proposal.md).
+
+With wire protocol 1.4 or later, a dependent selection has `requires`.
+Each entry gives `collection`, `partition`, `ref` and `selected`.
+`selected` checks one date at this cursor.
+The read still returns a dependent selection when a prerequisite has `selected: false`.
+The application decides whether to serve that selection.
+
+For a prior selection, pass its accepted store `cursor` in the request.
+The response names that cursor in `registry_cursor`.
+The Host reads the earlier events and reports the prerequisites at that root.
+See [CONTENT.md](../../src/protocol/content/CONTENT.md#qualification-and-activation)
+and [PREREQUISITE.md](../../src/protocol/content/PREREQUISITE.md#reads).
+
 ## Errors
 
 Each error has a `status` and a `diagnostic` with a `code`. The tests show these codes for this operation:
 
-- `out_of_scope`: the function is not in the Host context.
+- `out_of_scope` means the function is outside the context or no event is active for the exact scope and date.
+- `ambiguous_activation` means more than one live event matches.
+- `unknown_cursor` means the cursor is outside accepted history.
+- `forbidden` means the principal lacks the reader role.
 - `unsupported_subject`: a 1.0 to 1.2 request names a content subject.
 
-Each write can also give `stale_revision`, `idempotency_conflict` and `forbidden`. [PROTOCOL.md](../../src/protocol/PROTOCOL.md#diagnostics) gives the stages of the codes.
+[PROTOCOL.md](../../src/protocol/PROTOCOL.md#diagnostics) gives the stages of the codes.
