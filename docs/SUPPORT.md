@@ -8,6 +8,10 @@ The supported work is reproducing the supplied examples, fixing defects in docum
 
 The supplied examples include `examples/content-service` (#285): a service that embeds the Host for a content workflow, with an image build and a sample deployment. CI tests the service and starts the image. CI does not apply the sample deployment.
 
+## Callable profiles
+
+The engine implements two callable profiles. `cel-string-bool/v1` takes named string/bool inputs and returns a bool. `cel-typed/v1` takes declared typed inputs and returns a declared output type ([typed-profile-spec.md](../src/cel-lifecycle/typed-profile-spec.md)). The executor and the WASM bridge accept only `cel-string-bool/v1` and refuse a typed bundle with `unsupported_profile`; the typed profile runs in the engine and the Go Host.
+
 ## Edge executor freeze
 
 On 2026-11-13, the maintainer froze the edge executor line until v1.0 ([#162](https://github.com/mohanraj00/entelos/issues/162)). The line has these parts: the WASM build of the executor, the browser bridge, the IndexedDB receipt log, `ingest` of executor logs, and the planned gomobile package.
