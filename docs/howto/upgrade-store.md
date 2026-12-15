@@ -61,7 +61,7 @@ If the CEL engine identity changed, build a bundle with the new `implementation_
 Propose it and qualify that snapshot with its plan.
 Use the [policy bundle procedure](policy-verdict.md) for a typed policy or conflict check.
 An accept of kind `model` satisfies neither requirement. An accept of kind `policy` satisfies only `policy`.
-After a build change, `approval` can still give `approved: true` if an earlier accept satisfies the requirement and the counts meet the verdict policy.
+After a build change, [`approval`](../operations/approval.md) can still give `approved: true` if an earlier accept satisfies the requirement and the counts meet the verdict policy.
 If `approval` gives `true`, name an accept that satisfies the requirement and has a valid report for the installed build.
 
 Record a human accept on the new report with `decide`.

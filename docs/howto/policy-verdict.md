@@ -62,7 +62,7 @@ Send `qualify` as the runner.
 
 Read the report status.
 Use [Record a human verdict](human-verdict.md) to accept and activate the passed report.
-For each policy change, use `decide` as the actor of kind `human` from the example context.
+For each policy change, send `decide` as `reviewer-a` with kind `human`, which you add to the example context in [Configure heads](configure-heads.md#install-the-context).
 
 ## Judge a candidate
 
