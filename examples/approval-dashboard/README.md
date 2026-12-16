@@ -43,7 +43,10 @@ The kit v1.1.0 also has `mu-citation` and `mu-excerpt`. The page does not use th
 The `proposal` read gives decision records. Each card shows the disposition, kind, actor and time.
 
 - The card uses `kind` from the record. A missing kind shows `not stated`. An unknown kind shows as text with a limit of 200 characters.
-- The Host writes a policy decision record when an active policy accepts or refuses through `policy_decide`. A `policy_verdict_ref` identifies a policy verdict and takes precedence over `kind`. A policy verdict does not count as a human verdict. A policy accept can approve a head with the `policy` requirement. See [POLICY.md](../../src/protocol/policy/POLICY.md).
+- The kind `policy` has two sources ([KINDS.md](../../src/protocol/verdict/KINDS.md#relation-to-the-policy-verdict)):
+  - A `decide` record of an actor that `actor_kinds` names as `policy`. The application runs the policy check and calls `decide` with its own credential. The record has `kind: "policy"` and no `policy_verdict_ref`.
+  - A record that `policy_decide` writes. It has `kind: "policy"` and a `policy_verdict_ref`. A `policy_verdict_ref` takes precedence over `kind`.
+- A policy verdict does not count as a human verdict, for either source. For the requirement rules of [POLICY.md](../../src/protocol/policy/POLICY.md#verdict-requirement), an accept of either source does not satisfy a head with the `human` requirement and satisfies a head with the `policy` requirement. On a `human` head, the Host ignores decisions with `policy_verdict_ref`; a `decide` record of a `policy` actor stays a decision on the snapshot but does not satisfy the requirement. The counts of `verdict_policy` count either source under the kind `policy` only.
 - The list cards and the proposal card in the evidence view show the proposal status. A proposal that awaits a verdict shows `Waits for a verdict`. A superseded snapshot or a proposal with the refusal `stale_qualification` shows a status that starts with `Stale:`.
 
 ## Run it
@@ -73,7 +76,7 @@ The unit cases of the harness also show that the pinned kit refuses a fill with 
 
 The test uses its own Host context. It leaves `reviewer-b` without a kind and adds the model reviewer `checker-m`, the `dashboard.policy` policy function and the `record.verdicts` head with the `policy` verdict requirement. This gives the test one stored verdict of each kind (`human`, `model`, `policy`) and one with no kind.
 
-The seed uses wire 1.5 for `policy_decide` and uses the returned decision reference to activate the bundle for `record.verdicts`. The harness reads that proposal through the API and checks the text and author of all four verdict cards. Unit cases cover an unknown kind with markup characters and a policy reference that conflicts with the kind.
+The seed uses wire 1.5 for `policy_decide` and uses the returned decision reference to activate the bundle for `record.verdicts`. The harness reads that proposal through the API and checks the text and author of all four verdict cards. Unit cases cover an unknown kind with markup characters, a policy reference that conflicts with the kind, and a hand-written `decide` record of a `policy` actor with kind `policy` and no `policy_verdict_ref`.
 
 The expected values come from APPROVAL.md, issue #302 and the seed steps. After the browser exits, `run.py` reads the proposal as `reviewer-b` through the API. It checks that the verdict record exists and that its reference is the reference that the page showed.
 

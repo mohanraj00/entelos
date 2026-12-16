@@ -190,12 +190,17 @@ function units() {
   const human = { format: 'entelos.record/1', kind: 'human', actor: 'reviewer-a', disposition: 'reject', reason: 'r',
     decided_at: '2026-11-22T09:00:00Z' };
   const conflict = { ...human, actor: 'dashboard.policy', policy_verdict_ref: 'sha256:' + '0'.repeat(64) };
+  // The other source of kind policy: a decide record of an actor that actor_kinds names as policy.
+  const decidedPolicy = { ...human, kind: 'policy', actor: 'format-check', disposition: 'accept',
+    reason: 'the format check passed.' };
   const { kind, ...untyped } = human;
   const unexpectedKind = '<b>x</b>' + '😀'.repeat(200);
   const unexpected = { ...human, kind: unexpectedKind };
   check('unit-verdict-kind', verdictKind(conflict) === 'policy' && verdictKind(human) === 'human'
     && verdictKind(untyped) === 'not stated' && verdictKind(unexpected) === unexpectedKind,
   [verdictKind(conflict), verdictKind(human), verdictKind(untyped), verdictKind(unexpected)]);
+  check('unit-policy-sources', verdictKind(decidedPolicy) === 'policy' && Object.hasOwn(conflict, 'policy_verdict_ref')
+    && !Object.hasOwn(decidedPolicy, 'policy_verdict_ref'), [verdictKind(decidedPolicy), Object.hasOwn(decidedPolicy, 'policy_verdict_ref')]);
   check('unit-superseded-is-stale', verdictStatus({ state: 'superseded', refusal: '' }).kind === 'stale', verdictStatus({ state: 'superseded' }));
   check('unit-wait-text', waitText(90) === '1 min' && waitText(3600 * 5 + 60) === '5 h 1 min' && waitText(-5) === 'clock went back by 5 s',
     [waitText(90), waitText(18060), waitText(-5)]);
@@ -206,6 +211,11 @@ function units() {
   check('unit-policy-card', card.dataset.state === 'default' && shadow(card).startsWith('Policy verdict: reject')
     && shadow(card).includes('Kindpolicy') && shadow(card).includes('does not count as a human verdict')
     && shadow(card).includes(author('system', 'dashboard.policy')), shadow(card));
+  const policyActorCard = put(box.appendChild(document.createElement('mu-card')), verdictCard(decidedPolicy, 'sha256:' + '2'.repeat(64)));
+  check('unit-policy-actor-card', policyActorCard.dataset.state === 'default' && shadow(policyActorCard).startsWith('Policy verdict: accept')
+    && shadow(policyActorCard).includes('Actorformat-check') && shadow(policyActorCard).includes('Kindpolicy')
+    && shadow(policyActorCard).includes('does not count as a human verdict') && shadow(policyActorCard).includes('the format check passed.')
+    && shadow(policyActorCard).includes(author('system', 'format-check')), shadow(policyActorCard));
   const humanCard = document.createElement('mu-card');
   box.append(humanCard);
   put(humanCard, verdictCard(human, 'sha256:' + '1'.repeat(64)));
