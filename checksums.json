@@ -386,6 +386,7 @@
   "src/lifecycle-core/pgstore/turn.go": "62826a3177600327b22cbd5b3f71e45bd444c9fe3ee4b5f61274e5a4100608d0",
   "src/lifecycle-core/pgstore/turn_test.go": "85b0fef788a9005dad0c03c473d274f6ac73f30f73564caee93d8fafe0240118",
   "src/lifecycle-core/pgstore/volume_test.go": "9b856d2330da2ead35412b7a9a7530d15c88d68a6acc8a93d3cf25d277471f60",
+  "src/lifecycle-core/pgstore/zz_scope_trial_test.go": "98e06618951f3ed3238a9f7947c9a10a49560c4cc1115701f9fbdbd4867c5e51",
   "src/lifecycle-core/policy.go": "ece43f9d51980e683f4e6d06c6205122d4ee1569ea59e7fce64b8b66d5ad9c3d",
   "src/lifecycle-core/policy_test.go": "de15b4857052c56c05643ede52e56d1d2311558117bf9738ee2d52652ecee445",
   "src/lifecycle-core/prerequisite.go": "bdf704a369b4c625add5a7216488f8cd6dd9e5d8efe4d58414ad4d27443f960a",
