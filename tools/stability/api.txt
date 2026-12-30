@@ -99,6 +99,7 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core func (StateChanges) Appl
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (SystemClock) Now() (string, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func ByteDigest(raw []byte) string
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckDecisionEvent(value any) Object
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckPublished(input ConsumerInput) ConsumerResult
 stable github.com/mohanraj00/entelos/src/lifecycle-core func CheckRequestKey(key any) (string, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckStepResult(req StepRequest, res StepResult) error
 stable github.com/mohanraj00/entelos/src/lifecycle-core func CheckTime(value string) error
@@ -136,6 +137,11 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core type CELRuntime struct {
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Candidate struct { SnapshotRef string BundleRef string EngineBuild string }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Clock interface { Now() (string, error) }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type CommitSteps struct { }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerActive struct { Collection string `json:"collection"` Partition string `json:"partition"` Ref string `json:"ref"` }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerEvent struct { EventRef string `json:"event_ref"` RecordRef string `json:"record_ref"` RecordKind string `json:"record_kind"` }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerInput struct { Signed []byte `json:"signed"` KeySet []byte `json:"keyset"` Subject ConsumerSubject `json:"subject"` Head *string `json:"head"` Active []ConsumerActive `json:"active"` Manifest []byte `json:"manifest"` Events []ConsumerEvent `json:"events"` }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerResult struct { Code string `json:"code"` Record Object `json:"record,omitempty"` RecordRef string `json:"record_ref,omitempty"` RecordKind string `json:"record_kind,omitempty"` }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerSubject struct { Scope string `json:"scope"` Function string `json:"function,omitempty"` Collection string `json:"collection,omitempty"` Partition string `json:"partition,omitempty"` }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type DiagnosticResult string
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type DiagnosticResultMetrics struct { Result DiagnosticResult `json:"result"` Count uint64 `json:"count"` Total time.Duration `json:"total_ns"` Max time.Duration `json:"max_ns"` }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type DiagnosticSpan struct { }

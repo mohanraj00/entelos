@@ -155,7 +155,6 @@ func requireBackupTools(t *testing.T, ctx context.Context, admin *pgxpool.Pool, 
 			t.Skip(message)
 		}
 	}
-
 }
 
 func backupDatabase(t *testing.T, ctx context.Context, admin *pgxpool.Pool) *pgxpool.Pool {
