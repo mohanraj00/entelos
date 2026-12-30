@@ -16,7 +16,8 @@ import (
 // TestDiagnosticRecovery proves the head and ordered receipt inputs after
 // restoring into a new database. An optional separate target server lets
 // an operator repeat exactly the fixture into an empty PostgreSQL instance.
-// The missing-object assertion requires the #300 check.
+// The missing-object assertion uses the check of historical object references
+// that #300 added.
 func TestDiagnosticRecovery(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()

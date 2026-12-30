@@ -152,6 +152,12 @@ func TestObservedWriterTurnTimeout(t *testing.T) {
 	if head, err := store.HeadCursor(t.Context()); err != nil || head != start {
 		t.Fatalf("timeout changed the head: %q %v", head, err)
 	}
+	canceled, cancel := context.WithCancel(t.Context())
+	var stopped lifecycle.Diagnostics
+	time.AfterFunc(100*time.Millisecond, cancel)
+	if cursor, done, err := store.AcquireWriterTurnObserved(canceled, time.Minute, &stopped); storetest.Code(err) != "store_error" || cursor != "" || done != nil {
+		t.Fatalf("canceled acquisition: cursor %q, release %v, error %v", cursor, done != nil, err)
+	}
 	release()
 	check := func(d *lifecycle.Diagnostics, result lifecycle.DiagnosticResult, want uint64) {
 		t.Helper()
@@ -170,6 +176,7 @@ func TestObservedWriterTurnTimeout(t *testing.T) {
 		t.Fatal("writer turn metric missing")
 	}
 	check(&diagnostics, lifecycle.DiagnosticTimeout, 1)
+	check(&stopped, lifecycle.DiagnosticAborted, 1)
 	// A fresh process-local collector begins empty even when the store is
 	// reopened at the same cursor.
 	var restarted lifecycle.Diagnostics

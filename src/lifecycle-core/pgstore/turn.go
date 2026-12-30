@@ -67,6 +67,12 @@ func (s *Store) AcquireWriterTurnObserved(ctx context.Context, maxWait time.Dura
 			span.End(lifecycle.DiagnosticAborted)
 			panic(failure)
 		}
+		// The fault of a canceled wait is a store_error, which counts as a failure.
+		var f *lifecycle.Fault
+		if errors.As(err, &f) && f.Code == "store_error" && errors.Is(ctx.Err(), context.Canceled) {
+			span.End(lifecycle.DiagnosticAborted)
+			return
+		}
 		span.EndError(err)
 	}()
 	return s.AcquireWriterTurn(ctx, maxWait)

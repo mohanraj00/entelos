@@ -17,7 +17,6 @@ These issues are not in v1.2.0 and have no milestone.
 | Issue | Scope |
 |---|---|
 | [#298](https://github.com/mohanraj00/entelos/issues/298) | Index the record scopes, so that `inspect` does not read each object. |
-| [#300](https://github.com/mohanraj00/entelos/issues/300) | Find an absent object row in the PostgreSQL store check. |
 | [#329](https://github.com/mohanraj00/entelos/issues/329) | Bounded workflow diagnostics, a paired writer comparison and independent restore evidence. |
 
 ## Release milestones
