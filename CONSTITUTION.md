@@ -1,6 +1,6 @@
 # Entelos constitution
 
-Version 1, 2026-11-09.
+Version 2, 2026-12-14.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Keep the complete path visible: source -> proposal -> qualification -> approval 
 
 Reuse existing language and storage tools. Applications supply source authority, rule/data content, independent expectations, admission/learning policy, authentication, retention and effects. A passing test does not grant serving authority. Content hashes are identities, not signatures.
 
-The current callable profile is string/bool input and bool output. APIs and records are unstable. Source-reference support, compatibility and operating limits are defined in [SUPPORT.md](docs/SUPPORT.md) and [SECURITY.md](SECURITY.md). A new profile or guarantee needs an explicit workflow, contract and relevant conformance checks.
+The engine implements two callable profiles. `cel-string-bool/v1` takes named string/bool inputs and returns a bool. `cel-typed/v1` takes declared typed inputs and returns a declared output type ([typed-profile-spec.md](src/cel-lifecycle/typed-profile-spec.md)). The executor and the WASM bridge accept only `cel-string-bool/v1` and refuse a typed bundle with `unsupported_profile`; the typed profile runs in the engine and the Go Host. APIs and records are unstable. Source-reference support, compatibility and operating limits are defined in [SUPPORT.md](docs/SUPPORT.md) and [SECURITY.md](SECURITY.md). A new profile or guarantee needs an explicit workflow, contract and relevant conformance checks.
 
 ## Principles
 
@@ -57,6 +57,10 @@ Change this constitution when the owner changes direction or evidence changes a 
 Change the governance block only with a new version of the template in `mohanraj00/.github`.
 
 ## Version log
+
+### Version 2, 2026-12-14
+
+Name both callable profiles in `## Boundaries`: `cel-string-bool/v1` and `cel-typed/v1`, and say which surfaces accept each. Reason: the engine has implemented `cel-typed/v1` since v0.4.0, so the constitution's single "string/bool input and bool output" sentence disagreed with the code and with `README.md`.
 
 ### Version 1, 2026-11-09
 
