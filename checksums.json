@@ -370,6 +370,7 @@
   "src/lifecycle-core/pgstore/doc.go": "17c45566034fee6ef555a2ee4059d2376d3b587d2e7795edd5d40af4f40a62be",
   "src/lifecycle-core/pgstore/go.mod": "c006a58d6f8636652b61c940bb8b85ece8c9cdac1834f2bd1426a9ea327a36a2",
   "src/lifecycle-core/pgstore/go.sum": "b597c34efce107cfd1b51c7a5383820141c3d23bf480a879d36a1cb95cc5b4fa",
+  "src/lifecycle-core/pgstore/inspect_volume_test.go": "8af3e7bf7e56497922ebe04670c7eb1c939309bf1e339ae43a63d369103ee47c",
   "src/lifecycle-core/pgstore/missing_object_test.go": "72ebc4c81e3ba0c1e9c63ce18db47bcaa3b4c87c4af7574215afaecd260e615a",
   "src/lifecycle-core/pgstore/pgstore_test.go": "6375d4c65449d8c2488e2183ab4ea377ed271486329f1726529cafc6f6782e0c",
   "src/lifecycle-core/pgstore/restore_test.go": "9c3269f0ce4d5e029d3d4c1b16becd2dbe30060244f7babae9a19847ddd73cfb",
