@@ -8,7 +8,7 @@ Move an approved notes candidate to a new menu head and inspect only its conflic
 
 Use the [example context](configure-heads.md).
 Activate the old `menu/main` manifest, then approve and activate a `notes/main` candidate that requires it.
-Keep its snapshot reference and the old menu candidate reference.
+Keep the notes `candidate.ref`, its snapshot reference and the old menu candidate reference.
 Keep the activation `event_ref` for each of the old menu and notes.
 Use wire protocol 1.4 or 1.5, or call the embedded Host.
 
@@ -19,12 +19,12 @@ Use the bundle steps in [Get a policy verdict](policy-verdict.md) with function 
 Use `check.cel` as the source file and `["changed","removed"]` as `caller_variables`.
 Use `check/cases.json` for the independent plan and `policy/limits.json` for the limits.
 Qualify, accept and activate the check as shown in [Record a human verdict](human-verdict.md).
-Use the actor of kind `human` from the example context.
+Use `reviewer-a` with kind `human`, which you add to the example context in [Configure heads](configure-heads.md#install-the-context).
 Include the Host's UTC date in the check activation interval.
 
 ## Rebase the notes
 
-Check `approval` for the layer. The result must give `approved: true`.
+Check [`approval`](../operations/approval.md) as a reader with the notes `candidate.ref`. The result must give `approved: true`.
 If only a model accepted the layer, get an accept that satisfies the layer head's requirement.
 On a human head, a policy actor's accept also needs a current accept from a person.
 

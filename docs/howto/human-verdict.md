@@ -10,7 +10,7 @@ Use the example [head configuration](configure-heads.md).
 Get a qualified report for `content:menu/main`.
 Use the independent plan and the separate author, runner and reviewer identities.
 Give the reviewer access to the proposal evidence.
-Use the actor of kind `human` from the example context.
+Use `reviewer-a` with kind `human`, which you add to the example context in [Configure heads](configure-heads.md#install-the-context).
 
 Use [HTTP](serve-http.md) with protocol 1.5, or call the embedded Host.
 Add the current `expected_revision` and a new `request_key` to each write.

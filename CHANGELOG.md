@@ -51,8 +51,8 @@ These steps are for a store and a caller of v1.1.0.
    - If your application runs its own policy check and calls `decide`, set the requirement `policy` for that head, and give the service actor the kind `policy`.
    - If your caller names an accept that does not satisfy the requirement in `activate`, change it to name a satisfying accept with a valid report (#313). On a head with the requirement `human`, name the accept of a person. An accept of a `model` actor does not satisfy the requirement `policy`.
 4. Start the Hosts. Each stored record keeps its bytes and its Git object ID.
-5. Qualify again. The lifecycle build of this release is different from that of v1.1.0, because the core Go source files changed ([RUNNER.md](src/lifecycle-core/RUNNER.md#lifecycle-build)). The Host refuses `decide`, `activate`, `load`, `invoke` and `replay` for a report or a receipt of the v1.1.0 build with `implementation_unavailable`, until you do these steps. [The upgrade guide](docs/howto/upgrade-store.md) gives the order for policies, conflict checks and layers.
-   - For each active function: run `qualify` with the snapshot and its plan, accept the new report with `decide`, and run `activate` with `supersedes` for the old activation. Then run `load`.
+5. Qualify again. The lifecycle build of this release is different from that of v1.1.0, because the core Go source files changed ([RUNNER.md](src/lifecycle-core/RUNNER.md#lifecycle-build)). The Host refuses `decide`, `activate`, `load`, `invoke` and `replay` for a report or a receipt of the v1.1.0 build with `implementation_unavailable`. The steps below qualify the active functions and open proposals again on the new build. An exact replay of a v1.1.0 receipt always needs the v1.1.0 build (step 1). [The upgrade guide](docs/howto/upgrade-store.md) gives the order for policies, conflict checks and layers.
+   - For each active function: run `qualify` with the snapshot and its plan, accept the new report with `decide`, and run `activate` with `supersedes` for the old activation. Then run `load` for a rule, or read the selection with `resolve` for content, as [the upgrade guide](docs/howto/upgrade-store.md) says.
    - For each open proposal that has a report: run `qualify` again, then `decide` on the new report.
    - Do not use `approved: true` of the `approval` read as proof that `activate` will succeed. After the new build, the read can give `true` for an accept on a report of the v1.1.0 build.
    - On a head with the requirement `human`, get an accept from a person for each open item or layer that only a `model` or `policy` actor accepted. Active items stay active.
@@ -62,6 +62,14 @@ These steps are for a store and a caller of v1.1.0.
 8. PostgreSQL adapter (#284): it is an option, and you can skip it. It is in its own Go module, `github.com/mohanraj00/entelos/src/lifecycle-core/pgstore`, with the tag `src/lifecycle-core/pgstore/v1.2.0`. There is no import from a Git or SQLite store ([#287](https://github.com/mohanraj00/entelos/issues/287)). A new PostgreSQL store starts a new history. Keep the old store for replay. See [Select a store](docs/howto/select-store.md).
 9. Approval dashboard (#302): if you copied `view.js` from the example, copy the new file.
 10. Each stable Go declaration of v1.1.0 stays, so a caller of the Go API needs no change for a signature.
+
+### Corrections after the tag
+
+These text corrections came after the `v1.2.0` tag. The tagged content and the code do not change.
+
+- Upgrade step 5 now gives an exact replay of a v1.1.0 receipt its own requirement, and names `resolve` for content.
+- The [rebase](docs/howto/rebase-layer.md), [human verdict](docs/howto/human-verdict.md) and [policy verdict](docs/howto/policy-verdict.md) guides name the example reviewer actor configured in [Configure heads](docs/howto/configure-heads.md).
+- The [rebase](docs/howto/rebase-layer.md) and [upgrade](docs/howto/upgrade-store.md) guides link the `approval` read, and the rebase guide names the role `reader` and the notes `candidate.ref`.
 
 ## v1.1.0 (2026-12-01)
 
