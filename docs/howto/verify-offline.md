@@ -1,6 +1,6 @@
 # Verify a record offline
 
-This page describes the v1.2.0 release.
+The signature-verifier steps describe v1.2.0. The `CheckPublished` section describes the experimental consumer check in the unreleased v1.3 source.
 
 Verify the signature and the record bytes with a trusted public key set.
 
@@ -51,6 +51,20 @@ Check the record kind, scope and subject for your use.
 For an activation, check the snapshot and candidate references, `base`, the `from` and `until` interval, `applicability` and `requires` when present.
 If you need the current selection, read `resolve` from the Host for the intended date.
 Check each item against its digest and size before you serve the item bytes.
+
+## Compare the activation with the local head
+
+The source reference has a consumer check, `CheckPublished`, for a caller that keeps its head and the active prerequisite heads. Pass the original signed document and key-set bytes, the trusted subject, the current head, the prerequisite references, the exact received manifest bytes and the accepted-event identities for the trusted signer and subject. A nil head means unknown. A pointer to an empty string is the known first head. Supply an empty `Events` list for a known empty history and nil when the history is unknown. Suspension checks that its targets are known events and returns the signed ordered list.
+
+For a CEL candidate, the manifest reference includes its media type and a zero byte before the text. Content uses the SHA-256 of the manifest bytes alone. See [Consumer check](../../src/protocol/activation/ACTIVATION.md#consumer-check) for the refusal order and local-state rules.
+
+The browser reference uses the same Go check in WebAssembly. Build it with `GOOS=js GOARCH=wasm go -C src/lifecycle-core build -o "$GUIDE_WORK/entelos-consumer.wasm" ./cmd/entelos-consumer-wasm`, and load the Go release's `wasm_exec.js` with [entelos-consumer.mjs](../../src/protocol/activation/web/entelos-consumer.mjs). Pass the module bytes to `loadConsumerVerifier` and use the returned check function with the `ConsumerInput` JSON shape. Byte arrays are base64-encoded strings in that shape. The check performs no network request.
+
+A result of `ok` verifies the received record against the supplied local state. It cannot establish that no newer record exists, that a key set is fresh or that all item bodies arrived. For `replayed`, acknowledge the identical accepted record and make no new state change.
+
+For `event_conflict` or `target_mismatch`, refuse the update and recover trusted event history from evidence of earlier acceptance as needed. A target can also be an event that the Host activated before it had a signing key. There is then no published record reference to recover. A publisher refusal prevents the suspension from committing on the Host, so the target can stay active. Before installing a publisher on an existing Host, ask the owner to resolve these events and reconcile the Host and consumer state through a separate approved procedure. If this is not possible, do not install the publisher on that Host. The reference check has no recovery for a missing published record. Do not add an accepted identity without evidence of acceptance.
+
+Keep accepted-event identities until the application verifies checkpoint evidence proving safe compaction. Do not discard them by time alone or truncate unverified history. For `ok`, check item digests and commit the new event identity and update together in one local transaction.
 
 ## Expected result
 

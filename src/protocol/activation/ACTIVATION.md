@@ -6,6 +6,8 @@ This file also specifies the suspension record: one self-contained statement of 
 
 Status: **implemented, experimental**. The Go Host writes and signs the two records, and calls the optional publisher ([activation.go](../../lifecycle-core/activation.go)). The schemas and the vectors in this directory are the contract. The vectors have expected values that a person wrote from this text. No candidate output made them. [`check_spec.py`](check_spec.py) applies the rules of this file to the vectors, without a Host. The Go tests `TestActivationVectors` and `TestSuspensionVectors` apply the Go mapping and the Go rules to the same vectors.
 
+The experimental consumer check uses `vectors/consumer-cases.json`, which `make_consumer_vectors.py` generates from the public fixtures. `check_spec.py` calls `check_consumer.py` for the independent check. The Go test `TestConsumerActivationVectors` and the browser check use the same cases.
+
 ## Terms
 
 | Term | Meaning |
@@ -159,6 +161,47 @@ A suspension record and an activation record never pass the rules of the other k
 - The signature covers the media type of the record kind. Thus a signed record with a changed `record_kind` fails the signature check of SIGNED.md.
 - The record tables are different. A suspension record has the field `actor` and no `candidate`. Each one fails rule `unknown_field` or rule `schema` of the other kind.
 
+## Consumer check
+
+The reference check of [#317](https://github.com/mohanraj00/entelos/issues/317) accepts the exact signed document, trusted key-set bytes, a local subject, the current candidate head, the active candidate of each prerequisite head, the received manifest bytes, and trusted accepted-event history. A CEL subject has `scope` and `function`. A content subject has `scope`, `collection` and `partition`, and its function is derived from those names. The local head is unknown, empty, or an exact candidate reference. Unknown and empty are distinct.
+
+The Go entry point is `CheckPublished`. The browser form uses the same input and result vocabulary. The check calls no Host, reads no clock and makes no change to consumer state.
+
+### Accepted-event history
+
+The `events` input is a list of identities of records that the application already accepted for this trusted signer and exact local subject. Each entry has `event_ref`, `record_ref` and `record_kind` (`activation` or `suspension`). The references are exact SHA-256 content references. Each event reference occurs once. The application supplies this history from its trusted committed state. An unknown or unavailable history is null or absent. An empty list is a known history with no relevant accepted events.
+
+The application retains accepted-event identities until it verifies checkpoint evidence that proves safe compaction. The checkpoint must preserve the ability to recognize every accepted delivery and event target that can still arrive, either by keeping the relevant identities or by establishing that the removed identities cannot be needed. An arbitrary retention time or unverified truncation does not establish completeness. If the application cannot establish the history, it supplies unknown history and the verifier refuses. The reference check does not verify a checkpoint format or certify the completeness of a supplied list. The application owns checkpoint verification and the trusted history. A removed target still missing from the supplied history gives `target_mismatch`.
+
+An event can predate the signing key. The Host then made no activation or suspension record for that event. A consumer of published records has no accepted record reference for it. Before the owner installs a publisher on an existing Host, the owner checks for events that the Host can still suspend and for which the consumer has no accepted identity. A suspension that names such a target gives `target_mismatch`. The publisher refuses the write, the Host commits nothing, and an active target can stay active.
+
+If an authentic published record and evidence of its acceptance exist, recover the trusted identity from that evidence. If no published record exists, the reference check has no recovery procedure. The owner must resolve the affected events and reconcile the Host and consumer state through a separate approved procedure before installing the publisher on that Host. If the owner cannot do this, the publisher installation remains on hold. Do not invent a record reference or add an identity without evidence of acceptance. The verifier continues to refuse the target while its accepted identity is absent.
+
+### Consumer rules
+
+After parsing the key set and applying the existing signature and record rules, the reference check applies these steps in order. The first refusal or repeat gives the result.
+
+| Step | Rule | Result |
+|---|---|---|
+| 1 | The signed record names the exact local subject. For an activation, its candidate kind agrees with the subject kind. | `subject_mismatch` |
+| 2 | The accepted-event history is present, each entry has the two exact references and a published record kind, and no two entries name the same event reference. | `invalid_consumer_state` |
+| 3 | If the signed event reference is in the history, its signed record reference and kind agree. An exact match ends the check without further activation or suspension checks. | `event_conflict` for a disagreement, `replayed` for an exact match |
+| 4 | For a new activation, the consumer knows its local head, including a known empty initial head. | `head_unknown` |
+| 5 | The activation `base` equals that head. | `base_mismatch` |
+| 6 | The activation candidate names the exact received manifest bytes. | `candidate_mismatch` |
+| 7 | Every activation `requires` entry has exactly one matching active reference of that content head. | `requires_mismatch` |
+| 8 | For a new suspension, each signed target is an event reference in the accepted history. | `target_mismatch` |
+
+For step 6, let M be the received manifest bytes. A content candidate ref is the SHA-256 of M. A CEL bundle candidate ref is the SHA-256 of `application/vnd.cel-handoff.bundle+json`, a byte of value zero, and M. A missing manifest gives `candidate_mismatch`. The check never parses and serializes M again.
+
+A new suspension uses the subject, history, identity and target checks after signature and shape verification. On success it returns the signed ordered list of all targets. A target can name an accepted activation or suspension. The application still interprets the suspension interval and masks in its own store.
+
+The code `ok` gives the verified record, record kind and record reference for a new update. The interval and applicability remain uninterpreted. The code `replayed` acknowledges an already accepted identical record; it supplies no new record and the application makes no state change. An exact repeat is recognized even if the consumer's head moved or a prerequisite changed after the first acceptance. The current signature and subject still have to verify. An event-reference conflict is a refusal, even if the candidate itself would otherwise agree with the local state. The verified key may be retired under the existing signature rules. A revoked key or invalid signature cannot give `replayed`.
+
+An accepted old proposal may be an intermediate base between two activations. If the local head differs from the base of a new activation, `base_mismatch` is a local disagreement. Recover the missing lineage or a trusted checkpoint. A publisher can receive the exact same signed bytes again after an accept when the Host did not commit. The application acknowledges `replayed` without a second state update. It records the new accepted event and installs the update atomically on `ok`.
+
+The check preserves the existing acceptance of a retired signing key. Complete delivery order, trusted key-set freshness and key distribution remain caller responsibilities. The result cannot establish that no newer record or suspension exists. The caller checks each received manifest item's digest and size before installation.
+
 ## Publisher
 
 The publisher is an adapter of the embedding host. The Go interface is `Publisher`, and `Host.SetPublisher` installs it. It has one operation, `Publish`: give the bytes of the published record and of its signed record to a consumer, and get an accept or a refusal with a reason. The bytes are the bytes that the store keeps. The `record_kind` of the signed record tells the consumer if the record is an activation record or a suspension record.
@@ -266,6 +309,8 @@ Each item of `records` has:
 [`vectors/suspension-cases.json`](vectors/suspension-cases.json) has the same two lists for the suspension record. Each item of its `mappings` has only the `event` in `records`, and its `expect` is the suspension record, or `{"none": true}` for an event that has no suspension record. `check_spec.py` does the five checks on this file with the suspension mapping, the suspension schema and the suspension rules table.
 
 The Go tests `TestActivationVectors` and `TestSuspensionVectors` do checks 1 to 3 with the Go mapping and the Go rules. Agreement of the checker, the Go code and the vectors shows that the three agree with each other. It does not show that the text is correct.
+
+[`vectors/consumer-cases.json`](vectors/consumer-cases.json) has one list, `cases`. Each item has a unique `name`, a consumer `input` and an `expect` result. The expected results are literals in [`make_consumer_vectors.py`](make_consumer_vectors.py). [`check_spec.py`](check_spec.py) compares the document with the generator and calls [`check_consumer.py`](check_consumer.py) to apply the independent signature, record and consumer rules. The self-test changes a copy of the cases and checks the rule results without using the generator comparison. `TestConsumerActivationVectors` and the browser check compare the Go and WebAssembly results with the same expected results.
 
 ## Limits
 
