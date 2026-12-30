@@ -97,7 +97,20 @@ func open(t *testing.T, pool *pgxpool.Pool, name string) *pgstore.Store {
 }
 
 func opener(pool *pgxpool.Pool) func(t *testing.T) lifecycle.Store {
-	return func(t *testing.T) lifecycle.Store { return open(t, pool, newName(t)) }
+	return func(t *testing.T) lifecycle.Store {
+		name := newName(t)
+		checkOnCleanup(t, pool, name)
+		return open(t, pool, name)
+	}
+}
+
+func checkOnCleanup(t *testing.T, pool *pgxpool.Pool, name string) {
+	t.Helper()
+	t.Cleanup(func() {
+		if err := pgstore.Check(context.Background(), pool, name); err != nil {
+			t.Errorf("check of valid store: %v", err)
+		}
+	})
 }
 
 func storeID(t *testing.T, pool *pgxpool.Pool, name string) int64 {
@@ -124,6 +137,7 @@ func TestStoragePortCases(t *testing.T) {
 	pool := testPool(t)
 	storetest.RunPort(t, func(t *testing.T) (lifecycle.Store, func() lifecycle.Store) {
 		name := newName(t)
+		checkOnCleanup(t, pool, name)
 		reopen := func() lifecycle.Store { return open(t, pool, name) }
 		return reopen(), reopen
 	})
@@ -137,12 +151,14 @@ func TestStoreRefusesRequestMapChanges(t *testing.T) {
 func TestActivationRace(t *testing.T) {
 	pool := testPool(t)
 	name := newName(t)
+	checkOnCleanup(t, pool, name)
 	storetest.RunActivationRace(t, open(t, pool, name), open(t, pool, name))
 }
 
 func TestReopensExactState(t *testing.T) {
 	pool := testPool(t)
 	name := newName(t)
+	checkOnCleanup(t, pool, name)
 	reopen := func() lifecycle.Store { return open(t, pool, name) }
 	storetest.RunReopenExactState(t, open(t, pool, name), reopen, open(t, pool, newName(t)))
 }
@@ -150,6 +166,7 @@ func TestReopensExactState(t *testing.T) {
 func TestLifecyclePath(t *testing.T) {
 	pool := testPool(t)
 	name := newName(t)
+	checkOnCleanup(t, pool, name)
 	storetest.RunLifecyclePath(t, func() lifecycle.Store { return open(t, pool, name) })
 }
 
@@ -158,6 +175,7 @@ func TestLifecyclePath(t *testing.T) {
 func TestPublisherSuccessBeforeCommitFailure(t *testing.T) {
 	pool := testPool(t)
 	name := newName(t)
+	checkOnCleanup(t, pool, name)
 	store := open(t, pool, name)
 	trigger := "fail_commit_" + strconv.FormatInt(storeID(t, pool, name), 10)
 	exec(t, pool, `CREATE OR REPLACE FUNCTION public.entelos_test_fail() RETURNS trigger LANGUAGE plpgsql AS
@@ -177,6 +195,7 @@ func TestPublisherSuccessBeforeCommitFailure(t *testing.T) {
 func TestPublisherHoldsRowLock(t *testing.T) {
 	pool := testPool(t)
 	name := newName(t)
+	checkOnCleanup(t, pool, name)
 	storetest.RunPublisherHoldsRoot(t, open(t, pool, name), open(t, pool, name), func(t *testing.T, err error, elapsed time.Duration) {
 		if storetest.Code(err) != "stale_revision" || elapsed > time.Second {
 			t.Errorf("competing write took %s, want stale_revision at once: %v", elapsed, err)
@@ -189,6 +208,7 @@ func TestPublisherHoldsRowLock(t *testing.T) {
 func TestTerminatedWriterKeepsNothing(t *testing.T) {
 	pool := testPool(t)
 	name := newName(t)
+	checkOnCleanup(t, pool, name)
 	storetest.RunCommitInterrupted(t, open(t, pool, name), func() {
 		// The tests do not run in parallel, so only the writer holds a
 		// row lock on entelos.stores now.
