@@ -159,6 +159,30 @@ A suspension record and an activation record never pass the rules of the other k
 - The signature covers the media type of the record kind. Thus a signed record with a changed `record_kind` fails the signature check of SIGNED.md.
 - The record tables are different. A suspension record has the field `actor` and no `candidate`. Each one fails rule `unknown_field` or rule `schema` of the other kind.
 
+## Consumer check
+
+The reference check of [#317](https://github.com/mohanraj00/entelos/issues/317) accepts the exact signed document, trusted key-set bytes, a local subject, the current candidate head, the active candidate of each prerequisite head and the received manifest bytes. A CEL subject has `scope` and `function`. A content subject has `scope`, `collection` and `partition`, and its function is derived from those names. The local head is unknown, empty, or an exact candidate reference. Unknown and empty are distinct.
+
+The Go entry point is `CheckPublished`. The browser form uses the same input and result vocabulary. The check calls no Host, reads no clock and makes no change to consumer state.
+
+After parsing the key set and applying the existing signature and record rules, the reference check applies these steps in order. The first refusal gives the result.
+
+| Step | Rule | Result |
+|---|---|---|
+| 1 | The signed record names the exact local subject. For an activation, its candidate kind agrees with the subject kind. | `subject_mismatch` |
+| 2 | For an activation, the consumer knows its local head, including a known empty initial head. | `head_unknown` |
+| 3 | The activation `base` equals that head. | `base_mismatch` |
+| 4 | The activation candidate names the exact received manifest bytes. | `candidate_mismatch` |
+| 5 | Every activation `requires` entry has exactly one matching active reference of that content head. | `requires_mismatch` |
+
+For step 4, let M be the received manifest bytes. A content candidate ref is the SHA-256 of M. A CEL bundle candidate ref is the SHA-256 of `application/vnd.cel-handoff.bundle+json`, a byte of value zero, and M. A missing manifest gives `candidate_mismatch`. The check never parses and serializes M again.
+
+Suspension uses only the subject check after signature and shape verification. On success it returns the signed ordered list of all targets. The caller must find each target in its accepted event history before applying a suspension. A target can name a suspension rather than an activation.
+
+The success code `ok` gives the verified record, record kind and record reference. The interval and applicability remain uninterpreted. An accepted old proposal may be an intermediate base between two activations. If the local head differs from the base of the received activation, `base_mismatch` is a local disagreement. Recover the missing lineage or a trusted checkpoint. A publisher may receive the exact same signed bytes again after an accept when the Host did not commit. A consumer that keeps its accepted event and record references can identify that repeat after signature and subject verification, acknowledge it without a second state update, and preserve its current head. Without that history, replay and delivery order cannot be established from the signed record alone. A repeated activation checked against its newly installed candidate head gives `base_mismatch` if the base differs.
+
+The check preserves the existing acceptance of a retired signing key. Key-set freshness and key distribution remain caller responsibilities. The result cannot establish that no newer record or suspension exists. The caller checks each received manifest item's digest and size and installs the accepted update atomically in its own store.
+
 ## Publisher
 
 The publisher is an adapter of the embedding host. The Go interface is `Publisher`, and `Host.SetPublisher` installs it. It has one operation, `Publish`: give the bytes of the published record and of its signed record to a consumer, and get an accept or a refusal with a reason. The bytes are the bytes that the store keeps. The `record_kind` of the signed record tells the consumer if the record is an activation record or a suspension record.

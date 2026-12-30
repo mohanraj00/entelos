@@ -78,6 +78,7 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core func (StateChanges) Appl
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (SystemClock) Now() (string, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func ByteDigest(raw []byte) string
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckDecisionEvent(value any) Object
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckPublished(input ConsumerInput) ConsumerResult
 stable github.com/mohanraj00/entelos/src/lifecycle-core func CheckRequestKey(key any) (string, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func CheckStepResult(req StepRequest, res StepResult) error
 stable github.com/mohanraj00/entelos/src/lifecycle-core func CheckTime(value string) error
@@ -115,6 +116,10 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core type CELRuntime struct {
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Candidate struct { SnapshotRef string BundleRef string EngineBuild string }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Clock interface { Now() (string, error) }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type CommitSteps struct { }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerActive struct { Collection string `json:"collection"` Partition string `json:"partition"` Ref string `json:"ref"` }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerInput struct { Signed []byte `json:"signed"` KeySet []byte `json:"keyset"` Subject ConsumerSubject `json:"subject"` Head *string `json:"head"` Active []ConsumerActive `json:"active"` Manifest []byte `json:"manifest"` }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerResult struct { Code string `json:"code"` Record Object `json:"record,omitempty"` RecordRef string `json:"record_ref,omitempty"` RecordKind string `json:"record_kind,omitempty"` }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerSubject struct { Scope string `json:"scope"` Function string `json:"function,omitempty"` Collection string `json:"collection,omitempty"` Partition string `json:"partition,omitempty"` }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Fault struct { Code, Message, Stage string }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type FileClock struct { Path string }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type GitResult struct { Code int Stdout, Stderr []byte }

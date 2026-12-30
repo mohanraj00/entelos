@@ -20,6 +20,7 @@ HERE=Path(__file__).resolve().parent
 os.environ.setdefault('PROTOCOL_TEST_WORK',tempfile.gettempdir())
 sys.path.insert(0,str(HERE.parent))
 from test_protocol import SchemaError, validate  # noqa: E402
+import check_consumer  # noqa: E402
 
 SCHEMA=json.loads((HERE/'schema'/'activation.schema.json').read_text())
 SUSPENSION_SCHEMA=json.loads((HERE/'schema'/'suspension.schema.json').read_text())
@@ -223,11 +224,13 @@ def main():
     suspension=json.loads((HERE/'vectors'/SUSPENSION['file']).read_text())
     missed,changes=self_test(doc)
     suspension_missed,suspension_changes=suspension_self_test(suspension)
-    errors=run(doc)+missed+['suspension: '+e for e in run(suspension,SUSPENSION)]+suspension_missed
+    consumer=json.loads((HERE/'vectors'/'consumer-cases.json').read_text())
+    consumer_errors=check_consumer.run(consumer,judge,judge_suspension)+check_consumer.self_test(consumer,judge,judge_suspension)
+    errors=run(doc)+missed+['suspension: '+e for e in run(suspension,SUSPENSION)]+suspension_missed+consumer_errors
     print(json.dumps({'passed':not errors,'mappings':len(doc['mappings']),'records':len(doc['records']),'self_test_changes':changes,
                       'suspension_mappings':len(suspension['mappings']),'suspension_records':len(suspension['records']),
-                      'suspension_self_test_changes':suspension_changes,'errors':errors,
-                      'scope':'Activation record and suspension record vectors: the mapping from stored records, the record schemas, rule order and refusal codes. No Host ran.'},indent=1))
+                      'suspension_self_test_changes':suspension_changes,'consumer_cases':len(consumer['cases']),'errors':errors,
+                      'scope':'Activation, suspension and consumer vectors: record mapping, schemas, rule order, signature and local-state refusals. No Host ran.'},indent=1))
     return 1 if errors else 0
 
 

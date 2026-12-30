@@ -182,6 +182,14 @@ try:
  client_results=json.loads(client_path.read_text()) if client_path.exists() else {'status':'failed','error':'run.py wrote no results.json','stderr':client.stderr}
  check('sidecar-client','Does a client that talks only to the sidecar socket complete propose, qualify, decide, activate and invoke?',
        client.returncode==0 and client_results['status']=='passed',{k:client_results.get(k) for k in ['status','error','checks']})
+ # The offline consumer checker uses the same Go source in Chromium.
+ consumer_module=w/'bin/entelos-consumer.wasm'
+ consumer_build=run('build-consumer-wasm',['go','build','-mod=readonly','-trimpath','-buildvcs=false','-o',consumer_module,'./cmd/entelos-consumer-wasm'],core,wasm_env)
+ check('consumer-wasm-build','Does the offline reference verifier build for a browser?',consumer_build.returncode==0,{'exit_code':consumer_build.returncode})
+ consumer_out=w/'executor/consumer-browser.json'
+ consumer_browser=run('consumer-browser',[sys.executable,'-B',ROOT/'src/protocol/activation/web/browser_consumer_check.py','--module',consumer_module,'--wasm-exec',lib/'wasm_exec.js','--work',w/'consumer-browser','--out',consumer_out])
+ consumer_result=json.loads(consumer_out.read_text()) if consumer_out.exists() else {'status':'failed','errors':['no browser result']}
+ check('consumer-browser','Does Chromium return each independent activation consumer vector result by case identity?',consumer_browser.returncode==0 and consumer_result['status']=='passed',consumer_result)
  # The same module in a headless Chromium browser (decision 0002). ENTELOS_BROWSER names the browser; CI sets it.
  browser_work=w/'browser-vectors';browser_out=w/'executor/browser.json'
  browser_vectors=run('browser-vectors',[sys.executable,'-B',handoff/'web/browser_check.py','--module',module,'--wasm-exec',lib/'wasm_exec.js','--work',browser_work,'--out',browser_out])

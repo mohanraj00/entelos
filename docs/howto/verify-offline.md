@@ -52,6 +52,16 @@ For an activation, check the snapshot and candidate references, `base`, the `fro
 If you need the current selection, read `resolve` from the Host for the intended date.
 Check each item against its digest and size before you serve the item bytes.
 
+## Compare the activation with the local head
+
+The source reference has a consumer check, `CheckPublished`, for a caller that keeps its head and the active prerequisite heads. Pass the original signed document and key-set bytes, the trusted subject, the current head, the prerequisite references and the exact received manifest bytes. A nil head means unknown. A pointer to an empty string is the known first head. Suspension returns its ordered event targets.
+
+For a CEL candidate, the manifest reference includes its media type and a zero byte before the text. Content uses the SHA-256 of the manifest bytes alone. See [Consumer check](../../src/protocol/activation/ACTIVATION.md#consumer-check) for the refusal order and local-state rules.
+
+The browser reference uses the same Go check in WebAssembly. Build it with `GOOS=js GOARCH=wasm go -C src/lifecycle-core build -o "$GUIDE_WORK/entelos-consumer.wasm" ./cmd/entelos-consumer-wasm`, and load the Go release's `wasm_exec.js` with [entelos-consumer.mjs](../../src/protocol/activation/web/entelos-consumer.mjs). Pass the module bytes to `loadConsumerVerifier` and use the returned check function with the `ConsumerInput` JSON shape. Byte arrays are base64-encoded strings in that shape. The check performs no network request.
+
+A result of `ok` verifies the received record against the supplied local state. It cannot establish that no newer record exists, that a key set is fresh or that all item bodies arrived. Keep accepted event history for idempotent delivery and check the item digests before installing the update in one local transaction.
+
 ## Expected result
 
 The example's signed activation verifies with its public key set.
