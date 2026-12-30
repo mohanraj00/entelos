@@ -12,6 +12,11 @@ import (
 // scopeSet holds canonical scalar encodings. Null denotes a record without
 // a string scope. A non-record makes no entry. Encoded strings work even
 // when the scope contains a NUL byte, which PostgreSQL text cannot store.
+// An index must not cause a previously valid write to fail because its
+// summary cannot fit in a practical PostgreSQL value. Above this bound,
+// the store keeps the ordinary scan behavior.
+const maxScopeSummaryBytes = 16 << 20
+
 type scopeSet map[string]any
 
 func (s scopeSet) add(body []byte) error {
@@ -46,7 +51,7 @@ func (s scopeSet) summary() (string, string) {
 // decodeScopes accepts a canonical distinct set only with its stored
 // identity. Missing, partial or malformed summaries use the scan.
 func decodeScopes(raw, ref *string) (scopeSet, bool) {
-	if raw == nil || ref == nil || lifecycle.ContentRef([]byte(*raw)) != *ref {
+	if raw == nil || ref == nil || len(*raw) > maxScopeSummaryBytes || lifecycle.ContentRef([]byte(*raw)) != *ref {
 		return nil, false
 	}
 	decoded, err := lifecycle.Decode([]byte(*raw))
@@ -110,6 +115,9 @@ func (s *Store) nextScopeIndex(ctx context.Context, tx pgx.Tx, seq int64, staged
 		}
 	}
 	raw, ref := set.summary()
+	if len(raw) > maxScopeSummaryBytes {
+		return nil, nil, nil
+	}
 	return &raw, &ref, nil
 }
 
@@ -118,6 +126,15 @@ func (s *Store) nextScopeIndex(ctx context.Context, tx pgx.Tx, seq int64, staged
 // one body and the distinct scopes.
 func (s *Store) checkScopeHistory(ctx context.Context, tx pgx.Tx) error {
 	if !s.scopeIndexed {
+		var stray bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM entelos.revisions WHERE store_id = $1
+			AND (record_scopes IS NOT NULL OR record_scopes_ref IS NOT NULL))`, s.id).Scan(&stray)
+		if err != nil {
+			return err
+		}
+		if stray {
+			return invalid("a legacy store has scope index summaries")
+		}
 		return nil
 	}
 	rows, err := tx.Query(ctx, `SELECT r.seq, r.record_scopes, r.record_scopes_ref, o.ref, o.body
@@ -135,14 +152,17 @@ func (s *Store) checkScopeHistory(ctx context.Context, tx pgx.Tx) error {
 		if current == 0 {
 			return nil
 		}
-		if !complete && expectedBody == nil && expectedRef == nil {
-			return nil
-		}
-		if complete && expectedBody != nil && expectedRef != nil {
+		if complete {
 			body, ref := set.summary()
-			if body == *expectedBody && ref == *expectedRef {
+			if len(body) > maxScopeSummaryBytes {
+				complete = false
+				set = nil
+			} else if expectedBody != nil && expectedRef != nil && body == *expectedBody && ref == *expectedRef {
 				return nil
 			}
+		}
+		if !complete && expectedBody == nil && expectedRef == nil {
+			return nil
 		}
 		return invalid("a revision scope index differs from its objects")
 	}
@@ -159,8 +179,9 @@ func (s *Store) checkScopeHistory(ctx context.Context, tx pgx.Tx) error {
 			}
 			current, expectedBody, expectedRef = seq, summary, summaryRef
 		}
-		if complete && objectRef != nil {
-			complete = set.add(body) == nil
+		if complete && objectRef != nil && set.add(body) != nil {
+			complete = false
+			set = nil
 		}
 	}
 	if err := rows.Err(); err != nil {

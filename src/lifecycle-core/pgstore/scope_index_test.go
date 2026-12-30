@@ -145,6 +145,11 @@ func TestScopeIndexLegacyMigration(t *testing.T) {
 	if err := pgstore.Check(t.Context(), pool, name); err != nil {
 		t.Fatalf("legacy history: %v", err)
 	}
+	exec(t, pool, "UPDATE entelos.revisions SET record_scopes=$3 WHERE store_id=$1 AND cursor=$2", storeID(t, pool, name), first, "[]\n")
+	if err := pgstore.Check(t.Context(), pool, name); storetest.Code(err) != "invalid_store" {
+		t.Fatalf("legacy store with stray summary: %v", err)
+	}
+	inspectScope(t, h, first, "")
 	fresh := open(t, pool, newName(t))
 	_, _ = writeScope(t, fresh, "", "fresh", lifecycle.Object{"scope": "team-a"})
 	inspectScope(t, scopeHost(t, fresh, "team-a"), nil, "")
