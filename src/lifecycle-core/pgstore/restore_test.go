@@ -144,6 +144,12 @@ func TestBackupRestoreAndCheck(t *testing.T) {
 		t.Fatalf("change one restored object: %v", err)
 	}
 	runCheck(1, "store 1 failed: invalid_store\n")
+	// Deleting the damaged row must still fail the check. The first state
+	// revision names the object even though the head points at a later one.
+	if tag, err := restored.Exec(ctx, "DELETE FROM entelos.objects WHERE store_id = $1 AND ref = $2", storeID(t, restored, name), ref); err != nil || tag.RowsAffected() != 1 {
+		t.Fatalf("remove one restored object: %v", err)
+	}
+	runCheck(1, "store 1 failed: invalid_store\n")
 }
 
 func backupDatabase(t *testing.T, ctx context.Context, admin *pgxpool.Pool) *pgxpool.Pool {

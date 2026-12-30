@@ -148,11 +148,25 @@ PGDATABASE=entelos_restored entelos-pgcheck store_one store_two
 
 Serve only if `pg_dump`, `pg_restore` and `entelos-pgcheck` each exit 0. `pg_dump` reads one consistent snapshot. With `--exit-on-error --single-transaction`, `pg_restore` applies the entire restore or rolls it back. The check finds changed object bodies and compares the revision count and last revision with the head.
 
-`Check` hashes only the object rows that exist. Exit 0 from `entelos-pgcheck` alone does not prove that the restore is complete. The check can miss an absent object row. A later read of that object gives `artifact_unavailable`. [#300](https://github.com/mohanraj00/entelos/issues/300) tracks a check for an absent object row.
+`Check` also finds absent object rows referenced by Host state indexes, including indexes of earlier revisions. It checks exact content references in these positions.
+
+| State field | Required object references |
+|---|---|
+| `heads`, `sources`, `plans`, `events`, `receipts` | Values or array elements |
+| `reviews` | Snapshot keys and the elements of `reports` and `decisions` |
+| `workers` | `event_ref` and `snapshot_ref` |
+| `tasks` | Observation keys, `observation_ref` and `correction_snapshot` when present |
+| `outbox` | Event keys and `event_ref` |
+| `executors`, `decision_stream` | Receipt log elements and elements of `decision_stream.decisions` |
+| `case_candidates`, `signatures`, `activations`, `suspensions` | Reference keys and nonempty reference values |
+
+The object must exist at the revision at which the state row first names it. PostgreSQL checks the historical state rows against the object table in the database and returns at most one missing reference to the client. The state row layout makes this a PostgreSQL restore check. The storage port permits arbitrary application state and defines no restore operation, so the rule belongs to this adapter's check of the Host indexes.
+
+Payload digests, task fence tokens, worker build and bundle identities, cursors and arbitrary request results or application data need not have object rows. The check does not trace references inside object bodies or detect the loss of an object that is absent from those state indexes. Exit 0 from `entelos-pgcheck` alone cannot prove that a restore includes every original object. A later read can still give `artifact_unavailable`.
 
 The command calls `pgstore.Check` and prints one line per store in argument order. It prints `store N ok` or `store N failed: CODE`, where `N` is the argument number. The command prints only the fault code on failure. Pool configuration errors and errors without a lifecycle fault give `store_error`. It exits 0 if all checks pass, 1 if any check fails, and 2 for invalid arguments.
 
-`Check` runs read-only and takes no writer lock. It also checks row revision bounds and rebuilds state at the head. A missing store, an object hash mismatch, an inconsistent head or an invalid revision bound gives `invalid_store`.
+`Check` runs read-only and takes no writer lock. It also checks row revision bounds and rebuilds state at the head. A missing store, a missing indexed object, an object hash mismatch, an inconsistent head or an invalid revision bound gives `invalid_store`.
 
 The restore test uses `pg_dump` and `pg_restore` on `PATH`. These tools read TLS options from the PostgreSQL environment because they do not parse `ENTELOS_PG_DSN`. Set `ENTELOS_PG_TOOLS_CONTAINER` to the server container to use its tools through `docker exec`. The test login needs permission to create two temporary databases.
 
