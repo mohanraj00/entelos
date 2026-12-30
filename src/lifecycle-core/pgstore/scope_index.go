@@ -2,190 +2,210 @@ package pgstore
 
 import (
 	"context"
-	"errors"
-	"slices"
 
 	"github.com/jackc/pgx/v5"
 	lifecycle "github.com/mohanraj00/entelos/src/lifecycle-core"
 )
 
-// scopeSet holds canonical scalar encodings. Null denotes a record without
-// a string scope. A non-record makes no entry. Encoded strings work even
-// when the scope contains a NUL byte, which PostgreSQL text cannot store.
-// An index must not cause a previously valid write to fail because its
-// summary cannot fit in a practical PostgreSQL value. Above this bound,
-// the store keeps the ordinary scan behavior.
-const maxScopeSummaryBytes = 16 << 20
+// maxScopeBytes limits the encoded scopes that one read keeps. Above it,
+// the read uses the ordinary scan. A test can set it.
+var maxScopeBytes = 16 << 20
 
-type scopeSet map[string]any
+// insertIndexedRevision adds a revision, its new scopes and its scope
+// count in one statement. If the revision before it has no count, the
+// index is not complete, and this revision adds no scope and has no count.
+const insertIndexedRevision = `WITH prior AS (
+	SELECT CASE WHEN $2::bigint = 1 THEN 0 ELSE (SELECT record_scope_count FROM entelos.revisions
+		WHERE store_id = $1::bigint AND seq = $2::bigint - 1) END AS n
+), added AS (
+	INSERT INTO entelos.record_scopes (store_id, ref, since, scope)
+	SELECT $1::bigint, u.ref, $2::bigint, u.scope
+	FROM prior, unnest($4::text[], $5::text[]) AS u (ref, scope)
+	WHERE prior.n IS NOT NULL
+	ON CONFLICT (store_id, ref) DO NOTHING
+	RETURNING 1
+)
+INSERT INTO entelos.revisions (store_id, seq, cursor, record_scope_count)
+SELECT $1::bigint, $2::bigint, $3::text, prior.n + (SELECT count(*) FROM added) FROM prior`
 
-func (s scopeSet) add(body []byte) error {
+// recordScope gives the canonical encoding of the scope of a record body
+// and the identity of that encoding. A record without a string scope has
+// the encoding of null. The encoding escapes a NUL byte, which PostgreSQL
+// text cannot store.
+func recordScope(body []byte) (ref, encoded string, record bool, err error) {
 	scope, record, err := lifecycle.RecordScope(body)
-	if err == nil && record {
-		if _, ok := scope.(string); !ok {
-			scope = nil
-		}
-		s[string(lifecycle.Encode(scope))] = scope
+	if err != nil || !record {
+		return "", "", false, err
 	}
-	return err
+	if _, ok := scope.(string); !ok {
+		scope = nil
+	}
+	raw := lifecycle.Encode(scope)
+	return lifecycle.ContentRef(raw), string(raw), true, nil
 }
 
-func (s scopeSet) values() lifecycle.Array {
-	keys := make([]string, 0, len(s))
-	for key := range s {
-		keys = append(keys, key)
-	}
-	slices.Sort(keys)
-	values := make(lifecycle.Array, 0, len(keys))
-	for _, key := range keys {
-		values = append(values, s[key])
-	}
-	return values
-}
-
-func (s scopeSet) summary() (string, string) {
-	raw := lifecycle.Encode(s.values())
-	return string(raw), lifecycle.ContentRef(raw)
-}
-
-// decodeScopes accepts a canonical distinct set only with its stored
-// identity. Missing, partial or malformed summaries use the scan.
-func decodeScopes(raw, ref *string) (scopeSet, bool) {
-	if raw == nil || ref == nil || len(*raw) > maxScopeSummaryBytes || lifecycle.ContentRef([]byte(*raw)) != *ref {
-		return nil, false
-	}
-	decoded, err := lifecycle.Decode([]byte(*raw))
-	values, ok := decoded.(lifecycle.Array)
-	if err != nil || !ok {
-		return nil, false
-	}
-	set := scopeSet{}
-	for _, value := range values {
-		if _, ok := value.(string); !ok && value != nil {
-			return nil, false
-		}
-		set[string(lifecycle.Encode(value))] = value
-	}
-	canonical, _ := set.summary()
-	return set, canonical == *raw
-}
-
-func (s *Store) scopeIndex(ctx context.Context, q querier, seq int64) (scopeSet, bool, error) {
+// stagedScopes gives the distinct scopes of the staged records, including
+// records that the state does not name. It gives false if the store has no
+// index or a record has no readable scope. The index is then not complete
+// at this revision and each later one, so reads keep the faults of the scan.
+func (s *Store) stagedScopes(staged map[string][]byte) (refs, scopes []string, indexed bool) {
 	if !s.scopeIndexed {
-		return nil, false, nil
+		return nil, nil, false
 	}
-	if seq == 0 {
-		return scopeSet{}, true, nil
+	seen := map[string]bool{}
+	refs, scopes = []string{}, []string{}
+	for _, body := range staged {
+		ref, encoded, record, err := recordScope(body)
+		if err != nil {
+			return nil, nil, false
+		}
+		if record && !seen[ref] {
+			seen[ref] = true
+			refs, scopes = append(refs, ref), append(scopes, encoded)
+		}
 	}
-	var body, ref *string
-	err := q.QueryRow(ctx, "SELECT record_scopes, record_scopes_ref FROM entelos.revisions WHERE store_id = $1 AND seq = $2", s.id, seq).Scan(&body, &ref)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, false, nil
-	}
-	if err != nil {
-		return nil, false, err
-	}
-	set, complete := decodeScopes(body, ref)
-	return set, complete, nil
+	return refs, scopes, true
 }
 
-// RecordScopeIndex reads the summary at this reader's immutable cursor.
-// It does not use the state cache, so an incomplete index uses the scan
-// even if a previous Read saw a complete index.
+// RecordScopeIndex reads the scopes at this reader's immutable cursor. It
+// does not use the state cache. A missing count, a different number of
+// rows, or a row that does not agree with its identity gives false, and
+// the caller uses the scan.
 func (r reader) RecordScopeIndex() ([]any, bool, error) {
-	set, complete, err := r.s.scopeIndex(context.Background(), r.s.pool, r.seq)
-	if err != nil || !complete {
+	if !r.s.scopeIndexed {
+		return nil, false, nil
+	}
+	scopes := []any{}
+	if r.seq == 0 {
+		return scopes, true, nil
+	}
+	rows, err := r.s.pool.Query(context.Background(), `SELECT r.record_scope_count, x.ref, x.scope
+		FROM entelos.revisions r LEFT JOIN entelos.record_scopes x ON x.store_id = r.store_id AND x.since <= r.seq
+		WHERE r.store_id = $1 AND r.seq = $2`, r.s.id, r.seq)
+	if err != nil {
 		return nil, false, fault(err)
 	}
-	return []any(set.values()), true, nil
-}
-
-// nextScopeIndex is called under the root lock. A new store starts with an
-// empty, complete set. Every staged record is classified here, including
-// records that the state does not name. A parse failure leaves the summary
-// absent at this revision and its successors, so reads retain scan faults.
-func (s *Store) nextScopeIndex(ctx context.Context, tx pgx.Tx, seq int64, staged map[string][]byte) (*string, *string, error) {
-	set, complete, err := s.scopeIndex(ctx, tx, seq)
-	if err != nil || !complete {
-		return nil, nil, err
-	}
-	for _, body := range staged {
-		if err := set.add(body); err != nil {
-			return nil, nil, nil
+	defer rows.Close()
+	var count *int64
+	total := 0
+	for rows.Next() {
+		var ref, encoded *string
+		if err := rows.Scan(&count, &ref, &encoded); err != nil {
+			return nil, false, fault(err)
 		}
+		if count == nil {
+			return nil, false, nil
+		}
+		if ref == nil {
+			continue // no scope at this cursor
+		}
+		if total += len(*encoded); total > maxScopeBytes || lifecycle.ContentRef([]byte(*encoded)) != *ref {
+			return nil, false, nil
+		}
+		scope, err := lifecycle.Decode([]byte(*encoded))
+		if _, ok := scope.(string); err != nil || !ok && scope != nil {
+			return nil, false, nil
+		}
+		scopes = append(scopes, scope)
 	}
-	raw, ref := set.summary()
-	if len(raw) > maxScopeSummaryBytes {
-		return nil, nil, nil
+	if err := rows.Err(); err != nil {
+		return nil, false, fault(err)
 	}
-	return &raw, &ref, nil
+	if count == nil || *count != int64(len(scopes)) {
+		return nil, false, nil
+	}
+	return scopes, true, nil
 }
 
-// checkScopeHistory derives expected summaries from the immutable bodies,
-// in revision order, after Check verified their content hashes. It retains
-// one body and the distinct scopes.
+// checkScopeHistory derives the index from the immutable bodies, in
+// revision order, after Check verified their content hashes. It keeps one
+// body and the identity of each distinct scope.
 func (s *Store) checkScopeHistory(ctx context.Context, tx pgx.Tx) error {
 	if !s.scopeIndexed {
 		var stray bool
-		err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM entelos.revisions WHERE store_id = $1
-			AND (record_scopes IS NOT NULL OR record_scopes_ref IS NOT NULL))`, s.id).Scan(&stray)
-		if err != nil {
-			return err
+		err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM entelos.revisions WHERE store_id = $1 AND record_scope_count IS NOT NULL)
+			OR EXISTS (SELECT 1 FROM entelos.record_scopes WHERE store_id = $1)`, s.id).Scan(&stray)
+		if err == nil && stray {
+			err = invalid("a store without a scope index has index rows")
 		}
-		if stray {
-			return invalid("a legacy store has scope index summaries")
-		}
-		return nil
+		return err
 	}
-	rows, err := tx.Query(ctx, `SELECT r.seq, r.record_scopes, r.record_scopes_ref, o.ref, o.body
-		FROM entelos.revisions r LEFT JOIN entelos.objects o ON o.store_id = r.store_id AND o.since = r.seq
-		WHERE r.store_id = $1 ORDER BY r.seq, o.ref`, s.id)
+	stored := map[string]int64{}
+	rows, err := tx.Query(ctx, "SELECT ref, since, scope FROM entelos.record_scopes WHERE store_id = $1", s.id)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
-	set := scopeSet{}
-	complete := true
-	var current int64
-	var expectedBody, expectedRef *string
-	compare := func() error {
-		if current == 0 {
-			return nil
+	var ref, scope string
+	var since int64
+	if _, err := pgx.ForEachRow(rows, []any{&ref, &since, &scope}, func() error {
+		if lifecycle.ContentRef([]byte(scope)) != ref {
+			return invalid("a scope index row does not match its identity")
 		}
-		if complete {
-			body, ref := set.summary()
-			if len(body) > maxScopeSummaryBytes {
-				complete = false
-				set = nil
-			} else if expectedBody != nil && expectedRef != nil && body == *expectedBody && ref == *expectedRef {
-				return nil
-			}
-		}
-		if !complete && expectedBody == nil && expectedRef == nil {
-			return nil
-		}
-		return invalid("a revision scope index differs from its objects")
-	}
-	for rows.Next() {
-		var seq int64
-		var summary, summaryRef, objectRef *string
-		var body []byte
-		if err := rows.Scan(&seq, &summary, &summaryRef, &objectRef, &body); err != nil {
-			return err
-		}
-		if seq != current {
-			if err := compare(); err != nil {
-				return err
-			}
-			current, expectedBody, expectedRef = seq, summary, summaryRef
-		}
-		if complete && objectRef != nil && set.add(body) != nil {
-			complete = false
-			set = nil
-		}
-	}
-	if err := rows.Err(); err != nil {
+		stored[ref] = since
+		return nil
+	}); err != nil {
 		return err
 	}
-	return compare()
+
+	rows, err = tx.Query(ctx, `SELECT r.seq, r.record_scope_count, o.body
+		FROM entelos.revisions r LEFT JOIN entelos.objects o ON o.store_id = r.store_id AND o.since = r.seq
+		WHERE r.store_id = $1 ORDER BY r.seq`, s.id)
+	if err != nil {
+		return err
+	}
+	// found has each scope of the complete revisions, and added has the
+	// new scopes of the current revision.
+	found, added := map[string]bool{}, map[string]bool{}
+	complete := true
+	var current int64
+	var expected *int64
+	compare := func() error {
+		if complete {
+			for ref := range added {
+				if stored[ref] != current {
+					return invalid("the scope index differs from the objects")
+				}
+				found[ref] = true
+			}
+			clear(added)
+		}
+		if complete != (expected != nil) || complete && *expected != int64(len(found)) {
+			return invalid("the scope count of a revision differs from its objects")
+		}
+		return nil
+	}
+	var seq int64
+	var count *int64
+	var body []byte
+	if _, err := pgx.ForEachRow(rows, []any{&seq, &count, &body}, func() error {
+		if seq != current {
+			if current != 0 {
+				if err := compare(); err != nil {
+					return err
+				}
+			}
+			current, expected = seq, count
+		}
+		if !complete || body == nil {
+			return nil
+		}
+		ref, _, record, err := recordScope(body)
+		if err != nil {
+			complete = false
+		} else if record && !found[ref] {
+			added[ref] = true
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	if current != 0 {
+		if err := compare(); err != nil {
+			return err
+		}
+	}
+	if len(stored) != len(found) {
+		return invalid("the scope index has a scope with no object")
+	}
+	return nil
 }

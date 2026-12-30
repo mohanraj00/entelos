@@ -31,7 +31,7 @@ The command from v0.8.0 through v1.1.0 gives `index_incomplete` on a store with 
 
 For PostgreSQL, run the new adapter's `pgstore.Migrate` as specified in the [schema migration rules](../STABILITY.md#postgresql-store-adapter).
 The [`postgres` CI job](../../.github/workflows/ci.yml) tests schema setup and refusal of a later schema version in `TestLifecyclePath` and `TestOpenRefusesABadNameAndAnotherVersion`.
-There is no CI test for a forward schema upgrade from an earlier version. The adapter has only schema version 1, so this release has no forward schema upgrade. See [`SchemaVersion`](../../src/lifecycle-core/pgstore/schema.go).
+`TestScopeIndexLegacyMigration` tests the upgrade of a store from schema version 1 to version 2. It makes the version 1 tables from the current schema, and does not use a database of an earlier release. See [`SchemaVersion`](../../src/lifecycle-core/pgstore/schema.go).
 
 For SQLite, use the [adapter and backup notes](../SUPPORT.md#experimental-sqlite-store).
 Install the new binaries.

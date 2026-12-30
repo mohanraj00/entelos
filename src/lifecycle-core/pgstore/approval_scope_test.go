@@ -3,6 +3,7 @@ package pgstore_test
 import (
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 
 	lifecycle "github.com/mohanraj00/entelos/src/lifecycle-core"
@@ -67,6 +68,10 @@ func TestApprovalScopeWithAndWithoutIndex(t *testing.T) {
 				if !scopeMatch(expected, actual, bound) {
 					t.Fatalf("case %v: got %s; want %s", step["name"], lifecycle.Encode(actual), lifecycle.Encode(expected))
 				}
+			}
+			counts := scopeCounts(t, pool, storeID(t, pool, storeName))
+			if len(counts) == 0 || slices.Contains(counts, -1) == indexed {
+				t.Fatalf("scope counts %v", counts)
 			}
 		})
 	}

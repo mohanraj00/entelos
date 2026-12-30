@@ -127,7 +127,9 @@ A store cursor is `pg:<store uid>:<revision>`. A new store gets a new random uid
 
 `SchemaVersion` identifies the database schema that the adapter uses. A 1.x release can only add tables, nullable columns or indexes. It never rewrites an object body, a cursor, a state row or a request result. `Migrate` takes an advisory lock so concurrent calls are safe. An adapter that finds a later schema version gives `invalid_store` and changes nothing. See the [schema migration rules](STABILITY.md#postgresql-store-adapter).
 
-Schema version 2 adds three nullable columns. Existing stores keep their history and use the full scope scan. A store created in version 2 records a canonical set of distinct record scopes at every accepted revision, including a separate null entry for records without a string scope. The summary and its identity are derived from the staged object bytes under the root lock and commit with the objects and the revision. A record body that cannot be classified or a canonical summary larger than 16 MiB leaves the index unavailable at that and later revisions. An absent, noncanonical or identity-mismatched summary uses the full scan at its original limits. The summary identity detects inconsistent bytes. The restore check independently compares coherent summaries with the objects. The scope check reads only the distinct scopes of that cursor, while `inspect` still returns the full state and its state materialization grows with the history. The summary uses space proportional to the distinct scope count at each revision. Indexed `inspect` no longer verifies each stored object's bytes. Run `entelos-pgcheck` for the restore integrity check.
+Schema version 2 adds a scope index. The table `record_scopes` has one row for each distinct record scope of a store, with the revision that first has it. Records without a string scope share one row for null. Each revision has the number of scopes at its cursor. The rows and the count come from the staged object bytes. The adapter classifies these bytes before it takes the root lock, and it commits the rows and the count with the objects and the revision. A write that adds no scope adds no row, so the cost of a write does not grow with the number of scopes. The index uses space proportional to the number of distinct scopes.
+
+Existing stores keep their history and use the full scope scan. If a record body cannot be classified, that revision and each later one have no count and use the full scan. A read also uses the full scan if the number of rows differs from the count, if a row does not agree with its identity, or if the encoded scopes are larger than 16 MiB. The full scan keeps its original limits. The scope check reads only the distinct scopes of that cursor, while `inspect` still returns the full state and its state materialization grows with the history. Indexed `inspect` does not verify the bytes of each stored object, and it cannot find a wrong index that agrees with its own count and identities. Run `entelos-pgcheck` for the restore integrity check, which derives the index from the objects.
 
 A database error gives `store_error` with only the SQLSTATE code, so no row value, host or user name goes to a caller.
 
@@ -140,6 +142,8 @@ go -C src/lifecycle-core/pgstore install ./cmd/entelos-pgcheck
 ```
 
 Set the PostgreSQL connection environment, including `PGHOST`, `PGPORT`, `PGUSER` and `PGPASSFILE` if needed. Replace the database and store names below. Restore into a new empty database and check every store.
+
+The commands below apply to a backup with schema version 2. If the backup has schema version 1, restore it with the same tools, but do not run the new `entelos-pgcheck` first. Use the procedure in [Restore a version 1 backup](#restore-a-version-1-backup).
 
 ```sh
 pg_dump --dbname=entelos_live --schema=entelos --format=custom --file=entelos.dump &&
@@ -168,9 +172,28 @@ Payload digests, task fence tokens, worker build and bundle identities, cursors 
 
 The command calls `pgstore.Check` and prints one line per store in argument order. It prints `store N ok` or `store N failed: CODE`, where `N` is the argument number. The command prints only the fault code on failure. Pool configuration errors and errors without a lifecycle fault give `store_error`. It exits 0 if all checks pass, 1 if any check fails, and 2 for invalid arguments.
 
-`Check` runs read-only and takes no writer lock. It also checks row revision bounds and rebuilds state at the head. A missing store, a missing indexed object, an object hash mismatch, an inconsistent head or an invalid revision bound gives `invalid_store`. For a version 2 store with scope summaries, `Check` also independently compares each revision summary with the stored objects in revision order. A missing or changed required summary gives `invalid_store` even if an indexed read fell back to the full scan. This comparison retains the distinct scope set and one object body at a time.
+`Check` runs read-only and takes no writer lock. It also checks row revision bounds and rebuilds state at the head. A missing store, a missing indexed object, an object hash mismatch, an inconsistent head or an invalid revision bound gives `invalid_store`. For a store with a scope index, `Check` also derives each scope and each count from the stored objects in revision order. A missing, changed or extra scope row or count gives `invalid_store`, even if an indexed read used the full scan. This comparison keeps the identity of each distinct scope and one object body at a time.
 
 The restore test uses `pg_dump` and `pg_restore` on `PATH`. These tools read TLS options from the PostgreSQL environment because they do not parse `ENTELOS_PG_DSN`. Set `ENTELOS_PG_TOOLS_CONTAINER` to the server container to use its tools through `docker exec`. The test login needs permission to create two temporary databases.
+
+##### Restore a version 1 backup
+
+The v1.2.0 adapter uses schema version 1. The adapter in this source uses schema version 2. `Open` and `Check` do not migrate a database. On a version 1 database, they give `invalid_store` until `Migrate` runs. `entelos-pgcheck` prints only the fault code, so this result looks the same as the result for a damaged store.
+
+After the restore, read the schema version of the restored copy:
+
+```sh
+psql --dbname=entelos_restored --no-align --tuples-only --command='SELECT version FROM entelos.schema_version'
+```
+
+If the version is 1, select the procedure for your purpose:
+
+- To check the restored copy without a schema change, use an `entelos-pgcheck` that you built from the v1.2.0 source. Use this copy only with the v1.2.0 adapter.
+- To use the restored copy with this adapter, call `pgstore.Migrate` on that copy from a Go program. Then run the new `entelos-pgcheck` for each store. The v1.2.0 command refuses the copy after the migration.
+
+`Migrate` changes the schema and is not an integrity check. The new `entelos-pgcheck` does not run `Migrate`. To check the version 1 data before the schema change, run the v1.2.0 command first, then migrate the copy and run the new command. The migrated stores keep their history and continue to use the full scope scan.
+
+Caution: Do not call `Migrate` on the live database to test a backup. There is no downgrade.
 
 #### PostgreSQL volume run
 

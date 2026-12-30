@@ -431,6 +431,8 @@ func (s *Store) Transact(expected, key, payload any, apply func(*lifecycle.View)
 // as it is, and each database error is a fault.
 func (s *Store) write(ctx context.Context, base, next *snapshot, key, digest string, result []byte,
 	staged map[string][]byte, changes lifecycle.StateChanges, view *lifecycle.View) (lifecycle.Object, error) {
+	// The staged bytes are final, so this work does not need the row lock.
+	scopeRefs, scopes, indexed := s.stagedScopes(staged)
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return nil, fault(err)
@@ -452,12 +454,12 @@ func (s *Store) write(ctx context.Context, base, next *snapshot, key, digest str
 	if headSeq != base.seq {
 		return nil, stale()
 	}
-	scopes, scopesRef, err := s.nextScopeIndex(ctx, tx, base.seq, staged)
-	if err != nil {
-		return nil, fault(err)
-	}
 	batch := &pgx.Batch{}
-	batch.Queue("INSERT INTO entelos.revisions (store_id, seq, cursor, record_scopes, record_scopes_ref) VALUES ($1, $2, $3, $4, $5)", s.id, next.seq, next.cursor, scopes, scopesRef)
+	if indexed {
+		batch.Queue(insertIndexedRevision, s.id, next.seq, next.cursor, scopeRefs, scopes)
+	} else {
+		batch.Queue("INSERT INTO entelos.revisions (store_id, seq, cursor) VALUES ($1, $2, $3)", s.id, next.seq, next.cursor)
+	}
 	batch.Queue("UPDATE entelos.stores SET head_seq = $2, head_cursor = $3 WHERE id = $1", s.id, next.seq, next.cursor)
 	batch.Queue("INSERT INTO entelos.requests (store_id, key, since, payload_ref, result) VALUES ($1, $2, $3, $4, $5)",
 		s.id, []byte(key), next.seq, digest, result)

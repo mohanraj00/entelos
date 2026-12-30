@@ -79,12 +79,22 @@ CREATE TABLE entelos.requests (
 CREATE INDEX requests_since ON entelos.requests (store_id, since);
 `
 
-// Revision summaries are additive. A store created before v2 has a null
-// scope_indexed marker and continues to use the full object scan.
+// The scope index is additive. record_scopes has one row for each distinct
+// record scope of a store, with the revision that first has it. A revision
+// with a count has a complete index of that many scopes. A store created
+// before v2 has a null scope_indexed marker and continues to use the full
+// object scan.
 const schemaV2 = `
 ALTER TABLE entelos.stores ADD COLUMN scope_indexed boolean;
-ALTER TABLE entelos.revisions ADD COLUMN record_scopes text;
-ALTER TABLE entelos.revisions ADD COLUMN record_scopes_ref text;
+ALTER TABLE entelos.revisions ADD COLUMN record_scope_count bigint;
+CREATE TABLE entelos.record_scopes (
+	store_id bigint NOT NULL,
+	ref text COLLATE "C" NOT NULL,
+	since bigint NOT NULL,
+	scope text NOT NULL,
+	PRIMARY KEY (store_id, ref),
+	FOREIGN KEY (store_id, since) REFERENCES entelos.revisions (store_id, seq)
+);
 `
 
 var namePattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)

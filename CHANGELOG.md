@@ -4,7 +4,8 @@ This file lists the changes for each snapshot tag. A tag is a stable snapshot to
 
 ## Unreleased
 
-- PostgreSQL schema version 2 adds nullable scope summary columns (#298). A new store keeps complete distinct record scopes with each revision. An existing store and an unavailable summary use the bounded full scan. Indexed `inspect` checks scopes without reading every object body. `entelos-pgcheck` independently checks store integrity and scope summaries. The `RecordScope` and `ScopeIndexReader` declarations are experimental. The migration adds schema metadata and preserves the stored objects, state rows, cursors and request results.
+- PostgreSQL schema version 2 adds a scope index (#298). The new table `record_scopes` has one row for each distinct record scope of a store, and each revision has a scope count. Indexed `inspect` checks scopes without reading every object body. An existing store, and a revision with no complete index, use the bounded full scan. `entelos-pgcheck` independently checks store integrity and the scope index. The `RecordScope` and `ScopeIndexReader` declarations are experimental. The migration preserves the stored objects, state rows, cursors and request results.
+- Upgrade step for a PostgreSQL database with schema version 1: call `pgstore.Migrate` before `Open`, `Check` or the new `entelos-pgcheck`. Before the migration, `Open` and `Check` give `invalid_store` and change nothing. For a version 1 backup, see [the restore procedure](docs/SUPPORT.md#restore-a-version-1-backup).
 
 ## v1.2.0 (2026-12-08)
 
