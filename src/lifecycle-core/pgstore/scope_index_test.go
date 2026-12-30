@@ -97,6 +97,19 @@ func TestScopeIndexIntegrityAndFullScanLimits(t *testing.T) {
 	cursor, ref := writeScope(t, store, "", "good", lifecycle.Object{"scope": "team-a"})
 	h := scopeHost(t, store, "team-a")
 	inspectScope(t, h, cursor, "")
+	// Comparing only the summary identity would accept a coherent but
+	// incorrect replacement. The restore check derives the set from the
+	// actual objects and must refuse it.
+	wrong := "[\"team-b\"]\n"
+	exec(t, pool, "UPDATE entelos.revisions SET record_scopes=$3, record_scopes_ref=$4 WHERE store_id=$1 AND cursor=$2", id, cursor, wrong, lifecycle.ContentRef([]byte(wrong)))
+	if err := pgstore.Check(t.Context(), pool, name); storetest.Code(err) != "invalid_store" {
+		t.Fatalf("coherent wrong scope summary: %v", err)
+	}
+	correct := "[\"team-a\"]\n"
+	exec(t, pool, "UPDATE entelos.revisions SET record_scopes=$3, record_scopes_ref=$4 WHERE store_id=$1 AND cursor=$2", id, cursor, correct, lifecycle.ContentRef([]byte(correct)))
+	if err := pgstore.Check(t.Context(), pool, name); err != nil {
+		t.Fatalf("correct scope summary: %v", err)
+	}
 	// An indexed inspect uses only the complete scope summary. The store
 	// checker independently verifies each body and refuses this damage.
 	exec(t, pool, "UPDATE entelos.objects SET body=body || '\\x00'::bytea WHERE store_id=$1 AND ref=$2", id, ref)
