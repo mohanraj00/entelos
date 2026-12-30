@@ -6,6 +6,8 @@ This file also specifies the suspension record: one self-contained statement of 
 
 Status: **implemented, experimental**. The Go Host writes and signs the two records, and calls the optional publisher ([activation.go](../../lifecycle-core/activation.go)). The schemas and the vectors in this directory are the contract. The vectors have expected values that a person wrote from this text. No candidate output made them. [`check_spec.py`](check_spec.py) applies the rules of this file to the vectors, without a Host. The Go tests `TestActivationVectors` and `TestSuspensionVectors` apply the Go mapping and the Go rules to the same vectors.
 
+The experimental consumer check uses `vectors/consumer-cases.json`, which `make_consumer_vectors.py` generates from the public fixtures. `check_spec.py` calls `check_consumer.py` for the independent check. The Go test `TestConsumerActivationVectors` and the browser check use the same cases.
+
 ## Terms
 
 | Term | Meaning |
@@ -171,6 +173,10 @@ The `events` input is a list of identities of records that the application alrea
 
 The application retains accepted-event identities until it verifies checkpoint evidence that proves safe compaction. The checkpoint must preserve the ability to recognize every accepted delivery and event target that can still arrive, either by keeping the relevant identities or by establishing that the removed identities cannot be needed. An arbitrary retention time or unverified truncation does not establish completeness. If the application cannot establish the history, it supplies unknown history and the verifier refuses. The reference check does not verify a checkpoint format or certify the completeness of a supplied list. The application owns checkpoint verification and the trusted history. A removed target still missing from the supplied history gives `target_mismatch`.
 
+An event can predate the signing key. The Host then made no activation or suspension record for that event. A consumer of published records has no accepted record reference for it. Before the owner installs a publisher on an existing Host, the owner checks for events that the Host can still suspend and for which the consumer has no accepted identity. A suspension that names such a target gives `target_mismatch`. The publisher refuses the write, the Host commits nothing, and an active target can stay active.
+
+If an authentic published record and evidence of its acceptance exist, recover the trusted identity from that evidence. If no published record exists, the reference check has no recovery procedure. The owner must resolve the affected events and reconcile the Host and consumer state through a separate approved procedure before installing the publisher on that Host. If the owner cannot do this, the publisher installation remains on hold. Do not invent a record reference or add an identity without evidence of acceptance. The verifier continues to refuse the target while its accepted identity is absent.
+
 ### Consumer rules
 
 After parsing the key set and applying the existing signature and record rules, the reference check applies these steps in order. The first refusal or repeat gives the result.
@@ -303,6 +309,8 @@ Each item of `records` has:
 [`vectors/suspension-cases.json`](vectors/suspension-cases.json) has the same two lists for the suspension record. Each item of its `mappings` has only the `event` in `records`, and its `expect` is the suspension record, or `{"none": true}` for an event that has no suspension record. `check_spec.py` does the five checks on this file with the suspension mapping, the suspension schema and the suspension rules table.
 
 The Go tests `TestActivationVectors` and `TestSuspensionVectors` do checks 1 to 3 with the Go mapping and the Go rules. Agreement of the checker, the Go code and the vectors shows that the three agree with each other. It does not show that the text is correct.
+
+[`vectors/consumer-cases.json`](vectors/consumer-cases.json) has one list, `cases`. Each item has a unique `name`, a consumer `input` and an `expect` result. The expected results are literals in [`make_consumer_vectors.py`](make_consumer_vectors.py). [`check_spec.py`](check_spec.py) compares the document with the generator and calls [`check_consumer.py`](check_consumer.py) to apply the independent signature, record and consumer rules. The self-test changes a copy of the cases and checks the rule results without using the generator comparison. `TestConsumerActivationVectors` and the browser check compare the Go and WebAssembly results with the same expected results.
 
 ## Limits
 

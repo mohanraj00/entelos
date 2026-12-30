@@ -7,8 +7,6 @@ import json
 from pathlib import Path
 import re
 
-import make_consumer_vectors
-
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('signed_reference_check', HERE.parent / 'signed' / 'check_spec.py')
 signed_check = importlib.util.module_from_spec(spec)
@@ -98,8 +96,6 @@ def run(doc, activation_rule, suspension_rule):
     required = {'ok', 'subject_mismatch', 'head_unknown', 'base_mismatch', 'candidate_mismatch', 'requires_mismatch', 'revoked_key', 'unknown_key', 'signature_invalid', 'invalid_consumer_state', 'event_conflict', 'replayed', 'target_mismatch'}
     for code in sorted(required-codes):
         errors.append('missing consumer code: '+code)
-    if doc != make_consumer_vectors.build():
-        errors.append('consumer vector set differs from its fixture generator')
     return errors
 
 
@@ -107,19 +103,24 @@ def self_test(doc, activation_rule, suspension_rule):
     changed = copy.deepcopy(doc)
     case = next(c for c in changed['cases'] if c['name'] == 'content-ok')
     case['expect'] = {'code': 'candidate_mismatch'}
-    if not run(changed, activation_rule, suspension_rule):
+    errors = run(changed, activation_rule, suspension_rule)
+    if not any(error.startswith('content-ok: got ') for error in errors):
         return ['changed consumer expectation passed']
     changed = copy.deepcopy(doc)
-    changed['cases'].append(changed['cases'][0])
-    if not run(changed, activation_rule, suspension_rule):
+    case = next(c for c in changed['cases'] if c['name'] == 'content-ok')
+    changed['cases'].append(case)
+    errors = run(changed, activation_rule, suspension_rule)
+    if 'content-ok: duplicate consumer case' not in errors:
         return ['duplicate consumer case passed']
     changed = copy.deepcopy(doc)
-    changed['cases'] = [c for c in changed['cases'] if c['name'] != 'repeat-after-head-moved']
-    if not run(changed, activation_rule, suspension_rule):
-        return ['missing consumer replay case passed']
+    changed['cases'] = [c for c in changed['cases'] if c['expect']['code'] != 'replayed']
+    errors = run(changed, activation_rule, suspension_rule)
+    if 'missing consumer code: replayed' not in errors:
+        return ['missing consumer replay code passed']
     changed = copy.deepcopy(doc)
     case = next(c for c in changed['cases'] if c['name'] == 'suspension-target-lost-after-truncation')
     case['expect'] = {'code': 'ok'}
-    if not run(changed, activation_rule, suspension_rule):
+    errors = run(changed, activation_rule, suspension_rule)
+    if not any(error.startswith('suspension-target-lost-after-truncation: got ') for error in errors):
         return ['changed consumer target expectation passed']
     return []
