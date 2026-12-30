@@ -233,7 +233,7 @@ The jobs used Go 1.27.2 and the pinned PostgreSQL 18.7 service container. Server
 
 The writer counts ran on different hosts, so the table gives no same-host comparison. The passing and failed runs give no controlled before-and-after comparison. Write p95 rises overall with record count, and measurement ends at 100,000 records. The 4-writer numbers apply only if every writer uses the turn. No run measured 4 writers without it on this code.
 
-A client that gets the head through a Host read pays for the full view. At 100,000 records with 4 writers, the warm `Read(nil)` took 1.3 seconds. An embedded Host can get the cursor through `HeadCursor` or `AcquireWriterTurn`. Head `inspect` reads every stored object. At 100,000 records it took 4.4 seconds with 1 writer and 3.5 seconds with 4 writers. It has no latency target.
+A client that gets the head through a Host read pays for the full view. At 100,000 records with 4 writers, the warm `Read(nil)` took 1.3 seconds. An embedded Host can get the cursor through `HeadCursor` or `AcquireWriterTurn`. In this earlier full-scan run, head `inspect` read every stored object. At 100,000 records it took 4.4 seconds with 1 writer and 3.5 seconds with 4 writers. No indexed comparison or latency target is reported here.
 
 To repeat on another database, set `ENTELOS_PG_VOLUME_DSN` to a connection string of a database for this test only, and set `ENTELOS_PG_VOLUME` to a new directory outside the source tree. Then run `go test -run '^TestPostgresStoreVolume$' -v -timeout 0 .` from `src/lifecycle-core/pgstore`. `ENTELOS_PG_VOLUME_MAX` sets the last point and `ENTELOS_PG_VOLUME_WRITERS` sets the writer count.
 
