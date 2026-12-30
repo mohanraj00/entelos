@@ -325,7 +325,7 @@ func (h *Host) runCheck(v *View, check Object, files map[string][]byte, reportRe
 		if reportRef != nil {
 			h.qualifiedBuild(v, Object{"report_ref": reportRef})
 		}
-		actual = must(h.Runtime.Execute(files, "run", Encode(inputs), nil))
+		actual = must(h.execute(files, "run", Encode(inputs), nil))
 		if !equal(lookupAny(actual, "bundle_ref"), check["bundle_ref"]) || !equal(lookupAny(actual, "implementation_ref"), build) {
 			fail("artifact_mismatch", "actual execution identity differs from the check", "runtime")
 		}

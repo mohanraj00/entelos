@@ -10,7 +10,7 @@ The current release is `v1.2.0`, with the Go module tags `src/lifecycle-core/v1.
 
 ## Current work
 
-No milestone for a release after v1.2.0 is open. [BACKLOG.md](BACKLOG.md) lists the open issues, and GitHub issues own the live status.
+The open milestones are v1.3 (offline activation checks), v1.4 (typed executor) and Runtime observability. [BACKLOG.md](BACKLOG.md) lists the open issues, and GitHub issues own the live status.
 
 ## How to work here
 

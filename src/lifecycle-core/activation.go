@@ -184,7 +184,17 @@ func (h *Host) publish(v *View, op string, value any) {
 	if limit <= 0 {
 		limit = DefaultPublishTimeout
 	}
-	v.beforeCommit(func() error { return callPublisher(publisher, limit, published.kind, record, signedRaw) })
+	v.beforeCommit(func() (err error) {
+		span := h.diagnostics.Begin(DiagnosticPublication)
+		defer func() {
+			if failure := recover(); failure != nil {
+				diagnosticPanic(span, failure)
+				panic(failure)
+			}
+			span.EndError(err)
+		}()
+		return callPublisher(publisher, limit, published.kind, record, signedRaw)
+	})
 }
 
 // callPublisher makes one publisher call with a time limit. The store holds

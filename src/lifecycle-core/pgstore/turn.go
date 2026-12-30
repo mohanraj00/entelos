@@ -57,6 +57,21 @@ func (s *Store) AcquireWriterTurn(ctx context.Context, maxWait time.Duration) (c
 	return cursor, rollback, nil
 }
 
+// AcquireWriterTurnObserved measures the wait for a writer turn, including
+// connection acquisition. It has the same cursor, release and error behavior
+// as AcquireWriterTurn. The caller supplies the optional collector.
+func (s *Store) AcquireWriterTurnObserved(ctx context.Context, maxWait time.Duration, diagnostics *lifecycle.Diagnostics) (cursor string, release func(), err error) {
+	span := diagnostics.Begin(lifecycle.DiagnosticWriterTurn)
+	defer func() {
+		if failure := recover(); failure != nil {
+			span.End(lifecycle.DiagnosticAborted)
+			panic(failure)
+		}
+		span.EndError(err)
+	}()
+	return s.AcquireWriterTurn(ctx, maxWait)
+}
+
 func writerTurnFault(ctx context.Context, err error) error {
 	var pg *pgconn.PgError
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded) ||

@@ -138,6 +138,51 @@ func TestWriterTurnTimeout(t *testing.T) {
 	takeTurn(t, store)
 }
 
+func TestObservedWriterTurnTimeout(t *testing.T) {
+	pool := testPool(t)
+	name := newName(t)
+	store := open(t, pool, name)
+	start, release := takeTurn(t, store)
+	var diagnostics lifecycle.Diagnostics
+	queue := diagnostics.Begin(lifecycle.DiagnosticQueue)
+	queue.End(lifecycle.DiagnosticSuccess)
+	if cursor, done, err := store.AcquireWriterTurnObserved(t.Context(), 100*time.Millisecond, &diagnostics); storetest.Code(err) != "writer_turn_timeout" || cursor != "" || done != nil {
+		t.Fatalf("observed acquisition: cursor %q, release %v, error %v", cursor, done != nil, err)
+	}
+	if head, err := store.HeadCursor(t.Context()); err != nil || head != start {
+		t.Fatalf("timeout changed the head: %q %v", head, err)
+	}
+	release()
+	check := func(d *lifecycle.Diagnostics, result lifecycle.DiagnosticResult, want uint64) {
+		t.Helper()
+		for _, metric := range d.Snapshot() {
+			if metric.Stage == lifecycle.DiagnosticWriterTurn {
+				for _, category := range metric.Results {
+					if category.Result == result {
+						if category.Count != want || metric.Pending != 0 || want != 0 && category.Total <= 0 {
+							t.Fatalf("writer turn %s: %+v", result, metric)
+						}
+						return
+					}
+				}
+			}
+		}
+		t.Fatal("writer turn metric missing")
+	}
+	check(&diagnostics, lifecycle.DiagnosticTimeout, 1)
+	// A fresh process-local collector begins empty even when the store is
+	// reopened at the same cursor.
+	var restarted lifecycle.Diagnostics
+	store = open(t, pool, name)
+	cursor, done, err := store.AcquireWriterTurnObserved(t.Context(), time.Second, &restarted)
+	if err != nil || cursor != start || done == nil {
+		t.Fatalf("observed acquire after reopening: %q %v", cursor, err)
+	}
+	defer done()
+	check(&restarted, lifecycle.DiagnosticTimeout, 0)
+	check(&restarted, lifecycle.DiagnosticSuccess, 1)
+}
+
 func TestWriterTurnReleasedAfterConnectionCloses(t *testing.T) {
 	pool := testPool(t)
 	name := newName(t)

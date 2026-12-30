@@ -544,7 +544,7 @@ func (h *Host) policyReplay(v *View, q Object) Object {
 	build := must(h.Runtime.Build())
 	result := replayPolicy(verdict, inputs, stored, build, func(inputs Object) (any, any) {
 		var actual any
-		if failed := recoverFault(func() { actual = must(h.Runtime.Execute(files, "run", Encode(inputs), nil)) }); failed != "" {
+		if failed := recoverFault(func() { actual = must(h.execute(files, "run", Encode(inputs), nil)) }); failed != "" {
 			return nil, failed
 		}
 		if !equal(lookupAny(actual, "bundle_ref"), receipt["bundle_ref"]) || !equal(lookupAny(actual, "implementation_ref"), build) {
