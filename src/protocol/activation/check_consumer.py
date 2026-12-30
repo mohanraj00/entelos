@@ -14,6 +14,7 @@ spec = importlib.util.spec_from_file_location('signed_reference_check', HERE.par
 signed_check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(signed_check)
 CONTENT_NAME = re.compile(r'^[A-Za-z0-9._-]{1,128}$')
+REF = re.compile(r'^sha256:[0-9a-f]{64}$')
 
 
 def judge(input, activation_rule, suspension_rule):
@@ -42,6 +43,22 @@ def judge(input, activation_rule, suspension_rule):
             and (kind == 'suspension' or record['candidate']['kind'] == 'cel-bundle'))
     if not subject_ok or not subject['scope'] or record['scope'] != subject['scope']:
         return {'code': 'subject_mismatch'}
+    history = input.get('events')
+    if not isinstance(history, list):
+        return {'code': 'invalid_consumer_state'}
+    events = {}
+    for entry in history:
+        if not isinstance(entry, dict):
+            return {'code': 'invalid_consumer_state'}
+        event_ref, record_ref, record_kind = entry.get('event_ref'), entry.get('record_ref'), entry.get('record_kind')
+        if (not isinstance(event_ref, str) or not REF.fullmatch(event_ref) or not isinstance(record_ref, str) or not REF.fullmatch(record_ref)
+                or record_kind not in ('activation', 'suspension') or event_ref in events):
+            return {'code': 'invalid_consumer_state'}
+        events[event_ref] = (record_ref, record_kind)
+    if record['event_ref'] in events:
+        if events[record['event_ref']] != (verified['record_ref'], kind):
+            return {'code': 'event_conflict'}
+        return {'code': 'replayed'}
     if kind == 'activation':
         if input['head'] is None:
             return {'code': 'head_unknown'}
@@ -58,6 +75,8 @@ def judge(input, activation_rule, suspension_rule):
             matching = [active['ref'] for active in input['active'] if active['collection'] == required['collection'] and active['partition'] == required['partition']]
             if matching != [required['ref']]:
                 return {'code': 'requires_mismatch'}
+    elif any(target not in events for target in record['targets']):
+        return {'code': 'target_mismatch'}
     return {'code': 'ok', 'record': record, 'record_kind': kind, 'record_ref': verified['record_ref']}
 
 
@@ -76,7 +95,7 @@ def run(doc, activation_rule, suspension_rule):
         if got != case['expect']:
             errors.append(name + ': got ' + json.dumps(got, sort_keys=True))
         codes.add(case['expect']['code'])
-    required = {'ok', 'subject_mismatch', 'head_unknown', 'base_mismatch', 'candidate_mismatch', 'requires_mismatch', 'revoked_key', 'unknown_key', 'signature_invalid'}
+    required = {'ok', 'subject_mismatch', 'head_unknown', 'base_mismatch', 'candidate_mismatch', 'requires_mismatch', 'revoked_key', 'unknown_key', 'signature_invalid', 'invalid_consumer_state', 'event_conflict', 'replayed', 'target_mismatch'}
     for code in sorted(required-codes):
         errors.append('missing consumer code: '+code)
     if doc != make_consumer_vectors.build():
@@ -94,4 +113,13 @@ def self_test(doc, activation_rule, suspension_rule):
     changed['cases'].append(changed['cases'][0])
     if not run(changed, activation_rule, suspension_rule):
         return ['duplicate consumer case passed']
+    changed = copy.deepcopy(doc)
+    changed['cases'] = [c for c in changed['cases'] if c['name'] != 'repeat-after-head-moved']
+    if not run(changed, activation_rule, suspension_rule):
+        return ['missing consumer replay case passed']
+    changed = copy.deepcopy(doc)
+    case = next(c for c in changed['cases'] if c['name'] == 'suspension-target-lost-after-truncation')
+    case['expect'] = {'code': 'ok'}
+    if not run(changed, activation_rule, suspension_rule):
+        return ['changed consumer target expectation passed']
     return []

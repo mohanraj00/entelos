@@ -44,19 +44,34 @@ def build():
     suspension = {'format': 'entelos.record/1', 'scope': scope, 'function': content['function'], 'event_ref': fixture_ref('suspension'),
         'request_key': 'suspend-library', 'from': '2026-06-01', 'until': '2026-07-01',
         'targets': [content['event_ref'], fixture_ref('previous suspension')], 'actor': 'reviewer'}
+    previous_content = dict(content, event_ref=fixture_ref('previous content event'), base='',
+        candidate={'kind': 'content', 'ref': base}, request_key='first-library')
+    previous_suspension = dict(suspension, event_ref=fixture_ref('previous suspension'),
+        request_key='earlier-suspension', targets=[content['event_ref']])
+
+    def accepted(kind, record):
+        return {'event_ref': record['event_ref'], 'record_ref': signing.record_ref(kind, signing.canonical(record)), 'record_kind': kind}
+
+    prior = accepted('activation', previous_content)
+    delivered = accepted('activation', content)
+    prior_suspension = accepted('suspension', previous_suspension)
+    suspended = accepted('suspension', suspension)
+    content_history = [prior]
+    delivered_history = [prior, delivered]
+    suspension_history = [prior, delivered, prior_suspension]
     keyset = signing.key_set(signing.key('a', 'active'))
     retired = signing.key_set(signing.key('a', 'retired'))
     revoked = signing.key_set(signing.key('a', 'revoked'))
     wrong = signing.key_set(signing.key('b', 'active'))
     inputs = {}
-    for name, kind, record, subject, head, active, manifest in [
-        ('content', 'activation', content, content_subject, base, [prerequisite], content_manifest),
-        ('cel', 'activation', cel, cel_subject, '', [], cel_manifest),
-        ('suspend', 'suspension', suspension, content_subject, None, [], None),
+    for name, kind, record, subject, head, active, manifest, events in [
+        ('content', 'activation', content, content_subject, base, [prerequisite], content_manifest, content_history),
+        ('cel', 'activation', cel, cel_subject, '', [], cel_manifest, []),
+        ('suspend', 'suspension', suspension, content_subject, None, [], None, suspension_history),
     ]:
         signed = signing.signed(kind, signing.canonical(record), 'a', scope, record['function'])
         inputs[name] = {'signed': signing.b64(signing.canonical(signed)), 'keyset': signing.b64(signing.canonical(keyset)),
-            'subject': subject, 'head': head, 'active': active, 'manifest': signing.b64(manifest) if manifest is not None else None}
+            'subject': subject, 'head': head, 'active': active, 'manifest': signing.b64(manifest) if manifest is not None else None, 'events': events}
     cases = []
     def case(name, fixture, code, **changes):
         inp = dict(copy.deepcopy(inputs[fixture]), **changes)
@@ -76,7 +91,26 @@ def build():
     case('suspension-wrong-subject', 'suspend', 'subject_mismatch', subject=cel_subject)
     case('head-unknown', 'cel', 'head_unknown', head=None)
     case('base-mismatch-proposed-intermediate', 'content', 'base_mismatch', head=fixture_ref('earlier active head'))
-    case('repeat-after-head-moved', 'content', 'base_mismatch', head=content['candidate']['ref'])
+    case('repeat-after-head-moved', 'content', 'replayed', head=content['candidate']['ref'], events=delivered_history, manifest=None, active=[])
+    case('unrecorded-delivery-after-head-moved', 'content', 'base_mismatch', head=content['candidate']['ref'])
+    case('retained-identity-after-checkpoint', 'content', 'replayed', head=None, events=[delivered], manifest=None, active=[])
+    case('history-unknown', 'cel', 'invalid_consumer_state', events=None)
+    case('history-duplicate-event', 'content', 'invalid_consumer_state', events=[delivered, delivered])
+    case('history-invalid-reference', 'content', 'invalid_consumer_state', events=[dict(prior, record_ref='not-a-reference')])
+    case('history-invalid-kind', 'content', 'invalid_consumer_state', events=[dict(prior, record_kind='event')])
+    changed_content = dict(content, request_key='different-delivery')
+    changed_signed = signing.signed('activation', signing.canonical(changed_content), 'a', scope, content['function'])
+    case('event-reference-conflict', 'content', 'event_conflict', events=delivered_history, signed=signing.b64(signing.canonical(changed_signed)))
+    changed_kind = dict(suspension, event_ref=content['event_ref'])
+    changed_kind_signed = signing.signed('suspension', signing.canonical(changed_kind), 'a', scope, content['function'])
+    case('event-kind-conflict', 'suspend', 'event_conflict', events=suspension_history, signed=signing.b64(signing.canonical(changed_kind_signed)))
+    case('suspension-repeat', 'suspend', 'replayed', events=suspension_history+[suspended])
+    case('suspension-unavailable-history', 'suspend', 'invalid_consumer_state', events=None)
+    case('suspension-no-known-targets', 'suspend', 'target_mismatch', events=[])
+    case('suspension-target-lost-after-truncation', 'suspend', 'target_mismatch', events=[prior, delivered])
+    case('suspension-missing-activation-target', 'suspend', 'target_mismatch', events=[prior, prior_suspension])
+    case('precedence-history-before-head', 'content', 'invalid_consumer_state', events=None, head=None)
+    case('precedence-conflict-before-head', 'content', 'event_conflict', events=delivered_history, head=None, signed=signing.b64(signing.canonical(changed_signed)))
     case('content-changed-manifest', 'content', 'candidate_mismatch', manifest=signing.b64(content_manifest+b' '))
     case('cel-changed-manifest', 'cel', 'candidate_mismatch', manifest=signing.b64(cel_manifest+b' '))
     wrong_cel = dict(cel, candidate={'kind': 'cel-bundle', 'ref': digest(cel_manifest)})
@@ -91,10 +125,14 @@ def build():
     case('precedence-manifest-before-requires', 'content', 'candidate_mismatch', manifest=None, active=[])
     case('retired-compatible', 'content', 'ok', keyset=signing.b64(signing.canonical(retired)))
     case('revoked-key', 'content', 'revoked_key', keyset=signing.b64(signing.canonical(revoked)))
+    case('retired-key-repeat', 'content', 'replayed', events=delivered_history, keyset=signing.b64(signing.canonical(retired)))
+    case('revoked-key-repeat-refused', 'content', 'revoked_key', events=delivered_history, keyset=signing.b64(signing.canonical(revoked)))
     case('unknown-key', 'content', 'unknown_key', keyset=signing.b64(signing.canonical(wrong)))
     bad = signing.signed('activation', signing.canonical(content), 'a', scope, content['function'])
     bad['signature'] = signing.b64(bytes(64))
     case('signature-before-subject', 'content', 'signature_invalid', signed=signing.b64(signing.canonical(bad)), subject=cel_subject)
+    case('signature-before-repeat', 'content', 'signature_invalid', signed=signing.b64(signing.canonical(bad)), events=delivered_history)
+    case('subject-before-history', 'content', 'subject_mismatch', subject=cel_subject, events=None)
     return {'format_version': 1, 'spec': 'ACTIVATION.md', 'cases': cases}
 
 

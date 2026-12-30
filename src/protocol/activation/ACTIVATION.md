@@ -161,27 +161,40 @@ A suspension record and an activation record never pass the rules of the other k
 
 ## Consumer check
 
-The reference check of [#317](https://github.com/mohanraj00/entelos/issues/317) accepts the exact signed document, trusted key-set bytes, a local subject, the current candidate head, the active candidate of each prerequisite head and the received manifest bytes. A CEL subject has `scope` and `function`. A content subject has `scope`, `collection` and `partition`, and its function is derived from those names. The local head is unknown, empty, or an exact candidate reference. Unknown and empty are distinct.
+The reference check of [#317](https://github.com/mohanraj00/entelos/issues/317) accepts the exact signed document, trusted key-set bytes, a local subject, the current candidate head, the active candidate of each prerequisite head, the received manifest bytes, and trusted accepted-event history. A CEL subject has `scope` and `function`. A content subject has `scope`, `collection` and `partition`, and its function is derived from those names. The local head is unknown, empty, or an exact candidate reference. Unknown and empty are distinct.
 
 The Go entry point is `CheckPublished`. The browser form uses the same input and result vocabulary. The check calls no Host, reads no clock and makes no change to consumer state.
 
-After parsing the key set and applying the existing signature and record rules, the reference check applies these steps in order. The first refusal gives the result.
+### Accepted-event history
+
+The `events` input is a list of identities of records that the application already accepted for this trusted signer and exact local subject. Each entry has `event_ref`, `record_ref` and `record_kind` (`activation` or `suspension`). The references are exact SHA-256 content references. Each event reference occurs once. The application supplies this history from its trusted committed state. An unknown or unavailable history is null or absent. An empty list is a known history with no relevant accepted events.
+
+The application retains accepted-event identities until it verifies checkpoint evidence that proves safe compaction. The checkpoint must preserve the ability to recognize every accepted delivery and event target that can still arrive, either by keeping the relevant identities or by establishing that the removed identities cannot be needed. An arbitrary retention time or unverified truncation does not establish completeness. If the application cannot establish the history, it supplies unknown history and the verifier refuses. The reference check does not verify a checkpoint format or certify the completeness of a supplied list. The application owns checkpoint verification and the trusted history. A removed target still missing from the supplied history gives `target_mismatch`.
+
+### Consumer rules
+
+After parsing the key set and applying the existing signature and record rules, the reference check applies these steps in order. The first refusal or repeat gives the result.
 
 | Step | Rule | Result |
 |---|---|---|
 | 1 | The signed record names the exact local subject. For an activation, its candidate kind agrees with the subject kind. | `subject_mismatch` |
-| 2 | For an activation, the consumer knows its local head, including a known empty initial head. | `head_unknown` |
-| 3 | The activation `base` equals that head. | `base_mismatch` |
-| 4 | The activation candidate names the exact received manifest bytes. | `candidate_mismatch` |
-| 5 | Every activation `requires` entry has exactly one matching active reference of that content head. | `requires_mismatch` |
+| 2 | The accepted-event history is present, each entry has the two exact references and a published record kind, and no two entries name the same event reference. | `invalid_consumer_state` |
+| 3 | If the signed event reference is in the history, its signed record reference and kind agree. An exact match ends the check without further activation or suspension checks. | `event_conflict` for a disagreement, `replayed` for an exact match |
+| 4 | For a new activation, the consumer knows its local head, including a known empty initial head. | `head_unknown` |
+| 5 | The activation `base` equals that head. | `base_mismatch` |
+| 6 | The activation candidate names the exact received manifest bytes. | `candidate_mismatch` |
+| 7 | Every activation `requires` entry has exactly one matching active reference of that content head. | `requires_mismatch` |
+| 8 | For a new suspension, each signed target is an event reference in the accepted history. | `target_mismatch` |
 
-For step 4, let M be the received manifest bytes. A content candidate ref is the SHA-256 of M. A CEL bundle candidate ref is the SHA-256 of `application/vnd.cel-handoff.bundle+json`, a byte of value zero, and M. A missing manifest gives `candidate_mismatch`. The check never parses and serializes M again.
+For step 6, let M be the received manifest bytes. A content candidate ref is the SHA-256 of M. A CEL bundle candidate ref is the SHA-256 of `application/vnd.cel-handoff.bundle+json`, a byte of value zero, and M. A missing manifest gives `candidate_mismatch`. The check never parses and serializes M again.
 
-Suspension uses only the subject check after signature and shape verification. On success it returns the signed ordered list of all targets. The caller must find each target in its accepted event history before applying a suspension. A target can name a suspension rather than an activation.
+A new suspension uses the subject, history, identity and target checks after signature and shape verification. On success it returns the signed ordered list of all targets. A target can name an accepted activation or suspension. The application still interprets the suspension interval and masks in its own store.
 
-The success code `ok` gives the verified record, record kind and record reference. The interval and applicability remain uninterpreted. An accepted old proposal may be an intermediate base between two activations. If the local head differs from the base of the received activation, `base_mismatch` is a local disagreement. Recover the missing lineage or a trusted checkpoint. A publisher may receive the exact same signed bytes again after an accept when the Host did not commit. A consumer that keeps its accepted event and record references can identify that repeat after signature and subject verification, acknowledge it without a second state update, and preserve its current head. Without that history, replay and delivery order cannot be established from the signed record alone. A repeated activation checked against its newly installed candidate head gives `base_mismatch` if the base differs.
+The code `ok` gives the verified record, record kind and record reference for a new update. The interval and applicability remain uninterpreted. The code `replayed` acknowledges an already accepted identical record; it supplies no new record and the application makes no state change. An exact repeat is recognized even if the consumer's head moved or a prerequisite changed after the first acceptance. The current signature and subject still have to verify. An event-reference conflict is a refusal, even if the candidate itself would otherwise agree with the local state. The verified key may be retired under the existing signature rules. A revoked key or invalid signature cannot give `replayed`.
 
-The check preserves the existing acceptance of a retired signing key. Key-set freshness and key distribution remain caller responsibilities. The result cannot establish that no newer record or suspension exists. The caller checks each received manifest item's digest and size and installs the accepted update atomically in its own store.
+An accepted old proposal may be an intermediate base between two activations. If the local head differs from the base of a new activation, `base_mismatch` is a local disagreement. Recover the missing lineage or a trusted checkpoint. A publisher can receive the exact same signed bytes again after an accept when the Host did not commit. The application acknowledges `replayed` without a second state update. It records the new accepted event and installs the update atomically on `ok`.
+
+The check preserves the existing acceptance of a retired signing key. Complete delivery order, trusted key-set freshness and key distribution remain caller responsibilities. The result cannot establish that no newer record or suspension exists. The caller checks each received manifest item's digest and size before installation.
 
 ## Publisher
 

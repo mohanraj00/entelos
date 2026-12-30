@@ -19,10 +19,21 @@ type ConsumerActive struct {
 	Ref        string `json:"ref"`
 }
 
+// ConsumerEvent is one identity from the trusted accepted history for the
+// local subject and signer. RecordKind is activation or suspension.
+type ConsumerEvent struct {
+	EventRef   string `json:"event_ref"`
+	RecordRef  string `json:"record_ref"`
+	RecordKind string `json:"record_kind"`
+}
+
 // ConsumerInput supplies only local trusted state and the received bytes.
 // Head is nil when unknown, points at an empty string for a known first
 // head, and otherwise points at the current candidate reference. Manifest
 // is required for an activation, and the suspension check ignores it.
+// Events is nil for unknown history and empty for a known empty history.
+// The application retains these identities until verified checkpoint
+// evidence permits safe compaction.
 type ConsumerInput struct {
 	Signed   []byte           `json:"signed"`
 	KeySet   []byte           `json:"keyset"`
@@ -30,10 +41,12 @@ type ConsumerInput struct {
 	Head     *string          `json:"head"`
 	Active   []ConsumerActive `json:"active"`
 	Manifest []byte           `json:"manifest"`
+	Events   []ConsumerEvent  `json:"events"`
 }
 
-// ConsumerResult has a closed refusal code, or ok with the verified record.
-// Record, RecordRef and RecordKind are available only on success.
+// ConsumerResult has a closed refusal code, replayed for an already
+// accepted identical delivery, or ok for a new verified record. Record,
+// RecordRef and RecordKind are available only for ok.
 type ConsumerResult struct {
 	Code       string `json:"code"`
 	Record     Object `json:"record,omitempty"`
@@ -43,7 +56,7 @@ type ConsumerResult struct {
 
 // CheckPublished checks a signed activation or suspension against local
 // trusted state. It does not change that state, use a clock or call a Host.
-// The caller still supplies delivery history, applicability and item checks.
+// The caller owns history completeness, applicability and item checks.
 func CheckPublished(input ConsumerInput) ConsumerResult {
 	keys, err := ParseKeySet(input.KeySet)
 	if err != nil {
@@ -65,6 +78,17 @@ func CheckPublished(input ConsumerInput) ConsumerResult {
 	if !consumerSubjectMatches(input.Subject, record, kind) {
 		return ConsumerResult{Code: "subject_mismatch"}
 	}
+	events, known := consumerEventHistory(input.Events)
+	if !known {
+		return ConsumerResult{Code: "invalid_consumer_state"}
+	}
+	recordRef := verified["record_ref"].(string)
+	if previous, exists := events[record["event_ref"].(string)]; exists {
+		if previous.RecordRef != recordRef || previous.RecordKind != kind {
+			return ConsumerResult{Code: "event_conflict"}
+		}
+		return ConsumerResult{Code: "replayed"}
+	}
 	if kind == activationKind {
 		if input.Head == nil {
 			return ConsumerResult{Code: "head_unknown"}
@@ -79,8 +103,32 @@ func CheckPublished(input ConsumerInput) ConsumerResult {
 		if !consumerRequiresMatch(record, input.Active) {
 			return ConsumerResult{Code: "requires_mismatch"}
 		}
+	} else {
+		for _, target := range record["targets"].(Array) {
+			if _, exists := events[target.(string)]; !exists {
+				return ConsumerResult{Code: "target_mismatch"}
+			}
+		}
 	}
-	return ConsumerResult{Code: "ok", Record: record, RecordRef: verified["record_ref"].(string), RecordKind: kind}
+	return ConsumerResult{Code: "ok", Record: record, RecordRef: recordRef, RecordKind: kind}
+}
+
+func consumerEventHistory(history []ConsumerEvent) (map[string]ConsumerEvent, bool) {
+	if history == nil {
+		return nil, false
+	}
+	events := make(map[string]ConsumerEvent, len(history))
+	for _, event := range history {
+		if !refPattern.MatchString(event.EventRef) || !refPattern.MatchString(event.RecordRef) ||
+			(event.RecordKind != activationKind && event.RecordKind != suspensionKind) {
+			return nil, false
+		}
+		if _, exists := events[event.EventRef]; exists {
+			return nil, false
+		}
+		events[event.EventRef] = event
+	}
+	return events, true
 }
 
 func consumerVerificationFailure(err error) ConsumerResult {
