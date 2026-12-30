@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	lifecycle "github.com/mohanraj00/entelos/src/lifecycle-core"
 	"github.com/mohanraj00/entelos/src/lifecycle-core/pgstore"
 	"github.com/mohanraj00/entelos/src/lifecycle-core/storetest"
@@ -31,8 +32,22 @@ func TestPostgresDiagnosticVolume(t *testing.T) {
 	if err := os.Mkdir(out, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	pool := testPool(t)
 	ctx := t.Context()
+	config, err := pgxpool.ParseConfig(testDSN(t))
+	if err != nil {
+		t.Fatal("invalid diagnostic fixture DSN")
+	}
+	// A turn holder needs a separate connection for Transact. Match the
+	// existing volume fixture so four waiting writers cannot starve it.
+	config.MaxConns = int32(4 * (writers + 1))
+	pool, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
+		t.Fatal("configure diagnostic fixture pool")
+	}
+	t.Cleanup(pool.Close)
+	if err := pgstore.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
 	server := map[string]string{}
 	for _, q := range []string{"SELECT version()", "SHOW fsync", "SHOW synchronous_commit", "SHOW shared_buffers", "SHOW work_mem", "SHOW max_connections"} {
 		var value string
@@ -59,7 +74,7 @@ func TestPostgresDiagnosticVolume(t *testing.T) {
 	save := func() {
 		summary := map[string]any{"source_commit": commit, "lifecycle_build": build,
 			"go": runtime.Version(), "goos": runtime.GOOS, "goarch": runtime.GOARCH, "gomaxprocs": runtime.GOMAXPROCS(0), "server": server,
-			"records_per_phase": records, "writers": writers, "planned_phases": 4, "completed_phases": len(phases),
+			"records_per_phase": records, "writers": writers, "pool_max_connections": config.MaxConns, "planned_phases": 4, "completed_phases": len(phases),
 			"planned_writes": 4 * records, "recorded_writes": completed, "missing_writes": 4*records - completed,
 			"phases": phases, "overhead_p95_percent": overhead, "overhead_target_percent": target,
 			"elapsed_ms": float64(time.Since(started).Nanoseconds()) / 1e6, "passed_functional_checks": !t.Failed() && len(phases) == 4}
