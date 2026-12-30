@@ -18,7 +18,7 @@ import (
 // reads and writes. A later version only adds tables, nullable columns or
 // indexes. It never writes an object body, a cursor, a state row or a
 // request result again.
-const SchemaVersion = 1
+const SchemaVersion = 2
 
 // The key of the advisory lock that serializes Migrate calls.
 const migrateLock = 0x454e544c50470001
@@ -79,6 +79,14 @@ CREATE TABLE entelos.requests (
 CREATE INDEX requests_since ON entelos.requests (store_id, since);
 `
 
+// Revision summaries are additive. A store created before v2 has a null
+// scope_indexed marker and continues to use the full object scan.
+const schemaV2 = `
+ALTER TABLE entelos.stores ADD COLUMN scope_indexed boolean;
+ALTER TABLE entelos.revisions ADD COLUMN record_scopes text;
+ALTER TABLE entelos.revisions ADD COLUMN record_scopes_ref text;
+`
+
 var namePattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
 
 // Migrate creates the schema of this adapter in the database of pool, or
@@ -100,13 +108,18 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 		return fault(err)
 	case version == SchemaVersion:
 		return nil
-	case version != 0:
+	case version != 0 && version != 1:
 		return versionFault(version)
 	}
-	if _, err := tx.Exec(ctx, schemaV1); err != nil {
+	if version == 0 {
+		if _, err := tx.Exec(ctx, schemaV1); err != nil {
+			return fault(err)
+		}
+	}
+	if _, err := tx.Exec(ctx, schemaV2); err != nil {
 		return fault(err)
 	}
-	if _, err := tx.Exec(ctx, "INSERT INTO entelos.schema_version (one, version) VALUES (true, $1)", SchemaVersion); err != nil {
+	if _, err := tx.Exec(ctx, "INSERT INTO entelos.schema_version (one, version) VALUES (true, $1) ON CONFLICT (one) DO UPDATE SET version = EXCLUDED.version", SchemaVersion); err != nil {
 		return fault(err)
 	}
 	return fault(tx.Commit(ctx))
@@ -155,11 +168,11 @@ func Open(ctx context.Context, pool *pgxpool.Pool, name string) (*Store, error) 
 		return nil, fault(err)
 	}
 	s := &Store{pool: pool}
-	if _, err := pool.Exec(ctx, "INSERT INTO entelos.stores (name, uid) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING",
+	if _, err := pool.Exec(ctx, "INSERT INTO entelos.stores (name, uid, scope_indexed) VALUES ($1, $2, true) ON CONFLICT (name) DO NOTHING",
 		name, hex.EncodeToString(uid)); err != nil {
 		return nil, fault(err)
 	}
-	if err := pool.QueryRow(ctx, "SELECT id, uid FROM entelos.stores WHERE name = $1", name).Scan(&s.id, &s.uid); err != nil {
+	if err := pool.QueryRow(ctx, "SELECT id, uid, coalesce(scope_indexed, false) FROM entelos.stores WHERE name = $1", name).Scan(&s.id, &s.uid, &s.scopeIndexed); err != nil {
 		return nil, fault(err)
 	}
 	return s, nil

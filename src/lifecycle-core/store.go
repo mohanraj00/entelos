@@ -181,6 +181,12 @@ func (v *View) Get(ref any, kind string) (Object, error) {
 // record media type. A record without a scope field gives nil. The body of
 // each object must match its name.
 func (v *View) recordScopes() ([]any, error) {
+	if indexed, ok := v.source.(interface{ recordScopeIndex() ([]any, bool, error) }); ok {
+		scopes, complete, err := indexed.recordScopeIndex()
+		if err != nil || complete {
+			return scopes, err
+		}
+	}
 	names, handles := []string{}, []string{}
 	for name := range v.Entries {
 		if strings.HasPrefix(name, "o-") {
@@ -191,8 +197,6 @@ func (v *View) recordScopes() ([]any, error) {
 	for _, name := range names {
 		handles = append(handles, v.Entries[name])
 	}
-	prefix, suffix := Media(""), "+json"
-	prefix = strings.TrimSuffix(prefix, suffix)
 	scopes := []any{}
 	count, total := 0, 0
 	visit := func(body []byte) error {
@@ -210,17 +214,11 @@ func (v *View) recordScopes() ([]any, error) {
 		if ContentRef(body) != "sha256:"+name[2:] || !bytes.Contains(body, []byte{0}) {
 			return NewFault("artifact_mismatch", "content bytes differ from reference", "store")
 		}
-		mime, raw, _ := bytes.Cut(body, []byte{0})
-		if !strings.HasPrefix(string(mime), prefix) || !strings.HasSuffix(string(mime), suffix) {
-			return nil
+		scope, record, err := RecordScope(body)
+		if err == nil && record {
+			scopes = append(scopes, scope)
 		}
-		value, err := Decode(raw)
-		if err != nil {
-			return err
-		}
-		record, _ := value.(Object)
-		scopes = append(scopes, record["scope"])
-		return nil
+		return err
 	}
 	if batch, ok := v.source.(batchSource); ok {
 		if err := batch.eachObject(handles, visit); err != nil {

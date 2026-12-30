@@ -39,9 +39,9 @@ High-volume services are outside the scope of the Git and SQLite adapters. For a
 
 ### Inspect limits
 
-`inspect` reads each stored object at the cursor for its scope check. Every adapter gives `store_error` from this scan if one object exceeds 16 MiB or the total exceeds 256 MiB. The limit depends on bytes. Writes, retries and other reads continue. Use another read or run `inspect` at an earlier cursor below the limit.
+`inspect` uses the complete PostgreSQL scope index when available. Other adapters and PostgreSQL stores with an unavailable index read each stored object at the cursor for their scope check. The full scan gives `store_error` if one object exceeds 16 MiB or the total exceeds 256 MiB. The limit depends on bytes. Writes, retries and other reads continue. Use another read or run `inspect` at an earlier cursor below the limit.
 
-On the memory store with the Host, one `invoke` record of the volume workload added 1,517 bytes of objects, so that workload reaches the limit at about 177,000 records. One run of [content-update](../examples/content-update/) stored 5,318 bytes of objects across 7 writes with a 2-item manifest. Larger manifests in each proposal reach the limit earlier. [#298](https://github.com/mohanraj00/entelos/issues/298) tracks a scope index.
+On the memory store with the Host, one `invoke` record of the volume workload added 1,517 bytes of objects, so that workload reaches the limit at about 177,000 records. One run of [content-update](../examples/content-update/) stored 5,318 bytes of objects across 7 writes with a 2-item manifest. Larger manifests in each proposal reach the limit earlier.
 
 ### Git store volume
 
@@ -127,6 +127,8 @@ A store cursor is `pg:<store uid>:<revision>`. A new store gets a new random uid
 
 `SchemaVersion` identifies the database schema that the adapter uses. A 1.x release can only add tables, nullable columns or indexes. It never rewrites an object body, a cursor, a state row or a request result. `Migrate` takes an advisory lock so concurrent calls are safe. An adapter that finds a later schema version gives `invalid_store` and changes nothing. See the [schema migration rules](STABILITY.md#postgresql-store-adapter).
 
+Schema version 2 adds three nullable columns. Existing stores keep their history and use the full scope scan. A store created in version 2 records a canonical set of distinct record scopes at every accepted revision, including a separate null entry for records without a string scope. The summary and its identity are derived from the staged object bytes under the root lock and commit with the objects and the revision. A record body that cannot be classified leaves the index unavailable at that and later revisions. An absent, noncanonical or identity-mismatched summary uses the full scan at its original limits. The scope check reads only the distinct scopes of that cursor, while `inspect` still returns the full state and its state materialization grows with the history. The summary uses space proportional to the distinct scope count at each revision. Indexed `inspect` no longer verifies each stored object's bytes. Run `entelos-pgcheck` for the restore integrity check.
+
 A database error gives `store_error` with only the SQLSTATE code, so no row value, host or user name goes to a caller.
 
 #### Back up and restore a PostgreSQL store
@@ -166,7 +168,7 @@ Payload digests, task fence tokens, worker build and bundle identities, cursors 
 
 The command calls `pgstore.Check` and prints one line per store in argument order. It prints `store N ok` or `store N failed: CODE`, where `N` is the argument number. The command prints only the fault code on failure. Pool configuration errors and errors without a lifecycle fault give `store_error`. It exits 0 if all checks pass, 1 if any check fails, and 2 for invalid arguments.
 
-`Check` runs read-only and takes no writer lock. It also checks row revision bounds and rebuilds state at the head. A missing store, a missing indexed object, an object hash mismatch, an inconsistent head or an invalid revision bound gives `invalid_store`.
+`Check` runs read-only and takes no writer lock. It also checks row revision bounds and rebuilds state at the head. A missing store, a missing indexed object, an object hash mismatch, an inconsistent head or an invalid revision bound gives `invalid_store`. For a version 2 store with scope summaries, `Check` also independently compares each revision summary with the stored objects in revision order. A missing or changed required summary gives `invalid_store` even if an indexed read fell back to the full scan. This comparison retains the distinct scope set and one object body at a time.
 
 The restore test uses `pg_dump` and `pg_restore` on `PATH`. These tools read TLS options from the PostgreSQL environment because they do not parse `ENTELOS_PG_DSN`. Set `ENTELOS_PG_TOOLS_CONTAINER` to the server container to use its tools through `docker exec`. The test login needs permission to create two temporary databases.
 

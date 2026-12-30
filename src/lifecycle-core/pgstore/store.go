@@ -26,9 +26,10 @@ const refreshLimit = 1000
 // or in more than one, can use the same named store.
 type Store struct {
 	lifecycle.CommitSteps
-	pool *pgxpool.Pool
-	id   int64
-	uid  string
+	pool         *pgxpool.Pool
+	id           int64
+	uid          string
+	scopeIndexed bool
 
 	mu    sync.Mutex
 	cache *snapshot
@@ -50,7 +51,10 @@ func (s *snapshot) view(r reader) *lifecycle.View {
 }
 
 // reader reads the object bodies of one store.
-type reader struct{ s *Store }
+type reader struct {
+	s   *Store
+	seq int64
+}
 
 func (r reader) ReadObject(handle string) ([]byte, error) {
 	var body []byte
@@ -116,7 +120,7 @@ func (s *Store) resolve(ctx context.Context, q querier, cursor string) (int64, e
 // Read gives an immutable view at a cursor. A nil cursor is the current
 // root, and an empty cursor is the empty state.
 func (s *Store) Read(cursor any) (*lifecycle.View, error) {
-	r := reader{s}
+	r := reader{s: s}
 	if cursor == "" {
 		return lifecycle.NewStoreView(r, "", lifecycle.EmptyState(), map[string]string{}), nil
 	}
@@ -143,6 +147,7 @@ func (s *Store) Read(cursor any) (*lifecycle.View, error) {
 	if err != nil {
 		return nil, fault(err)
 	}
+	r.seq = seq
 	return snap.view(r), nil
 }
 
@@ -381,7 +386,7 @@ func (s *Store) Transact(expected, key, payload any, apply func(*lifecycle.View)
 	}
 	writeState := maps.Clone(base.state)
 	writeState["requests"] = lifecycle.Object{}
-	view := lifecycle.NewStoreView(reader{s}, base.cursor, writeState, base.entries)
+	view := lifecycle.NewStoreView(reader{s: s, seq: base.seq}, base.cursor, writeState, base.entries)
 	requestsView := view.State["requests"].(lifecycle.Object)
 	result, err := apply(view)
 	if err != nil {
@@ -447,8 +452,12 @@ func (s *Store) write(ctx context.Context, base, next *snapshot, key, digest str
 	if headSeq != base.seq {
 		return nil, stale()
 	}
+	scopes, scopesRef, err := s.nextScopeIndex(ctx, tx, base.seq, staged)
+	if err != nil {
+		return nil, fault(err)
+	}
 	batch := &pgx.Batch{}
-	batch.Queue("INSERT INTO entelos.revisions (store_id, seq, cursor) VALUES ($1, $2, $3)", s.id, next.seq, next.cursor)
+	batch.Queue("INSERT INTO entelos.revisions (store_id, seq, cursor, record_scopes, record_scopes_ref) VALUES ($1, $2, $3, $4, $5)", s.id, next.seq, next.cursor, scopes, scopesRef)
 	batch.Queue("UPDATE entelos.stores SET head_seq = $2, head_cursor = $3 WHERE id = $1", s.id, next.seq, next.cursor)
 	batch.Queue("INSERT INTO entelos.requests (store_id, key, since, payload_ref, result) VALUES ($1, $2, $3, $4, $5)",
 		s.id, []byte(key), next.seq, digest, result)
