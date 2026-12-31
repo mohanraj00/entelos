@@ -30,6 +30,22 @@ stable github.com/mohanraj00/entelos/src/cel-handoff type Response struct { Stat
 experimental github.com/mohanraj00/entelos/src/cel-handoff type Variable struct { Name string `json:"name,omitempty"` Type string `json:"type"` Description string `json:"description,omitempty"` Items *string `json:"items,omitempty"` Fields *[]Variable `json:"fields,omitempty"` }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core const DefaultPublishTimeout = 10 * time.Second
 experimental github.com/mohanraj00/entelos/src/lifecycle-core const DefaultRebaseTimeout = 30 * time.Second
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticAborted DiagnosticResult = "aborted"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticActivation DiagnosticStage = "activation"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticCapacity = 1024
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticDecision DiagnosticStage = "decision"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticDuplicate DiagnosticResult = "duplicate"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticExecutor DiagnosticStage = "executor"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticFailure DiagnosticResult = "failure"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticPublication DiagnosticStage = "publication"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticQueue DiagnosticStage = "queue"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticRefused DiagnosticResult = "refused"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticRetry DiagnosticResult = "retry"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticSuccess DiagnosticResult = "success"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticTerminal DiagnosticStage = "terminal"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticTimeout DiagnosticResult = "timeout"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticValidation DiagnosticStage = "validation"
+experimental github.com/mohanraj00/entelos/src/lifecycle-core const DiagnosticWriterTurn DiagnosticStage = "writer_turn"
 experimental github.com/mohanraj00/entelos/src/lifecycle-core const KeySetFormat = "entelos.keyset/1"
 stable github.com/mohanraj00/entelos/src/lifecycle-core const RecordFormat = "entelos.record/1"
 stable github.com/mohanraj00/entelos/src/lifecycle-core const RootRef = "refs/lifecycle/state"
@@ -44,6 +60,8 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core func (*CELRunner) Identi
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*CELRunner) Qualify(in QualificationInput) (Verdict, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*CELRuntime) Build() (string, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*CELRuntime) Execute(files map[string][]byte, command string, inputs []byte, cases any) (any, error)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Diagnostics) Begin(stage DiagnosticStage) DiagnosticSpan
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Diagnostics) Snapshot() []DiagnosticStageMetrics
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*Fault) Error() string
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*Fault) Record() Object
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*GitStore) Git(data []byte, args ...string) ([]byte, error)
@@ -56,6 +74,7 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core func (*GitStore) Transac
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) As(actor string, roles []string) *Host
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) Handle(request any) (result any, err error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) HandleAs(actor string, roles []string, request any) (any, error)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) SetDiagnostics(d *Diagnostics)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) SetPublishTimeout(limit time.Duration)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) SetPublisher(p Publisher)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (*Host) SetRebaseTimeout(limit time.Duration)
@@ -73,6 +92,8 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core func (*View) Put(kind st
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*View) PutRaw(mime string, raw []byte) string
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*View) RunCommitSteps() error
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (*View) Staged() map[string][]byte
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func (DiagnosticSpan) End(result DiagnosticResult)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func (DiagnosticSpan) EndError(err error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func (FileClock) Now() (string, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (StateChanges) Apply(state Object) (Object, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func (SystemClock) Now() (string, error)
@@ -121,6 +142,12 @@ experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerEvent
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerInput struct { Signed []byte `json:"signed"` KeySet []byte `json:"keyset"` Subject ConsumerSubject `json:"subject"` Head *string `json:"head"` Active []ConsumerActive `json:"active"` Manifest []byte `json:"manifest"` Events []ConsumerEvent `json:"events"` }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerResult struct { Code string `json:"code"` Record Object `json:"record,omitempty"` RecordRef string `json:"record_ref,omitempty"` RecordKind string `json:"record_kind,omitempty"` }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type ConsumerSubject struct { Scope string `json:"scope"` Function string `json:"function,omitempty"` Collection string `json:"collection,omitempty"` Partition string `json:"partition,omitempty"` }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type DiagnosticResult string
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type DiagnosticResultMetrics struct { Result DiagnosticResult `json:"result"` Count uint64 `json:"count"` Total time.Duration `json:"total_ns"` Max time.Duration `json:"max_ns"` }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type DiagnosticSpan struct { }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type DiagnosticStage string
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type DiagnosticStageMetrics struct { Stage DiagnosticStage `json:"stage"` Started uint64 `json:"started"` Pending uint64 `json:"pending"` Dropped uint64 `json:"dropped"` OldestPending time.Duration `json:"oldest_pending_ns"` Results []DiagnosticResultMetrics `json:"results"` }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type Diagnostics struct { }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Fault struct { Code, Message, Stage string }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type FileClock struct { Path string }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type GitResult struct { Code int Stdout, Stderr []byte }
@@ -150,6 +177,7 @@ experimental github.com/mohanraj00/entelos/src/lifecycle-core var Mimes
 experimental github.com/mohanraj00/entelos/src/lifecycle-core var Reads
 stable github.com/mohanraj00/entelos/src/lifecycle-core/pgstore const SchemaVersion = 1
 stable github.com/mohanraj00/entelos/src/lifecycle-core/pgstore func (*Store) AcquireWriterTurn(ctx context.Context, maxWait time.Duration) (cursor string, release func(), err error)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core/pgstore func (*Store) AcquireWriterTurnObserved(ctx context.Context, maxWait time.Duration, diagnostics *lifecycle.Diagnostics) (cursor string, release func(), err error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core/pgstore func (*Store) HeadCursor(ctx context.Context) (string, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core/pgstore func (*Store) History(cursor string) ([]string, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core/pgstore func (*Store) Read(cursor any) (*lifecycle.View, error)
