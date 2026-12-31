@@ -112,6 +112,8 @@ type Host struct {
 	BuildRef string
 	// Clock gives the recorded times. Nil is the system clock.
 	Clock Clock
+	// diagnostics is installed before serving and shared by principal copies.
+	diagnostics *Diagnostics
 
 	goVersion  string
 	gitVersion string
@@ -236,6 +238,21 @@ func recovered(r any) error {
 // Handle runs one request. The error is a *Fault, or another error for a
 // host failure.
 func (h *Host) Handle(request any) (result any, err error) {
+	terminal := h.diagnostics.Begin(DiagnosticTerminal)
+	validation := h.diagnostics.Begin(DiagnosticValidation)
+	defer func() {
+		if failure := recover(); failure != nil {
+			diagnosticPanic(validation, failure)
+			diagnosticPanic(terminal, failure)
+			panic(failure)
+		}
+		validation.EndError(err)
+		if err == nil && lookupAny(result, "reused") == true {
+			terminal.End(DiagnosticDuplicate)
+			return
+		}
+		terminal.EndError(err)
+	}()
 	q, ok := request.(Object)
 	if !ok {
 		return nil, NewFault("invalid_request", "unknown operation", "")
@@ -304,6 +321,7 @@ func (h *Host) Handle(request any) (result any, err error) {
 		}
 	}()
 	if Reads[op] {
+		validation.End(DiagnosticSuccess)
 		return h.readOperation(op, q), nil
 	}
 	// A consumer cannot verify a published record without a signature.
@@ -333,6 +351,7 @@ func (h *Host) Handle(request any) (result any, err error) {
 	upload, _ := h.Context["upload_inputs"].(bool)
 	payload := Object{"request": request2, "actor": h.ctx("actor"), "scope": h.ctx("scope"), "policy_runner": h.ctx("runner_actor"),
 		"worker": h.ctx("worker"), "upload_inputs": upload}
+	validation.End(DiagnosticSuccess)
 	out, err := h.Store.Transact(q["expected_revision"], q["request_key"], payload, func(v *View) (value any, err error) {
 		defer func() {
 			if r := recover(); r != nil {
@@ -340,7 +359,7 @@ func (h *Host) Handle(request any) (result any, err error) {
 			}
 		}()
 		prepareDecisionStream(v)
-		value = h.apply(v, op, q)
+		value = h.applyObserved(v, op, q)
 		h.signStaged(v)
 		h.publish(v, op, value)
 		return value, nil
@@ -816,7 +835,7 @@ func (h *Host) readOperation(op string, q Object) any {
 	}
 	snapshot := h.scoped(v, selected["snapshot_ref"], "snapshot")
 	celOnly(snapshot)
-	desc := must(h.Runtime.Execute(h.files(v, snapshot), "describe", nil, nil))
+	desc := must(h.execute(h.files(v, snapshot), "describe", nil, nil))
 	return Object{"cursor": v.Cursor, "selection": selected, "callable": desc}
 }
 
@@ -832,8 +851,8 @@ func (h *Host) receipt(v *View, selection Object, inputs []byte, key any, mode s
 	h.qualifiedBuild(v, selection)
 	tools := Object{"go": h.goVersion, "git": h.gitVersion}
 	files := h.files(v, snapshot)
-	must(h.Runtime.Execute(files, "describe", nil, nil))
-	actual := must(h.Runtime.Execute(files, "run", inputs, nil))
+	must(h.execute(files, "describe", nil, nil))
+	actual := must(h.execute(files, "run", inputs, nil))
 	if !equal(lookup(actual, "bundle_ref", nil), item(selection, "bundle_ref")) || !equal(lookup(actual, "implementation_ref", nil), item(selection, "engine_build")) {
 		fail("artifact_mismatch", "actual execution identity differs from the selection", "runtime")
 	}
@@ -1251,7 +1270,7 @@ func (h *Host) apply(v *View, op string, q Object) any {
 		for k, raw := range bundle {
 			files[k] = []byte(raw.(string))
 		}
-		desc := must(h.Runtime.Execute(files, "describe", nil, nil))
+		desc := must(h.execute(files, "describe", nil, nil))
 		if !equal(item(desc, "function_id"), target["function"]) {
 			fail("contract_changed", "logical function differs", "")
 		}
@@ -1384,7 +1403,7 @@ func (h *Host) apply(v *View, op string, q Object) any {
 		snapshot := h.scoped(v, selection["snapshot_ref"], "snapshot")
 		celOnly(snapshot)
 		h.qualifiedBuild(v, selection)
-		actual := must(h.Runtime.Execute(h.files(v, snapshot), "describe", nil, nil))
+		actual := must(h.execute(h.files(v, snapshot), "describe", nil, nil))
 		if !equal(item(actual, "bundle_ref"), selection["bundle_ref"]) || !equal(item(actual, "implementation_ref"), selection["engine_build"]) {
 			fail("artifact_mismatch", "worker loaded a different revision", "runtime")
 		}
@@ -1541,6 +1560,6 @@ func (h *Host) check(v *View, snapshot Object, c Candidate, cases any) (outcome,
 			outcome, measure, changeClass, diagnostic = nil, nil, "", fault.Record()
 		}
 	}()
-	verdict := must(h.Runner.Qualify(QualificationInput{Candidate: c, Files: h.files(v, snapshot), Cases: cases}))
+	verdict := must(h.qualifyObserved(QualificationInput{Candidate: c, Files: h.files(v, snapshot), Cases: cases}))
 	return verdict.Outcome, verdict.Measure, verdict.ChangeClass, nil
 }

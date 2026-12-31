@@ -27,23 +27,8 @@ func TestBackupRestoreAndCheck(t *testing.T) {
 	}
 	t.Cleanup(admin.Close)
 
-	var version int
-	if err := admin.QueryRow(ctx, "SELECT current_setting('server_version_num')::integer").Scan(&version); err != nil {
-		t.Fatal("could not read the PostgreSQL server version")
-	}
 	container := os.Getenv("ENTELOS_PG_TOOLS_CONTAINER")
-	for _, tool := range []string{"pg_dump", "pg_restore"} {
-		out, err := backupTool(ctx, container, tool, "--version").Output()
-		_, versionText, _ := strings.Cut(strings.TrimSpace(string(out)), ") ")
-		major, _, _ := strings.Cut(versionText, ".")
-		if err != nil || major != strconv.Itoa(version/10000) {
-			message := tool + " of the PostgreSQL server's major version is required on PATH or in ENTELOS_PG_TOOLS_CONTAINER"
-			if postgresRequired() {
-				t.Fatalf("%s when ENTELOS_PG_REQUIRED=1", message)
-			}
-			t.Skip(message)
-		}
-	}
+	requireBackupTools(t, ctx, admin, container)
 
 	source := backupDatabase(t, ctx, admin)
 	restored := backupDatabase(t, ctx, admin)
@@ -150,6 +135,26 @@ func TestBackupRestoreAndCheck(t *testing.T) {
 		t.Fatalf("remove one restored object: %v", err)
 	}
 	runCheck(1, "store 1 failed: invalid_store\n")
+}
+
+func requireBackupTools(t *testing.T, ctx context.Context, admin *pgxpool.Pool, container string) {
+	t.Helper()
+	var version int
+	if err := admin.QueryRow(ctx, "SELECT current_setting('server_version_num')::integer").Scan(&version); err != nil {
+		t.Fatal("could not read the PostgreSQL server version")
+	}
+	for _, tool := range []string{"pg_dump", "pg_restore"} {
+		out, err := backupTool(ctx, container, tool, "--version").Output()
+		_, versionText, _ := strings.Cut(strings.TrimSpace(string(out)), ") ")
+		major, _, _ := strings.Cut(versionText, ".")
+		if err != nil || major != strconv.Itoa(version/10000) {
+			message := tool + " of the PostgreSQL server's major version is required on PATH or in ENTELOS_PG_TOOLS_CONTAINER"
+			if postgresRequired() {
+				t.Fatalf("%s when ENTELOS_PG_REQUIRED=1", message)
+			}
+			t.Skip(message)
+		}
+	}
 }
 
 func backupDatabase(t *testing.T, ctx context.Context, admin *pgxpool.Pool) *pgxpool.Pool {

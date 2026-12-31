@@ -79,6 +79,7 @@ These surfaces are experimental:
 
 - Each line of `api.txt` that starts with `experimental`. These include the test hooks `FileClock`, `GitStore.Git`, `GitStore.RunGit` and `GitResult`, the package variables `FileNames`, `Mimes` and `Reads`, `handoff.Variable`, which has the typed profile fields, and the HTTP binding declarations.
 - Each new exported declaration. It starts as experimental. A later change can promote it to stable. The optional scope-index adapter declarations `RecordScope` and `ScopeIndexReader` are experimental.
+- Workflow diagnostics ([DIAGNOSTICS.md](../src/lifecycle-core/DIAGNOSTICS.md)) and the associated collector, stage, result and PostgreSQL writer-turn observation declarations. The metrics and their bounds are experimental.
 - The offline reference consumer check of [ACTIVATION.md](../src/protocol/activation/ACTIVATION.md#consumer-check), its Go declarations and browser module.
 - The field `Verdict.Measure` of the stable type `Verdict` in `lifecycle` (#152). Also the rest of [PROMOTION.md](../src/protocol/promotion/PROMOTION.md): the promotion read, the report field `measure`, the measure summary `entelos.measure/1` with its schema and vectors in `src/protocol/promotion/`, and the Host context field `promotion_collections`. The pin has one line for each struct, so the `Verdict` line is `stable`. This entry makes the new field experimental.
 - The typed profile `cel-typed/v1` and its vectors in `src/cel-lifecycle/conformance/typed/`.

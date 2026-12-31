@@ -30,8 +30,9 @@ SELECT $1::bigint, $2::bigint, $3::text, prior.n + (SELECT count(*) FROM added) 
 
 // recordScope gives the canonical encoding of the scope of a record body
 // and the identity of that encoding. A record without a string scope has
-// the encoding of null. The encoding escapes a NUL byte, which PostgreSQL
-// text cannot store.
+// the encoding of null. The full scan gives the raw value for such a record.
+// The two paths agree for a Host with a string scope: both refuse the record.
+// The encoding escapes a NUL byte, which PostgreSQL text cannot store.
 func recordScope(body []byte) (ref, encoded string, record bool, err error) {
 	scope, record, err := lifecycle.RecordScope(body)
 	if err != nil || !record {
