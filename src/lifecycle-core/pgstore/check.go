@@ -32,8 +32,8 @@ func Check(ctx context.Context, pool *pgxpool.Pool, name string) error {
 	s := &Store{pool: pool}
 	var headSeq int64
 	var headCursor string
-	err = tx.QueryRow(ctx, "SELECT id, uid, head_seq, head_cursor FROM entelos.stores WHERE name = $1", name).
-		Scan(&s.id, &s.uid, &headSeq, &headCursor)
+	err = tx.QueryRow(ctx, "SELECT id, uid, head_seq, head_cursor, coalesce(scope_indexed, false) FROM entelos.stores WHERE name = $1", name).
+		Scan(&s.id, &s.uid, &headSeq, &headCursor, &s.scopeIndexed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return invalid("the store does not exist")
 	}
@@ -81,6 +81,10 @@ func Check(ctx context.Context, pool *pgxpool.Pool, name string) error {
 		return fault(err)
 	}
 	if err := checkStateObjects(ctx, tx, s.id); err != nil {
+		return fault(err)
+	}
+
+	if err := s.checkScopeHistory(ctx, tx); err != nil {
 		return fault(err)
 	}
 

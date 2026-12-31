@@ -2,6 +2,11 @@
 
 This file lists the changes for each snapshot tag. A tag is a stable snapshot to cite and copy. It is not a package release. Up to v0.3.0, a tag does not promise a stable API or record format. From v0.4.0, [STABILITY.md](docs/STABILITY.md) gives the promise for the surfaces that it names.
 
+## Unreleased
+
+- PostgreSQL schema version 2 adds a scope index (#298). The new table `record_scopes` has one row for each distinct record scope of a store, and each revision has a scope count. Indexed `inspect` checks scopes without reading every object body. An existing store, and a revision with no complete index, use the bounded full scan. `entelos-pgcheck` independently checks store integrity and the scope index. The `RecordScope` and `ScopeIndexReader` declarations are experimental. The migration preserves the stored objects, state rows, cursors and request results.
+- Upgrade step for a PostgreSQL database with schema version 1: call `pgstore.Migrate` before `Open`, `Check` or the new `entelos-pgcheck`. Before the migration, `Open` and `Check` give `invalid_store` and change nothing. For a version 1 backup, see [the restore procedure](docs/SUPPORT.md#restore-a-version-1-backup).
+
 ## v1.2.0 (2026-12-08)
 
 This release adds a stable PostgreSQL store adapter (#284), wire protocol 1.5 for the policy verdict (#285), an example content service (#285) and how-to guides for the content workflow (#286). The Host now applies the kind of the actor to the verdict requirement (#310), so an accept of a `model` or `policy` actor no longer counts as a person. The decision that `activate` names must satisfy the requirement itself (#313). One `rebase` request has a time limit (#268). `entelos-migrate` accepts a store with a policy decision (#307). The upgrade steps below and [STABILITY.md](docs/STABILITY.md#what-v120-keeps-stable) give the details.

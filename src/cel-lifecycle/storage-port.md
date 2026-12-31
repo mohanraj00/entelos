@@ -27,6 +27,7 @@ High-volume services are outside the scope of the Git and SQLite adapters. The P
 A store adapter in another package implements `Store` with these [stable declarations](../../docs/STABILITY.md#postgresql-store-adapter) of `lifecycle`.
 
 - `NewStoreView` gives a view at a cursor, from a state and a map from object name to store handle. The view keeps its own copy of both. `ObjectReader` reads an object body by its handle, and reads the objects of a scope scan in one call.
+- The optional experimental `ScopeIndexReader` gives the complete distinct record scopes at the captured cursor. The adapter derives the index from committed object bytes with `RecordScope`, keeps it atomic with the revision, and checks its completeness. A missing or incomplete index uses the ordinary bounded scan. A record without a string scope has a separate null entry. An adapter that supports restore checks the index against the verified object bytes.
 - `CheckRequestKey` checks the request key. `RequestDigest` gives the identity of a payload. The adapter keeps the digest and the result for each key, and gives the original result for a retry with the same digest.
 - `View.Staged` gives the objects that `apply` staged. The adapter writes them in the same commit as the new root.
 - `View.RunCommitSteps` runs the commit steps. The adapter calls it after it owns the root update and before the commit. If it gives an error, the adapter keeps nothing. An adapter that calls it embeds `CommitSteps`. A Host with a publisher refuses a store without that mark.

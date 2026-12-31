@@ -33,7 +33,9 @@ The pin reads the Go source with the Go parser. It does not read doc comments, u
 
 The PostgreSQL adapter and the [lifecycle declarations for store adapters](../src/cel-lifecycle/storage-port.md#adapter-interface) are stable. The `pgstore` module has the import path listed above. A separate Go module in a subdirectory needs its own tag, `src/lifecycle-core/pgstore/vX.Y.Z` for this module.
 
-The database schema is version 1. A 1.x release can only add tables, nullable columns or indexes. It never rewrites an object body, a cursor, a state row or a request result. `Migrate` moves a database forward. If `Open`, `Check` or `Migrate` finds a later schema version, it gives `invalid_store` and changes nothing. There is no downgrade. `SchemaVersion` gives the schema version the adapter uses. A 1.x minor release can update its pinned value with an additive migration under this rule.
+The database schema is version 2. Version 2 adds two nullable columns and the table `record_scopes`, and it preserves the version 1 histories. A 1.x release can only add tables, nullable columns or indexes. It never rewrites an object body, a cursor, a state row or a request result. `Migrate` moves a database forward. If `Open`, `Check` or `Migrate` finds a later schema version, it gives `invalid_store` and changes nothing. There is no downgrade. `SchemaVersion` gives the schema version the adapter uses. A 1.x minor release can update its pinned value with an additive migration under this rule.
+
+`Open` and `Check` also refuse an earlier schema version. On a version 1 database, they give `invalid_store` and change nothing until `Migrate` moves the database to version 2. In this case, the code shows a version difference and does not show damage. [SUPPORT.md](SUPPORT.md#restore-a-version-1-backup) gives the procedure for a version 1 backup.
 
 To change adapters, start a new store with a new history. Stop new work on the old store and keep it for replay. The `replay` operation writes a receipt, so it needs write access to the old store. There is no import from another adapter. [#287](https://github.com/mohanraj00/entelos/issues/287) tracks import.
 
@@ -76,7 +78,7 @@ Stored records have the format `entelos.record/1`. The pin checks that the Go co
 These surfaces are experimental:
 
 - Each line of `api.txt` that starts with `experimental`. These include the test hooks `FileClock`, `GitStore.Git`, `GitStore.RunGit` and `GitResult`, the package variables `FileNames`, `Mimes` and `Reads`, `handoff.Variable`, which has the typed profile fields, and the HTTP binding declarations.
-- Each new exported declaration. It starts as experimental. A later change can promote it to stable.
+- Each new exported declaration. It starts as experimental. A later change can promote it to stable. The optional scope-index adapter declarations `RecordScope` and `ScopeIndexReader` are experimental.
 - Workflow diagnostics ([DIAGNOSTICS.md](../src/lifecycle-core/DIAGNOSTICS.md)) and the associated collector, stage, result and PostgreSQL writer-turn observation declarations. The metrics and their bounds are experimental.
 - The offline reference consumer check of [ACTIVATION.md](../src/protocol/activation/ACTIVATION.md#consumer-check), its Go declarations and browser module.
 - The field `Verdict.Measure` of the stable type `Verdict` in `lifecycle` (#152). Also the rest of [PROMOTION.md](../src/protocol/promotion/PROMOTION.md): the promotion read, the report field `measure`, the measure summary `entelos.measure/1` with its schema and vectors in `src/protocol/promotion/`, and the Host context field `promotion_collections`. The pin has one line for each struct, so the `Verdict` line is `stable`. This entry makes the new field experimental.

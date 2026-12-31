@@ -124,6 +124,7 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core func NewStoreView(reader
 stable github.com/mohanraj00/entelos/src/lifecycle-core func OpenGitStore(path string) (*GitStore, error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func ParseKeySet(raw []byte) (*KeySet, error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func RebuildState(each func(add func(path, value string) error) error) (Object, error)
+experimental github.com/mohanraj00/entelos/src/lifecycle-core func RecordScope(body []byte) (scope any, record bool, err error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core func RequestDigest(payload any) string
 stable github.com/mohanraj00/entelos/src/lifecycle-core func RoleNames() []string
 experimental github.com/mohanraj00/entelos/src/lifecycle-core func StepDecisionInputs(req StepRequest, res StepResult) (Object, error)
@@ -162,6 +163,7 @@ experimental github.com/mohanraj00/entelos/src/lifecycle-core type Publisher int
 stable github.com/mohanraj00/entelos/src/lifecycle-core type QualificationInput struct { Candidate Candidate Files map[string][]byte Cases any }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Runner interface { Identity() (string, error) Expected(c Candidate) string Qualify(in QualificationInput) (Verdict, error) }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type Runtime interface { Build() (string, error) Execute(files map[string][]byte, command string, inputs []byte, cases any) (any, error) }
+experimental github.com/mohanraj00/entelos/src/lifecycle-core type ScopeIndexReader interface { RecordScopeIndex() (scopes []any, complete bool, err error) }
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type Signer struct { }
 stable github.com/mohanraj00/entelos/src/lifecycle-core type StateChanges map[string]*string
 experimental github.com/mohanraj00/entelos/src/lifecycle-core type StepOutcome struct { Status string RequestRef string RunID string OutputDigest string OutputSize int64 TraceDigest string Reason string }
@@ -175,7 +177,7 @@ stable github.com/mohanraj00/entelos/src/lifecycle-core type View struct { Curso
 experimental github.com/mohanraj00/entelos/src/lifecycle-core var FileNames
 experimental github.com/mohanraj00/entelos/src/lifecycle-core var Mimes
 experimental github.com/mohanraj00/entelos/src/lifecycle-core var Reads
-stable github.com/mohanraj00/entelos/src/lifecycle-core/pgstore const SchemaVersion = 1
+stable github.com/mohanraj00/entelos/src/lifecycle-core/pgstore const SchemaVersion = 2
 stable github.com/mohanraj00/entelos/src/lifecycle-core/pgstore func (*Store) AcquireWriterTurn(ctx context.Context, maxWait time.Duration) (cursor string, release func(), err error)
 experimental github.com/mohanraj00/entelos/src/lifecycle-core/pgstore func (*Store) AcquireWriterTurnObserved(ctx context.Context, maxWait time.Duration, diagnostics *lifecycle.Diagnostics) (cursor string, release func(), err error)
 stable github.com/mohanraj00/entelos/src/lifecycle-core/pgstore func (*Store) HeadCursor(ctx context.Context) (string, error)
